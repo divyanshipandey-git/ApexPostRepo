@@ -25,12 +25,12 @@ The Admin panel images are headless-browser captures of the running panel. The `
 | `obs-console-log.png`, `obs-json-log-file.png`, `obs-trace-same-id.png` | request log, JSON file log, one trace id in the Admin log, API log and SQL spans |
 | `debug-1-console-output.png`, `debug-2-allocation-output.png` | the defects reproduced (101 scans become 100; 11.8 GB vs 2.4 MB allocated) |
 | `debug-3-dumpheap-stat.png`, `debug-3-gcroot.png` | `dumpheap -stat` and `gcroot` on a real dump (deleted afterwards) |
+| `burp-01` to `burp-11` | Burp Suite proxy history (see SECURITY-FINDINGS.md section 3); tokens and cookie values blacked out |
 
 ## Still to capture by hand
 
 | File | What it must show |
 |---|---|
-| `burp-*.png` | Burp Suite was not installed on the machine used for this work, so there are no Burp screenshots. Follow SECURITY-FINDINGS.md section 3.5 and save `burp-no-token-401.png`, `burp-tampered-jwt-401.png`, `burp-idor-before-after.png`, `burp-sqli-city.png`, `burp-headers.png`, `burp-admin-cookie-flags.png` |
 | `debug-1-conditional-breakpoint.png`, `debug-1-tracepoint-output.png`, `debug-2-diagnostic-tools.png` | Visual Studio breakpoint settings, tracepoint output and Diagnostic Tools window |
 
 ## Before committing screenshots
