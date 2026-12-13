@@ -66,7 +66,7 @@ public sealed class ScansController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<ScanSummary>>> GetScanHistoryV1(
         string trackingNumber, CancellationToken cancellationToken)
-        => Ok(await _shipments.GetScanHistoryAsync(trackingNumber, cancellationToken));
+        => Ok(await _shipments.GetScanHistoryAsync(trackingNumber, cancellationToken, ScanVisibility.RestrictTo(User)));
 
     /// <summary>Get the scan history of a shipment, ordered by scan time (v2).</summary>
     /// <param name="trackingNumber">Tracking number in format APX-NNNNNNNN.</param>
@@ -78,5 +78,5 @@ public sealed class ScansController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<V2ScanSummary>>> GetScanHistoryV2(
         string trackingNumber, CancellationToken cancellationToken)
-        => Ok(await _shipments.GetScanHistoryV2Async(trackingNumber, cancellationToken));
+        => Ok(await _shipments.GetScanHistoryV2Async(trackingNumber, cancellationToken, ScanVisibility.RestrictTo(User)));
 }
