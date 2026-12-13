@@ -44,7 +44,7 @@ public static class AuthEndpoints
         try
         {
             using var http = factory.CreateClient("api-auth");
-            response = await http.PostAsJsonAsync("dev/token", new { courierId = adminId.Trim(), role = AdminRole });
+            response = await http.PostAsJsonAsync("dev/token", new { courierId = adminId.Trim(), role = AdminRole }, ctx.RequestAborted);
         }
         catch (HttpRequestException ex)
         {
@@ -60,7 +60,7 @@ public static class AuthEndpoints
                 return Results.Redirect($"/login?reason=denied&returnUrl={Uri.EscapeDataString(target)}");
             }
 
-            var body = await response.Content.ReadFromJsonAsync<TokenBody>();
+            var body = await response.Content.ReadFromJsonAsync<TokenBody>(ctx.RequestAborted);
             var info = JwtInfo.TryRead(body?.AccessToken);
             if (body is null || info is null || !string.Equals(info.Role, AdminRole, StringComparison.OrdinalIgnoreCase) || info.IsExpired(clock))
                 return Results.Redirect("/login?reason=denied");
