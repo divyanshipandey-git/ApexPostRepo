@@ -113,7 +113,7 @@ public sealed class SyncService : ISyncService, IDisposable
 
     public async Task<SyncResult> SyncPendingScansAsync(CancellationToken cancellationToken = default)
     {
-        if (!_syncLock.Wait(0))
+        if (!_syncLock.Wait(0, cancellationToken))
         {
             _logger.LogWarning("Sync already in progress, skipping");
             return new SyncResult { ErrorMessage = "Sync already in progress" };

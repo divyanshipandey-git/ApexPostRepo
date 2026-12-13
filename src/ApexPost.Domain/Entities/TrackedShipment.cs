@@ -118,7 +118,7 @@ public sealed class TrackedShipment
         DateTimeOffset? createdAtUtc = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(trackingNumber);
-        if (!System.Text.RegularExpressions.Regex.IsMatch(trackingNumber, @"^APX-\d{8}\z"))
+        if (!System.Text.RegularExpressions.Regex.IsMatch(trackingNumber, @"^APX-\d{8}\z", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromMilliseconds(100)))
         {
             throw new ArgumentException("Tracking number must match format APX-NNNNNNNN", nameof(trackingNumber));
         }
