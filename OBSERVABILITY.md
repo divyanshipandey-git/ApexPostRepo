@@ -96,9 +96,26 @@ Metric Name: apexpost.scans.batch_size, Description: Number of scans per upload 
 
 Environment overrides use the usual form, e.g. `Serilog__MinimumLevel__Default=Debug`.
 
-## Screenshots to add (docs/week6/)
+## Evidence (docs/week6/)
 
-1. Console showing a structured request log line (API and Admin) with the same `TraceId`.
-2. The console exporter output of the SQL span and of the `scans.upload` span.
-3. The metric output (`apexpost.scans.uploaded`).
-4. The JSON log file in `logs/` opened in an editor.
+| File | Shows |
+|------|-------|
+| `obs-console-log.png` | Structured request log lines in the console, with `TraceId` and `CorrelationId` |
+| `obs-trace-same-id.png` | The same trace id in the Admin log line and the API log line |
+| `obs-json-log-file.png` | The JSON log file written to `logs/` |
+| `obs-metric-output.png` | Console exporter output of the custom histogram `apexpost.scans.batch_size` (Sum 2, Count 1 after one upload of two scans) |
+
+## Which applications log and trace
+
+| Application | Serilog + masking | OpenTelemetry | Log file |
+|-------------|-------------------|---------------|----------|
+| `ApexPost.Api` | yes | yes (SQL spans too) | `logs/apexpost-api-.log` |
+| `ApexPost.Admin` | yes | yes | `logs/apexpost-admin-.log` |
+| `ApexPost.Web` (counter app) | yes (added in week 6 final improvements) | yes (SQL spans too) | `logs/apexpost-web-.log` |
+
+The Web app keeps its own `CorrelationIdMiddleware` (the audit filter and the error pages read its id), so it calls
+`UseApexPostRequestLogging(addCorrelationMiddleware: false)`: it adds only the structured request log line. A test
+(`WebApp_uses_serilog_and_returns_a_correlation_id`) checks that Serilog is registered and the header is returned.
+
+Telemetry destination: the OpenTelemetry **console exporter**. Azure Application Insights was not used because no Azure
+resource is available; the exporter is the only line to change (`Telemetry:Exporter`) if one is added later.

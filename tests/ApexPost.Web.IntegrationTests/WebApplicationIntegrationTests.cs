@@ -37,6 +37,18 @@ namespace ApexPost.Web.IntegrationTests;
 public sealed class WebApplicationIntegrationTests
 {
     [Fact]
+    public async Task WebApp_uses_serilog_and_returns_a_correlation_id()
+    {
+        using var factory = new TestWebApplicationFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/health");
+
+        Assert.True(response.Headers.Contains("X-Correlation-Id"));
+        Assert.NotNull(factory.Services.GetService(typeof(Serilog.IDiagnosticContext)));
+    }
+
+    [Fact]
     public async Task InventoryPageLoadsWithSearchForm()
     {
         using var factory = new TestWebApplicationFactory();

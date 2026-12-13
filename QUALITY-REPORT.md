@@ -94,7 +94,7 @@ Fix commits: `7fb3028` and `cb8e169` on `week6/sonar-server-fixes`.
 Notes for honesty:
 
 * The new SonarQube model also shows 16 "reliability impact" smells (S6964, S6966, S9379) and a reliability rating of C on the Overall Code tab; the legacy bug count is 0. These are listed in section 5.
-* Technical debt in minutes was not recorded.
+* Technical debt was not recorded at the baseline in this document; the server keeps it per analysis, see the history table in section 11 (technical debt 75 min at the baseline analysis, 45 min now; debt ratio 0.0 % throughout).
 * The gate failed on new-code coverage and I did not lower the threshold or exclude files to make it pass.
 * Raw counts above were read from the server API after each analysis.
 
@@ -123,3 +123,22 @@ Read the 88.1 % correctly: SonarQube's new-code period here is "previous version
 * **Smells fixed.** `UpdateStatusRequest.Status` is now `required` (a body without `status` used to bind silently to the first enum value; now 400). `StaffManagementViewModel.Role` is nullable with `[Required]`, so a missing role is a validation error instead of defaulting to `CounterClerk`. `autofocus` was removed from the login e-mail field (S9379).
 * **Smells left.** 9 reliability-impact smells remain, all S6964 on view-model properties that are only ever output (`Fee`, `Total`, `Quantity`, boolean flags whose default is the right value). Making them nullable would add no safety and would change Razor bindings, so I left them and say so here.
 * **Gate.** After these changes the gate is OK again: new-code coverage 83.5 %, new violations 0, new duplication 0.0 %. Overall coverage 60.2 %, bugs 0, vulnerabilities 0, code smells 107. The first two scans after the refactor failed the gate (coverage 76.3 %, then one new `CA1859` warning), and I fixed both by adding tests and a parameter type, not by changing the gate. As in section 9, "new code" means changes since the previous scan.
+
+## 11. Technical debt, history and gate definition (2026-12-13)
+
+* `docs/week6/sonar-baseline-vs-now-history.png` is a table built from the server's own measure history
+  (`/api/measures/search_history`): the first row is the baseline analysis (24 bugs, 2 vulnerabilities, 101 smells,
+  coverage 56.2 %, technical debt 75 min), the last row is the latest analysis. It replaces the baseline dashboard
+  screenshot that was not taken at the time; it is a rendering of the server data, not a screenshot of the Sonar UI.
+* Technical debt (sqale index): 75 min at the baseline, 80 min after the first fixes (the analyzer found more smells in
+  the new tests and code), 45 min now. Debt ratio is 0.0 % in every analysis, rating A.
+* The gate used in the early analyses was the built-in "Sonar way". The `ApexPost Gate` described in section 2 was
+  created on the server afterwards (new coverage < 70 %, new Blocker/High issues, hotspots reviewed < 100 %,
+  new duplication > 3 %, reliability/security/maintainability rating worse than A on new code) and assigned to the
+  project; later analyses are evaluated against it. The section 9 figures (new-code coverage 83.5 %) were measured
+  against the built-in gate, whose coverage threshold is 80 %.
+
+The latest analysis (run after the Web app got Serilog and tracing) was evaluated against `ApexPost Gate` and **passed**:
+new-code coverage 88.4 % (required >= 70 %), 0 new issues. Overall: 0 bugs, 0 vulnerabilities, 107 smells,
+coverage 60.5 %, technical debt 45 min. Screenshots: `docs/week6/sonar-quality-gate-definition.png` (the gate
+conditions) and `docs/week6/sonar-dashboard-gate-ok.png` (Passed under that gate).

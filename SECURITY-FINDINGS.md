@@ -68,6 +68,7 @@ Not done in Burp: a DELETE request through the proxy hung twice (the proxy never
 | 5 | `GET /api/v2/partner/shipments/{id}` without `X-Api-Key` | 401 | 401 | n/a |
 | 6 | same with wrong key | 401 | 401 | n/a |
 | 7 | `POST /dev/token` asking `Admin` for `COURIER-001` | 403 | 403 | n/a |
+| 8 | Correctly signed token whose `exp` is one hour in the past | 401 | 401 (automated test, **not run through Burp**) | `ShipmentApiEndpointTests.PostShipment_WithExpiredToken_Returns401` |
 
 ### 3.2 Role escalation and IDOR
 
