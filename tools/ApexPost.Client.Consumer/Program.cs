@@ -1,4 +1,5 @@
 using System.Net;
+using ApexPost.Client.Consumer;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using ApexPost.Client;
@@ -165,6 +166,8 @@ static List<ScanDocumentRequest> BuildScans(string courierId)
     ];
 }
 
+namespace ApexPost.Client.Consumer
+{
 /// <summary>Settings of the consumer.</summary>
 internal sealed record ConsumerOptions(Uri BaseAddress, string CourierId, string AdminId);
 
@@ -230,4 +233,5 @@ internal sealed class BearerTokenHandler(AccessTokenProvider tokens) : Delegatin
         var isWrite = request.Method == HttpMethod.Post || request.Method == HttpMethod.Put || request.Method == HttpMethod.Delete;
         return isShipmentResource && isWrite ? "Admin" : "Courier";
     }
+}
 }

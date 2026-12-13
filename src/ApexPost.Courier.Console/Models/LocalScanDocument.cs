@@ -78,7 +78,7 @@ public sealed class LocalScanDocument
 
         // Validate tracking number format: APX-NNNNNNNN
         var trimmedTrackingNumber = trackingNumber.Trim();
-        if (!Regex.IsMatch(trimmedTrackingNumber, @"^APX-\d{8}$"))
+        if (!Regex.IsMatch(trimmedTrackingNumber, @"^APX-\d{8}\z", RegexOptions.None, TimeSpan.FromMilliseconds(100)))
             throw new ArgumentException("Tracking number must be in format APX-NNNNNNNN (8 digits, e.g., APX-20240115)", nameof(trackingNumber));
 
 

@@ -62,21 +62,32 @@ public sealed class ConsoleMenu
         await CheckExistingTokenAsync();
 
         // Start auto-sync timer
-        _ = Task.Run(() => AutoSyncLoopAsync(_cts.Token));
+        _ = Task.Run(() => AutoSyncLoopAsync(_cts.Token), _cts.Token);
 
-        while (_isRunning)
+        try
         {
+            while (_isRunning)
+            {
             // D10: after a 401 the sync service clears the stored token. Detect that here and fall back to the login menu.
             if (_currentCourierId != string.Empty && !await _tokenStorage.HasValidTokenAsync())
             {
                 _currentCourierId = string.Empty;
                 _currentRole = "Courier";
                 WriteError("Session expired or rejected by the server (401) - please log in again.");
-                await Task.Delay(System.Console.IsOutputRedirected ? 0 : 1500);
+                await Task.Delay(System.Console.IsOutputRedirected ? 0 : 1500, _cts.Token);
             }
 
             ShowMainMenu();
             await ProcessInputAsync();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Ctrl+C cancels the token; leave the loop quietly instead of crashing.
+        }
+        finally
+        {
+            _cts.Dispose();
         }
 
         _logger.LogInformation("Application shutting down...");
@@ -150,7 +161,7 @@ public sealed class ConsoleMenu
                     break;
                 default:
                     WriteError("Invalid option. Please try again.");
-                    await Task.Delay(1000);
+                    await Task.Delay(1000, _cts.Token);
                     break;
             }
         }
@@ -181,7 +192,7 @@ public sealed class ConsoleMenu
                     break;
                 default:
                     WriteError("Invalid option. Please try again.");
-                    await Task.Delay(1000);
+                    await Task.Delay(1000, _cts.Token);
                     break;
             }
         }
@@ -211,7 +222,7 @@ public sealed class ConsoleMenu
         if (string.IsNullOrWhiteSpace(courierId))
         {
             WriteError("Courier ID is required.");
-            await Task.Delay(1500);
+            await Task.Delay(1500, _cts.Token);
             return;
         }
 
@@ -223,7 +234,7 @@ public sealed class ConsoleMenu
         if (role != "Courier" && role != "Admin")
         {
             WriteError("Role must be 'Courier' or 'Admin'.");
-            await Task.Delay(1500);
+            await Task.Delay(1500, _cts.Token);
             return;
         }
 
@@ -238,11 +249,11 @@ public sealed class ConsoleMenu
             using var httpClient = new HttpClient();
             httpClient.BaseAddress = _endpoint.BaseAddress;
             
-            var response = await httpClient.PostAsync("/dev/token", content);
+            var response = await httpClient.PostAsync("/dev/token", content, _cts.Token);
             
             if (response.IsSuccessStatusCode)
             {
-                var responseJson = await response.Content.ReadAsStringAsync();
+                var responseJson = await response.Content.ReadAsStringAsync(_cts.Token);
                 var tokenResponse = JsonSerializer.Deserialize(responseJson, ApexJsonContext.Default.DevTokenResponseDto)
                     ?? throw new InvalidOperationException("Empty token response");
 
@@ -264,7 +275,7 @@ public sealed class ConsoleMenu
             }
             else
             {
-                var error = await response.Content.ReadAsStringAsync();
+                var error = await response.Content.ReadAsStringAsync(_cts.Token);
                 WriteError($"Failed to obtain token: {response.StatusCode} - {error}");
             }
         }
@@ -274,7 +285,7 @@ public sealed class ConsoleMenu
             WriteError($"Error: {ex.Message}");
         }
 
-        await Task.Delay(2000);
+        await Task.Delay(2000, _cts.Token);
     }
 
     private async Task PasteTokenAsync()
@@ -297,7 +308,7 @@ public sealed class ConsoleMenu
         if (string.IsNullOrWhiteSpace(token))
         {
             WriteError("No token provided.");
-            await Task.Delay(1500);
+            await Task.Delay(1500, _cts.Token);
             return;
         }
 
@@ -308,7 +319,7 @@ public sealed class ConsoleMenu
             if (parts.Length != 3)
             {
                 WriteError("Invalid JWT format.");
-                await Task.Delay(1500);
+                await Task.Delay(1500, _cts.Token);
                 return;
             }
 
@@ -358,7 +369,7 @@ public sealed class ConsoleMenu
             WriteError($"Error parsing token: {ex.Message}");
         }
 
-        await Task.Delay(2000);
+        await Task.Delay(2000, _cts.Token);
     }
 
     private async Task LogoutAsync()
@@ -367,7 +378,7 @@ public sealed class ConsoleMenu
         _currentCourierId = string.Empty;
         _currentRole = "Courier";
         WriteSuccess("Logged out successfully. Token cleared.");
-        await Task.Delay(1500);
+        await Task.Delay(1500, _cts.Token);
     }
 
     private async Task NewScanAsync()
@@ -381,7 +392,7 @@ public sealed class ConsoleMenu
         if (string.IsNullOrWhiteSpace(trackingNumber))
         {
             WriteError("Tracking number is required.");
-            await Task.Delay(1500);
+            await Task.Delay(1500, _cts.Token);
             return;
         }
 
@@ -406,7 +417,7 @@ public sealed class ConsoleMenu
         if (string.IsNullOrWhiteSpace(location))
         {
             WriteError("Location is required.");
-            await Task.Delay(1500);
+            await Task.Delay(1500, _cts.Token);
             return;
         }
 
@@ -434,7 +445,7 @@ public sealed class ConsoleMenu
             WriteError($"Error: {ex.Message}");
         }
 
-        await Task.Delay(2000);
+        await Task.Delay(2000, _cts.Token);
     }
 
     private async Task PendingScansAsync()
@@ -505,7 +516,7 @@ public sealed class ConsoleMenu
 
         WriteInfo("Starting sync of pending scans...");
         
-        var result = await _syncService.SyncPendingScansAsync();
+        var result = await _syncService.SyncPendingScansAsync(_cts.Token);
         
         if (result.IsSuccess)
         {
