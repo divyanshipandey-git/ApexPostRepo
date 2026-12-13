@@ -9,6 +9,7 @@ using ApexPost.Application.Services.Products;
 using ApexPost.Domain.Entities;
 using ApexPost.Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
+using StaffEntity = ApexPost.Domain.Entities.Staff;
 
 namespace ApexPost.Application.Services.Transactions;
 
@@ -99,22 +100,132 @@ public sealed class CounterSaleService
             return new CounterSaleResult(CounterSaleStatus.InvalidRequest);
         }
 
+        var (callerFailure, caller) = await ResolveCallerAsync(request, authenticatedStaff, cancellationToken);
+        if (callerFailure is { } callerStatus)
+        {
+            return new CounterSaleResult(callerStatus);
+        }
+
+        var branchCode = caller!.BranchCode;
+        var (productFailure, products, quantities) = await ResolveProductsAsync(request, cancellationToken);
+        if (productFailure is { } productStatus)
+        {
+            return new CounterSaleResult(productStatus);
+        }
+
+        var (shippingFailure, shippingPrice) = PriceShipping(request);
+        if (shippingFailure is { } shippingStatus)
+        {
+            return new CounterSaleResult(shippingStatus);
+        }
+
+        var transactionId = $"TXN-{Guid.NewGuid():N}";
+        var shipmentId = request.Shipping is null ? null : $"SHP-{Guid.NewGuid():N}";
+        var (moneyOrderFailure, moneyOrder) = PrepareMoneyOrder(request, branchCode, transactionId);
+        if (moneyOrderFailure is { } moneyOrderStatus)
+        {
+            return new CounterSaleResult(moneyOrderStatus);
+        }
+
+        var (paymentFailure, transaction) = BuildTransaction(
+            request, caller, transactionId, shipmentId, products, shippingPrice, moneyOrder);
+        if (paymentFailure is { } paymentStatus)
+        {
+            return new CounterSaleResult(paymentStatus);
+        }
+
+        // Reserve stock first (outside the transaction so we can restore it if the transaction fails)
+        var (reservationFailure, inventoryReservation) = await ReserveStockAsync(branchCode, quantities, cancellationToken);
+        if (reservationFailure is { } reservationStatus)
+        {
+            return new CounterSaleResult(reservationStatus);
+        }
+
+        // Execute the entire sale (shipment, money order, transaction, stock commit)
+        // in a single database transaction via ExecuteInTransactionAsync.
+        // If anything fails, the transaction rolls back and we restore the stock reservation.
+        try
+        {
+            var result = await _unitOfWork.ExecuteInTransactionAsync(
+                async token =>
+                {
+                    if (request.Shipping is not null)
+                    {
+                        var shipping = request.Shipping;
+                        await _shippingService.CreateShipmentAsync(
+                            shipmentId!,
+                            shipping.ItemType,
+                            shipping.WeightKg,
+                            shipping.Dimensions,
+                            shipping.DestinationZone,
+                            shipping.ServiceLevel,
+                            token,
+                            branchCode,
+                            transactionId);
+                    }
+
+                    if (moneyOrder is not null)
+                    {
+                        await _moneyOrderService.StagePreparedAsync(moneyOrder, token);
+                    }
+
+                    await _transactionRepository.AddAsync(transaction!, token);
+
+                    // Commit the stock reservation (makes the stock decrease permanent)
+                    if (inventoryReservation is not null)
+                    {
+                        await _inventoryRepository.CommitReservationAsync(inventoryReservation, token);
+                    }
+
+                    return CounterSaleStatus.Completed;
+                },
+                cancellationToken);
+
+            if (result == CounterSaleStatus.InsufficientStock)
+            {
+                return new CounterSaleResult(CounterSaleStatus.InsufficientStock);
+            }
+        }
+        catch (Exception persistenceException)
+        {
+            await CompensateFailedSaleAsync(request, inventoryReservation, moneyOrder, shipmentId);
+
+            if (persistenceException is OperationCanceledException)
+            {
+                throw;
+            }
+
+            return ToPersistenceFailure(persistenceException, request);
+        }
+
+        await SendPostSaleNotificationsAsync(branchCode, moneyOrder, quantities);
+        return new CounterSaleResult(CounterSaleStatus.Completed, transaction, shipmentId);
+    }
+
+    private sealed record SaleCaller(StaffEntity Staff, BranchCode BranchCode, Counter Counter);
+
+    /// <summary>Checks who is selling and where: staff, role, branch, opening hours and counter.</summary>
+    private async Task<(CounterSaleStatus? Failure, SaleCaller? Caller)> ResolveCallerAsync(
+        CounterSaleRequest request,
+        AuthenticatedStaff authenticatedStaff,
+        CancellationToken cancellationToken)
+    {
         var staff = await _staffRepository.GetByIdAsync(authenticatedStaff.Id, cancellationToken);
         if (staff is null)
         {
-            return new CounterSaleResult(CounterSaleStatus.StaffNotFound);
+            return (CounterSaleStatus.StaffNotFound, null);
         }
 
         if (!staff.IsActive)
         {
-            return new CounterSaleResult(CounterSaleStatus.StaffInactive);
+            return (CounterSaleStatus.StaffInactive, null);
         }
 
         if (staff.Role != authenticatedStaff.Role ||
             staff.HomeBranchCode.Value != authenticatedStaff.BranchCode ||
             staff.Role is not (StaffRole.CounterClerk or StaffRole.BranchManager or StaffRole.Administrator))
         {
-            return new CounterSaleResult(CounterSaleStatus.Forbidden);
+            return (CounterSaleStatus.Forbidden, null);
         }
 
         BranchCode branchCode;
@@ -124,31 +235,35 @@ public sealed class CounterSaleService
         }
         catch (ArgumentException)
         {
-            return new CounterSaleResult(CounterSaleStatus.Forbidden);
+            return (CounterSaleStatus.Forbidden, null);
         }
 
         var branch = await _branchRepository.GetByCodeAsync(branchCode, cancellationToken);
         if (branch is null)
         {
-            return new CounterSaleResult(CounterSaleStatus.BranchNotFound);
+            return (CounterSaleStatus.BranchNotFound, null);
         }
 
         if (!branch.IsOpenAt(TimeOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime)))
         {
-            return new CounterSaleResult(CounterSaleStatus.BranchClosed);
+            return (CounterSaleStatus.BranchClosed, null);
         }
 
         var counter = await _counterRepository.GetByIdAsync(request.CounterId, cancellationToken);
         if (counter is null || counter.BranchCode != branchCode)
         {
-            return new CounterSaleResult(CounterSaleStatus.CounterNotFound);
+            return (CounterSaleStatus.CounterNotFound, null);
         }
 
-        if (!counter.IsActive)
-        {
-            return new CounterSaleResult(CounterSaleStatus.CounterInactive);
-        }
+        return counter.IsActive
+            ? (null, new SaleCaller(staff, branchCode, counter))
+            : (CounterSaleStatus.CounterInactive, null);
+    }
 
+    /// <summary>Merges duplicate SKUs into one quantity each and loads the matching products.</summary>
+    private async Task<(CounterSaleStatus? Failure, List<(Product Product, int Quantity)> Products, Dictionary<string, int> Quantities)>
+        ResolveProductsAsync(CounterSaleRequest request, CancellationToken cancellationToken)
+    {
         var products = new List<(Product Product, int Quantity)>();
         var quantities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var line in request.Products)
@@ -160,11 +275,10 @@ public sealed class CounterSaleService
             }
             catch (ArgumentException)
             {
-                return new CounterSaleResult(CounterSaleStatus.InvalidProduct);
+                return (CounterSaleStatus.InvalidProduct, products, quantities);
             }
 
-            var quantity = checked(quantities.GetValueOrDefault(sku.Value) + line.Quantity);
-            quantities[sku.Value] = quantity;
+            quantities[sku.Value] = checked(quantities.GetValueOrDefault(sku.Value) + line.Quantity);
         }
 
         foreach (var (sku, quantity) in quantities)
@@ -174,86 +288,106 @@ public sealed class CounterSaleService
                 : await _productCatalogCache.GetBySkuAsync(sku, cancellationToken);
             if (product is null)
             {
-                return new CounterSaleResult(CounterSaleStatus.InvalidProduct);
+                return (CounterSaleStatus.InvalidProduct, products, quantities);
             }
 
             products.Add((product, quantity));
         }
 
-        Money? shippingPrice = null;
-        if (request.Shipping is not null)
-        {
-            if (!Enum.IsDefined(request.Shipping.ServiceLevel))
-            {
-                return new CounterSaleResult(CounterSaleStatus.ShippingUnavailable);
-            }
+        return (null, products, quantities);
+    }
 
-            try
-            {
-                shippingPrice = _shippingService.CalculatePrice(
-                    request.Shipping.DestinationZone,
-                    request.Shipping.ServiceLevel,
-                    new Weight(request.Shipping.WeightKg));
-                var dimensions = request.Shipping.Dimensions;
-                _ = new Shipment(
-                    "validation-only",
-                    request.Shipping.ItemType,
-                    new Weight(request.Shipping.WeightKg),
-                    dimensions,
-                    request.Shipping.DestinationZone,
-                    request.Shipping.ServiceLevel);
-            }
-            catch (ArgumentException)
-            {
-                return new CounterSaleResult(CounterSaleStatus.ShippingUnavailable);
-            }
-            catch (InvalidOperationException)
-            {
-                return new CounterSaleResult(CounterSaleStatus.ShippingUnavailable);
-            }
+    /// <summary>Prices the optional shipping line and checks the parcel can be shipped at all.</summary>
+    private (CounterSaleStatus? Failure, Money? Price) PriceShipping(CounterSaleRequest request)
+    {
+        if (request.Shipping is null)
+        {
+            return (null, null);
         }
 
-        var transactionId = $"TXN-{Guid.NewGuid():N}";
-        var shipmentId = request.Shipping is null ? null : $"SHP-{Guid.NewGuid():N}";
-        MoneyOrder? moneyOrder = null;
-        if (request.MoneyOrder is not null)
+        if (!Enum.IsDefined(request.Shipping.ServiceLevel))
         {
-            try
-            {
-                IdentityVerification? verification = request.MoneyOrder.IdentityVerification is { } suppliedVerification
-                    ? new IdentityVerification(
-                        $"IDV-{Guid.NewGuid():N}",
-                        suppliedVerification.DocumentType,
-                        suppliedVerification.MaskedDocumentNumber,
-                        suppliedVerification.IsVerified,
-                        _timeProvider.GetUtcNow())
-                    : null;
-
-                moneyOrder = _moneyOrderService.PrepareForTransaction(
-                    $"MO-{Guid.NewGuid():N}",
-                    new Money(request.MoneyOrder.Amount),
-                    request.MoneyOrder.SenderName,
-                    request.MoneyOrder.RecipientName,
-                    _moneyOrderSettings.Fee,
-                    verification,
-                    branchCode,
-                    transactionId);
-            }
-            catch (ArgumentException)
-            {
-                return new CounterSaleResult(CounterSaleStatus.InvalidRequest);
-            }
-            catch (InvalidOperationException)
-            {
-                return new CounterSaleResult(CounterSaleStatus.MoneyOrderVerificationRequired);
-            }
+            return (CounterSaleStatus.ShippingUnavailable, null);
         }
 
+        try
+        {
+            var price = _shippingService.CalculatePrice(
+                request.Shipping.DestinationZone,
+                request.Shipping.ServiceLevel,
+                new Weight(request.Shipping.WeightKg));
+            _ = new Shipment(
+                "validation-only",
+                request.Shipping.ItemType,
+                new Weight(request.Shipping.WeightKg),
+                request.Shipping.Dimensions,
+                request.Shipping.DestinationZone,
+                request.Shipping.ServiceLevel);
+            return (null, price);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return (CounterSaleStatus.ShippingUnavailable, null);
+        }
+    }
+
+    private (CounterSaleStatus? Failure, MoneyOrder? MoneyOrder) PrepareMoneyOrder(
+        CounterSaleRequest request,
+        BranchCode branchCode,
+        string transactionId)
+    {
+        if (request.MoneyOrder is null)
+        {
+            return (null, null);
+        }
+
+        try
+        {
+            IdentityVerification? verification = request.MoneyOrder.IdentityVerification is { } suppliedVerification
+                ? new IdentityVerification(
+                    $"IDV-{Guid.NewGuid():N}",
+                    suppliedVerification.DocumentType,
+                    suppliedVerification.MaskedDocumentNumber,
+                    suppliedVerification.IsVerified,
+                    _timeProvider.GetUtcNow())
+                : null;
+
+            var moneyOrder = _moneyOrderService.PrepareForTransaction(
+                $"MO-{Guid.NewGuid():N}",
+                new Money(request.MoneyOrder.Amount),
+                request.MoneyOrder.SenderName,
+                request.MoneyOrder.RecipientName,
+                _moneyOrderSettings.Fee,
+                verification,
+                branchCode,
+                transactionId);
+            return (null, moneyOrder);
+        }
+        catch (ArgumentException)
+        {
+            return (CounterSaleStatus.InvalidRequest, null);
+        }
+        catch (InvalidOperationException)
+        {
+            return (CounterSaleStatus.MoneyOrderVerificationRequired, null);
+        }
+    }
+
+    /// <summary>Builds the transaction with its retail, shipping and money-order lines and records the payment.</summary>
+    private (CounterSaleStatus? Failure, CounterTransaction? Transaction) BuildTransaction(
+        CounterSaleRequest request,
+        SaleCaller caller,
+        string transactionId,
+        string? shipmentId,
+        IReadOnlyList<(Product Product, int Quantity)> products,
+        Money? shippingPrice,
+        MoneyOrder? moneyOrder)
+    {
         var transaction = new CounterTransaction(
             transactionId,
-            branchCode,
-            counter.Id,
-            staff.Id,
+            caller.BranchCode,
+            caller.Counter.Id,
+            caller.Staff.Id,
             _taxRates,
             _timeProvider.GetUtcNow());
 
@@ -293,150 +427,101 @@ public sealed class CounterSaleService
         try
         {
             transaction.CompletePayment(request.PaymentMethod);
+            return (null, transaction);
         }
-        catch (ArgumentException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
-            return new CounterSaleResult(CounterSaleStatus.InvalidRequest);
+            return (CounterSaleStatus.InvalidRequest, null);
         }
-        catch (InvalidOperationException)
+    }
+
+    private async Task<(CounterSaleStatus? Failure, InventoryReservation? Reservation)> ReserveStockAsync(
+        BranchCode branchCode,
+        IReadOnlyDictionary<string, int> quantities,
+        CancellationToken cancellationToken)
+    {
+        if (quantities.Count == 0)
         {
-            return new CounterSaleResult(CounterSaleStatus.InvalidRequest);
+            return (null, null);
         }
 
-        // Reserve stock first (outside the transaction so we can restore it if the transaction fails)
-        InventoryReservation? inventoryReservation = null;
-        if (quantities.Count > 0)
+        var reservationResult = await _inventoryRepository.TryReserveAsync(branchCode.Value, quantities, cancellationToken);
+        if (reservationResult.Status != InventoryReservationStatus.Reserved)
         {
-            var reservationResult = await _inventoryRepository.TryReserveAsync(
-                branchCode.Value,
-                quantities,
-                cancellationToken);
-            if (reservationResult.Status != InventoryReservationStatus.Reserved)
-            {
-                return new CounterSaleResult(CounterSaleStatus.InsufficientStock);
-            }
-
-            inventoryReservation = reservationResult.Reservation
-                ?? throw new InvalidOperationException(
-                    "A successful stock reservation must include its rollback token.");
+            return (CounterSaleStatus.InsufficientStock, null);
         }
 
-        // Execute the entire sale (shipment, money order, transaction, stock commit)
-        // in a single database transaction via ExecuteInTransactionAsync.
-        // If anything fails, the transaction rolls back and we restore the stock reservation.
+        return (null, reservationResult.Reservation
+            ?? throw new InvalidOperationException("A successful stock reservation must include its rollback token."));
+    }
+
+    /// <summary>Undoes what a failed sale left behind: reserved stock and the staged money order and shipment.</summary>
+    private async Task CompensateFailedSaleAsync(
+        CounterSaleRequest request,
+        InventoryReservation? inventoryReservation,
+        MoneyOrder? moneyOrder,
+        string? shipmentId)
+    {
+        if (inventoryReservation is not null)
+        {
+            await TryCleanupAsync(
+                () => _inventoryRepository.RestoreReservationAsync(inventoryReservation, CancellationToken.None),
+                "Failed to restore stock reservation after persistence failure for counter {CounterId}.",
+                request.CounterId);
+        }
+
+        if (moneyOrder is not null)
+        {
+            await TryCleanupAsync(
+                () => _moneyOrderRepository.DeleteAsync(moneyOrder.Id, CancellationToken.None),
+                "Failed to remove staged money order after persistence failure for counter {CounterId}.",
+                request.CounterId);
+        }
+
+        if (shipmentId is not null)
+        {
+            await TryCleanupAsync(
+                () => _shipmentRepository.DeleteAsync(shipmentId, CancellationToken.None),
+                "Failed to remove staged shipment after persistence failure for counter {CounterId}.",
+                request.CounterId);
+        }
+    }
+
+    private async Task TryCleanupAsync(Func<Task> cleanup, string failureMessage, string counterId)
+    {
         try
         {
-            var result = await _unitOfWork.ExecuteInTransactionAsync(
-                async token =>
-                {
-                    if (request.Shipping is not null)
-                    {
-                        var shipping = request.Shipping;
-                        await _shippingService.CreateShipmentAsync(
-                            shipmentId!,
-                            shipping.ItemType,
-                            shipping.WeightKg,
-                            shipping.Dimensions,
-                            shipping.DestinationZone,
-                            shipping.ServiceLevel,
-                            token,
-                            branchCode,
-                            transactionId);
-                    }
-
-                    if (moneyOrder is not null)
-                    {
-                        await _moneyOrderService.StagePreparedAsync(moneyOrder, token);
-                    }
-
-                    await _transactionRepository.AddAsync(transaction, token);
-
-                    // Commit the stock reservation (makes the stock decrease permanent)
-                    if (inventoryReservation is not null)
-                    {
-                        await _inventoryRepository.CommitReservationAsync(inventoryReservation, token);
-                    }
-
-                    return CounterSaleStatus.Completed;
-                },
-                cancellationToken);
-
-            if (result == CounterSaleStatus.InsufficientStock)
-            {
-                return new CounterSaleResult(CounterSaleStatus.InsufficientStock);
-            }
+            await cleanup();
         }
-        catch (Exception persistenceException)
+        catch (Exception cleanupException)
         {
-            // Restore stock reservation if the transaction failed
-            if (inventoryReservation is not null)
-            {
-                try
-                {
-                    await _inventoryRepository.RestoreReservationAsync(inventoryReservation, CancellationToken.None);
-                }
-                catch (Exception restoreException)
-                {
-                    _logger?.LogError(
-                        restoreException,
-                        "Failed to restore stock reservation after persistence failure for counter {CounterId}.",
-                        request.CounterId);
-                }
-            }
+            _logger?.LogError(cleanupException, failureMessage, counterId);
+        }
+    }
 
-            // Remove staged money order if the transaction failed
-            if (moneyOrder is not null)
-            {
-                try
-                {
-                    await _moneyOrderRepository.DeleteAsync(moneyOrder.Id, CancellationToken.None);
-                }
-                catch (Exception deleteException)
-                {
-                    _logger?.LogError(
-                        deleteException,
-                        "Failed to remove staged money order after persistence failure for counter {CounterId}.",
-                        request.CounterId);
-                }
-            }
-
-            // Remove staged shipment if the transaction failed
-            if (shipmentId is not null)
-            {
-                try
-                {
-                    await _shipmentRepository.DeleteAsync(shipmentId, CancellationToken.None);
-                }
-                catch (Exception deleteException)
-                {
-                    _logger?.LogError(
-                        deleteException,
-                        "Failed to remove staged shipment after persistence failure for counter {CounterId}.",
-                        request.CounterId);
-                }
-            }
-
-            if (persistenceException is ConcurrencyConflictException)
-            {
-                _logger?.LogWarning(
-                    persistenceException,
-                    "Counter sale was rejected by a stock concurrency conflict for counter {CounterId}.",
-                    request.CounterId);
-                return new CounterSaleResult(CounterSaleStatus.ConcurrencyConflict);
-            }
-
-            if (persistenceException is OperationCanceledException)
-            {
-                throw;
-            }
-
-            _logger?.LogError(
+    private CounterSaleResult ToPersistenceFailure(Exception persistenceException, CounterSaleRequest request)
+    {
+        if (persistenceException is ConcurrencyConflictException)
+        {
+            _logger?.LogWarning(
                 persistenceException,
-                "Counter sale persistence failed for counter {CounterId}.",
+                "Counter sale was rejected by a stock concurrency conflict for counter {CounterId}.",
                 request.CounterId);
-            return new CounterSaleResult(CounterSaleStatus.PersistenceFailure);
+            return new CounterSaleResult(CounterSaleStatus.ConcurrencyConflict);
         }
 
+        _logger?.LogError(
+            persistenceException,
+            "Counter sale persistence failed for counter {CounterId}.",
+            request.CounterId);
+        return new CounterSaleResult(CounterSaleStatus.PersistenceFailure);
+    }
+
+    private async Task SendPostSaleNotificationsAsync(
+        BranchCode branchCode,
+        MoneyOrder? moneyOrder,
+        IReadOnlyDictionary<string, int> quantities)
+    {
         if (moneyOrder is not null &&
             moneyOrder.Amount.Amount > _moneyOrderSettings.VerificationThreshold.Amount)
         {
@@ -448,27 +533,19 @@ public sealed class CounterSaleService
                 CancellationToken.None);
         }
 
-        if (quantities.Count > 0)
+        foreach (var sku in quantities.Keys)
         {
-            foreach (var sku in quantities.Keys)
+            var current = await _inventoryRepository.GetByBranchAndSkuAsync(branchCode.Value, sku, CancellationToken.None);
+            if (current is not null)
             {
-                var current = await _inventoryRepository.GetByBranchAndSkuAsync(
+                await _notifications.NotifyLowStockAsync(
                     branchCode.Value,
-                    sku,
+                    current.Sku.Value,
+                    current.Quantity,
+                    LowStockReorderLevel,
                     CancellationToken.None);
-                if (current is not null)
-                {
-                    await _notifications.NotifyLowStockAsync(
-                        branchCode.Value,
-                        current.Sku.Value,
-                        current.Quantity,
-                        LowStockReorderLevel,
-                        CancellationToken.None);
-                }
             }
         }
-
-        return new CounterSaleResult(CounterSaleStatus.Completed, transaction, shipmentId);
     }
 
     public async Task<CounterSaleOptions?> GetOptionsAsync(
