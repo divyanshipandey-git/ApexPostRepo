@@ -1,0 +1,35 @@
+@page "/shipments/create"
+@attribute [Authorize(Policy = "Admin")]
+@inherits AdminPageBase
+
+<PageTitle>New shipment - ApexPost Admin</PageTitle>
+
+<div class="page narrow">
+    <p><a href="/shipments">&larr; All shipments</a></p>
+    <h1>New shipment</h1>
+    <ProblemAlert Problem="problem" />
+
+    <EditForm Model="Model" FormName="create-shipment" OnValidSubmit="SaveAsync" Enhance>
+        <DataAnnotationsValidator />
+        <ShipmentFields Model="Model" Creating="true" Problem="problem" />
+        <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Create</button>
+            <a class="btn btn-ghost" href="/shipments">Cancel</a>
+        </div>
+    </EditForm>
+</div>
+
+@code {
+    [SupplyParameterFromForm] private ShipmentFormModel? Model { get; set; }
+    private ApiProblem? problem;
+
+    protected override void OnInitialized() => Model ??= new();
+
+    private async Task SaveAsync()
+    {
+        var r = await Api.CreateAsync(Model!.ToCreate());
+        if (RedirectIfUnauthorized(r.Problem)) return;
+        if (r.IsSuccess) { Nav.NavigateTo($"/shipments/{r.Value!.TrackingNumber}?created=1"); return; }
+        problem = r.Problem; // 400 field errors, 409 duplicate tracking number, 403 ...
+    }
+}

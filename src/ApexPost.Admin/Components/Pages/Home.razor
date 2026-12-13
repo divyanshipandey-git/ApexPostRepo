@@ -1,0 +1,65 @@
+@page "/"
+@attribute [Authorize(Policy = "Admin")]
+@inherits AdminPageBase
+
+<PageTitle>Dashboard - ApexPost Admin</PageTitle>
+
+<div class="page">
+    <h1>Dashboard</h1>
+    <ProblemAlert Problem="problem" />
+
+    <div class="cards">
+        @foreach (var (status, count) in counts)
+        {
+            <a class="card stat" href="/shipments?status=@status">
+                <span class="num">@count</span>
+                <span class="lbl">@status</span>
+            </a>
+        }
+    </div>
+
+    <h2>Latest shipments</h2>
+    @if (latest.Count == 0 && problem is null)
+    {
+        <p class="muted">No shipments yet. <a href="/shipments/create">Create the first one</a>.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>Tracking</th><th>Status</th><th>Recipient</th><th>City</th><th>Created (UTC)</th></tr></thead>
+            <tbody>
+            @foreach (var s in latest)
+            {
+                <tr>
+                    <td><a href="/shipments/@s.TrackingNumber">@s.TrackingNumber</a></td>
+                    <td><span class="badge b-@s.Status">@s.Status</span></td>
+                    <td>@s.Recipient.Name</td>
+                    <td>@s.Recipient.City</td>
+                    <td>@s.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private ApiProblem? problem;
+    private readonly List<(ShipmentStatus Status, int Count)> counts = [];
+    private List<V2ShipmentSummary> latest = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var recent = await Api.ListAsync(1, 5, null, null);
+        if (RedirectIfUnauthorized(recent.Problem)) return;
+        if (!recent.IsSuccess) { problem = recent.Problem; return; }
+        latest = recent.Value!.Items.ToList();
+
+        foreach (var status in Enum.GetValues<ShipmentStatus>())
+        {
+            var r = await Api.ListAsync(1, 1, status, null);
+            if (RedirectIfUnauthorized(r.Problem)) return;
+            counts.Add((status, r.IsSuccess ? r.Value!.TotalCount : 0));
+        }
+    }
+}
