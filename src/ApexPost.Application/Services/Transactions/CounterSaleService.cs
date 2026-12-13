@@ -437,7 +437,7 @@ public sealed class CounterSaleService
 
     private async Task<(CounterSaleStatus? Failure, InventoryReservation? Reservation)> ReserveStockAsync(
         BranchCode branchCode,
-        IReadOnlyDictionary<string, int> quantities,
+        Dictionary<string, int> quantities,
         CancellationToken cancellationToken)
     {
         if (quantities.Count == 0)
