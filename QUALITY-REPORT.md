@@ -61,7 +61,7 @@ None. No `#pragma warning disable`, `[SuppressMessage]` or `.editorconfig` sever
 * S6964 (10, "under-posting"): value-type properties on input models should be nullable or `[Required]`. Changing the view models changes validation behaviour of Razor forms, so it needs its own change with form tests.
 * S6966: fixed for the three `app.Run()` calls and the sync semaphore wait (commit on `week6/sonar-reliability`); one `MemoryStream.Write` in `JsonDataImporter` remains (in-memory stream, no real I/O). These were not re-scanned after the fix, so the server counts in section 7 do not include it.
 * S9379 (`autofocus` on the login e-mail field, accessibility): left as is, the focus on the first field is intended.
-* `CounterSaleService.CompleteAsync` was not refactored in this round; it is the main transaction workflow and deserves its own change.
+* `CounterSaleService.CompleteAsync` was refactored in section 10.
 * Coverage of new code is **16.7 %** against the 80 % gate (section 7). Most of the Week 6 additions (Admin pages, console menu, Observability wiring) have unit tests only for their logic, not for the rendered pages. The gate is therefore reported as **Failed** and not hidden.
 
 ## 6. Server-side findings fixed
@@ -115,4 +115,11 @@ The gate in section 7 failed on new-code coverage (16.7 % < 80 %). I added tests
 | Bugs / vulnerabilities | 0 / 0 |
 | Code smells | 110 (was 114) |
 
-Read the 88.1 % correctly: SonarQube's new-code period here is "previous version", i.e. what changed since the last scan (the S6966 fix and these tests), not the whole of Week 6. Overall coverage of the project is still 59.5 %. `CompleteAsync` is still not refactored.
+Read the 88.1 % correctly: SonarQube's new-code period here is "previous version", i.e. what changed since the last scan (the S6966 fix and these tests), not the whole of Week 6. Overall coverage of the project is still 59.5 %. `CompleteAsync` was refactored afterwards, see section 10.
+
+## 10. `CompleteAsync` refactor and the smells that remained (2026-12-13)
+
+* **Refactor.** `CounterSaleService.CompleteAsync` (cyclomatic complexity 47) is now a short sequence of private steps: `ResolveCallerAsync`, `ResolveProductsAsync`, `PriceShipping`, `PrepareMoneyOrder`, `BuildTransaction`, `ReserveStockAsync`, the transaction, `CompensateFailedSaleAsync`, `SendPostSaleNotificationsAsync`. Behaviour is unchanged. Before touching it I wrote 27 characterization tests (`CounterSaleServiceCharacterizationTests`, mocks only, so they always run, unlike the SQL Server suite which is skipped here) and ran them against the old code first. They cover every status the method can return, stock restore, staged shipment and money-order clean-up, cancellation and the high-value and low-stock notifications. The file's total complexity is now 87 across all methods (the `CompleteAsync` method itself is small); the per-method figure was not read from the server.
+* **Smells fixed.** `UpdateStatusRequest.Status` is now `required` (a body without `status` used to bind silently to the first enum value; now 400). `StaffManagementViewModel.Role` is nullable with `[Required]`, so a missing role is a validation error instead of defaulting to `CounterClerk`. `autofocus` was removed from the login e-mail field (S9379).
+* **Smells left.** 9 reliability-impact smells remain, all S6964 on view-model properties that are only ever output (`Fee`, `Total`, `Quantity`, boolean flags whose default is the right value). Making them nullable would add no safety and would change Razor bindings, so I left them and say so here.
+* **Gate.** After these changes the gate is OK again: new-code coverage 83.5 %, new violations 0, new duplication 0.0 %. Overall coverage 60.2 %, bugs 0, vulnerabilities 0, code smells 107. The first two scans after the refactor failed the gate (coverage 76.3 %, then one new `CA1859` warning), and I fixed both by adding tests and a parameter type, not by changing the gate. As in section 9, "new code" means changes since the previous scan.
