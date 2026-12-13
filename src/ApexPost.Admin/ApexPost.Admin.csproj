@@ -11,6 +11,7 @@
   <ItemGroup>
     <!-- The admin panel has NO reference to Application / Infrastructure / EF Core: the API is its only backend. -->
     <ProjectReference Include="..\ApexPost.Client\ApexPost.Client.csproj" />
+    <ProjectReference Include="..\ApexPost.Observability\ApexPost.Observability.csproj" />
   </ItemGroup>
 
 </Project>

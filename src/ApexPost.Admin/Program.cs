@@ -2,10 +2,13 @@ using ApexPost.Admin.Auth;
 using ApexPost.Admin.Components;
 using ApexPost.Admin.Services;
 using ApexPost.Client;
+using ApexPost.Observability;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddApexPostObservability("ApexPost.Admin");
 
 var apiBase = new Uri(builder.Configuration["Api:BaseUrl"] ?? throw new InvalidOperationException("Api:BaseUrl is not configured."));
 
@@ -58,6 +61,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseApexPostRequestLogging();
 app.Use(async (ctx, next) =>
 {
     ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
