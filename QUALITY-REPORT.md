@@ -59,7 +59,9 @@ None. No `#pragma warning disable`, `[SuppressMessage]` or `.editorconfig` sever
   and is covered by SQL integration tests, so it deserves its own change rather than being rushed into this one.
 * S927 (22): parameter-name rule on public interfaces and records; changing them renames public API members used by generated clients, so they are left for a deliberate API-versioning step.
 * S6964 (10, "under-posting"): value-type properties on input models should be nullable or `[Required]`. Changing the view models changes validation behaviour of Razor forms, so it needs its own change with form tests.
-* S6966 (5, "await RunAsync/WriteAsync instead"): sync-over-async calls in startup and the importer; low risk, left for a follow-up.
+* S6966: fixed for the three `app.Run()` calls and the sync semaphore wait (commit on `week6/sonar-reliability`); one `MemoryStream.Write` in `JsonDataImporter` remains (in-memory stream, no real I/O). These were not re-scanned after the fix, so the server counts in section 7 do not include it.
+* S9379 (`autofocus` on the login e-mail field, accessibility): left as is, the focus on the first field is intended.
+* `CounterSaleService.CompleteAsync` was not refactored in this round; it is the main transaction workflow and deserves its own change.
 * Coverage of new code is **16.7 %** against the 80 % gate (section 7). Most of the Week 6 additions (Admin pages, console menu, Observability wiring) have unit tests only for their logic, not for the rendered pages. The gate is therefore reported as **Failed** and not hidden.
 
 ## 6. Server-side findings fixed

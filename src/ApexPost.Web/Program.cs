@@ -39,6 +39,6 @@ app.MapControllerRoute(
 
 app.MapHealthChecks("/health").AllowAnonymous();
 
-app.Run();
+await app.RunAsync();
 
 public partial class Program { }
