@@ -4,9 +4,7 @@ Status of the evidence in this file:
 
 * **Measured here** with the SonarSource C# analyzer rules (`SonarAnalyzer.CSharp`, the same rules SonarQube runs) and the .NET
   analyzer CA1502 (cyclomatic complexity). Numbers below marked "measured" come from real runs on this repository.
-* **To be captured on the SonarQube server** (needs Docker, see [docs/week6/SONARQUBE-SETUP.md](docs/week6/SONARQUBE-SETUP.md)):
-  coverage, duplications, technical debt, security hotspots, quality gate status. These cells say `TODO (server)`; do not
-  submit them empty. Take the "before" screenshots from `master` before merging `week6/sonar-fixes`.
+* **Measured on a SonarQube Community server** (`sonarqube:community` 26.11 in Docker, project key `ApexPost`, coverage from the Week 5 suite). See section 7 for the before/after numbers.
 
 ## 1. Baseline (before any fix)
 
@@ -19,10 +17,7 @@ generated code (`ApexPost.Client.cs`, EF migrations) excluded.
 | Most frequent rules | S927 (22), S8949 (20), S6964 (10), S3358 (6), S6667 (5) | measured |
 | Cognitive-complexity findings (S3776, default threshold 15) | 0 | measured |
 | Highest cyclomatic complexity | `CounterSaleRequestValidator.IsValidRequest` = **28** (then `CompleteAsync` 47 as a whole method, see "Not fixed") | measured (CA1502) |
-| Quality gate result | TODO (server) | SonarQube |
-| Bugs / Vulnerabilities / Security hotspots / Code smells | TODO (server) | SonarQube |
-| Coverage / Duplications | TODO (server) | SonarQube (coverlet, OpenCover) |
-| Technical debt / debt ratio | TODO (server) | SonarQube |
+| Server baseline | see section 7 | SonarQube |
 
 Coverage input: the Week 5 suite via `coverlet.collector`, converted to OpenCover by `scripts/sonar-scan.ps1`.
 
@@ -62,12 +57,47 @@ None. No `#pragma warning disable`, `[SuppressMessage]` or `.editorconfig` sever
 
 * `CounterSaleService.CompleteAsync` (cyclomatic 47) is the next refactoring candidate; it is the main transaction workflow
   and is covered by SQL integration tests, so it deserves its own change rather than being rushed into this one.
-* S927 (22), S8949 (20): naming / parameter-name rules on public interfaces and records; changing them renames public API
-  members used by generated clients, so they are left for a deliberate API-versioning step.
-* Critical/Blocker issues: the local analyzer output does not carry SonarQube severities, so this is unknown until the server scan runs. If it reports any,
-  fix them or record a justified false positive here.
+* S927 (22): parameter-name rule on public interfaces and records; changing them renames public API members used by generated clients, so they are left for a deliberate API-versioning step.
+* S6964 (10, "under-posting"): value-type properties on input models should be nullable or `[Required]`. Changing the view models changes validation behaviour of Razor forms, so it needs its own change with form tests.
+* S6966 (5, "await RunAsync/WriteAsync instead"): sync-over-async calls in startup and the importer; low risk, left for a follow-up.
+* Coverage of new code is **16.7 %** against the 80 % gate (section 7). Most of the Week 6 additions (Admin pages, console menu, Observability wiring) have unit tests only for their logic, not for the rendered pages. The gate is therefore reported as **Failed** and not hidden.
 
-## 6. Screenshots (docs/week6/)
+## 6. Server-side findings fixed
 
-`sonar-before-dashboard.png`, `sonar-quality-gate-definition.png`, `sonar-before-issues.png`, `sonar-after-dashboard.png`,
-`sonar-after-gate-passed.png`.
+The first server scan reported things the local analyzer run had not grouped as bugs or vulnerabilities:
+
+| Rule | Count | Fix |
+|---|---|---|
+| S6444 (vulnerability): regular expression without timeout (`TrackedShipment`, `LocalScanDocument`) | 2 | match timeout of 100 ms; the courier model also anchors with `\z` |
+| S8949 (bug): cancellation token not passed to an awaited call | 22 | token passed in `ConsoleMenu`, `SyncService`, `SameBranchRequirement`, admin login; Ctrl+C now exits the menu loop cleanly |
+| S3903 (bug): types in the global namespace (`tools/ApexPost.Client.Consumer`) | 3 | moved into `ApexPost.Client.Consumer` |
+| S2930 (bug): `CancellationTokenSource` not disposed | 1 | disposed when the menu loop ends |
+
+Fix commits: `7fb3028` and `cb8e169` on `week6/sonar-server-fixes`.
+
+## 7. Server results (SonarQube, three analyses of the same project)
+
+| Metric | Baseline (before Week 6 refactors, commit `160cc1b`) | After fixes (this branch) |
+|---|---|---|
+| Lines of code | 18,753 | 19,952 (Admin panel and observability added since) |
+| Bugs | 24 (reliability E) | **0** |
+| Vulnerabilities | 2 (security B) | **0** (security A) |
+| Security hotspots | 0 | 0 |
+| Code smells | 101 | 114 (new code adds some; section 5) |
+| Maintainability rating | A | A |
+| Coverage | 56.2 % | 54.8 % |
+| Duplications | 1.9 % | 1.7 % |
+| Quality gate | OK (first analysis, nothing to compare to) | **Failed**: coverage on new code 16.7 % < 80 % |
+
+Notes for honesty:
+
+* The new SonarQube model also shows 16 "reliability impact" smells (S6964, S6966, S9379) and a reliability rating of C on the Overall Code tab; the legacy bug count is 0. These are listed in section 5.
+* Technical debt in minutes was not recorded.
+* The gate failed on new-code coverage and I did not lower the threshold or exclude files to make it pass.
+* Raw counts above were read from the server API after each analysis.
+
+## 8. Screenshots (docs/week6/)
+
+`sonar-dashboard.png` (summary, gate Failed on new-code coverage), `sonar-overall-code.png` (overall ratings and coverage),
+`sonar-activity-history.png` (the analyses over time). A screenshot of the baseline dashboard was not taken at the time; the
+baseline values are in section 7 from the server.

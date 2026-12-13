@@ -32,7 +32,7 @@ public sealed class SameBranchAuthorizationHandler
             && HttpMethods.IsPost(resource.Request.Method)
             && resource.Request.HasFormContentType)
         {
-            requestedBranch = (await resource.Request.ReadFormAsync())
+            requestedBranch = (await resource.Request.ReadFormAsync(resource.RequestAborted))
                 .TryGetValue("BranchCode", out var formValue)
                     ? formValue.FirstOrDefault()
                     : null;

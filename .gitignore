@@ -40,3 +40,6 @@ VIVA-*.md
 *.dmp
 *.mdmp
 *.hdmp
+
+# SonarScanner working folder
+.sonarqube/
