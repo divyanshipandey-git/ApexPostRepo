@@ -17,8 +17,8 @@ public interface IShipmentApiService
 {
     // v1
     Task<PagedResponse<ShipmentSummary>> GetShipmentsAsync(ShipmentFilter filter, CancellationToken cancellationToken = default);
-    Task<ShipmentDetail> GetShipmentAsync(string trackingNumber, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<ScanSummary>> GetScanHistoryAsync(string trackingNumber, CancellationToken cancellationToken = default);
+    Task<ShipmentDetail> GetShipmentAsync(string trackingNumber, CancellationToken cancellationToken = default, string? onlyScansOfCourier = null);
+    Task<IReadOnlyList<ScanSummary>> GetScanHistoryAsync(string trackingNumber, CancellationToken cancellationToken = default, string? onlyScansOfCourier = null);
     Task<ShipmentDetail> CreateShipmentAsync(CreateShipmentRequest request, CancellationToken cancellationToken = default);
     Task<ShipmentDetail> UpdateShipmentAsync(string trackingNumber, UpdateShipmentRequest request, CancellationToken cancellationToken = default);
 
@@ -28,8 +28,8 @@ public interface IShipmentApiService
 
     // v2 (nested recipient + latestScan)
     Task<V2DTOs.V2PagedResponse<V2DTOs.V2ShipmentSummary>> GetShipmentsV2Async(ShipmentFilter filter, CancellationToken cancellationToken = default);
-    Task<V2DTOs.V2ShipmentDetail> GetShipmentV2Async(string trackingNumber, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<V2DTOs.V2ScanSummary>> GetScanHistoryV2Async(string trackingNumber, CancellationToken cancellationToken = default);
+    Task<V2DTOs.V2ShipmentDetail> GetShipmentV2Async(string trackingNumber, CancellationToken cancellationToken = default, string? onlyScansOfCourier = null);
+    Task<IReadOnlyList<V2DTOs.V2ScanSummary>> GetScanHistoryV2Async(string trackingNumber, CancellationToken cancellationToken = default, string? onlyScansOfCourier = null);
     Task<V2DTOs.V2ShipmentDetail> CreateShipmentV2Async(CreateShipmentRequest request, CancellationToken cancellationToken = default);
     Task<V2DTOs.V2ShipmentDetail> UpdateShipmentV2Async(string trackingNumber, UpdateShipmentRequest request, CancellationToken cancellationToken = default);
 }
@@ -91,16 +91,16 @@ public sealed class ShipmentApiService : IShipmentApiService
         };
     }
 
-    public async Task<ShipmentDetail> GetShipmentAsync(string trackingNumber, CancellationToken cancellationToken = default)
+    public async Task<ShipmentDetail> GetShipmentAsync(string trackingNumber, CancellationToken cancellationToken = default, string? onlyScansOfCourier = null)
     {
         var shipment = await RequireShipmentAsync(trackingNumber, cancellationToken);
-        return MapToDetail(shipment);
+        return MapToDetail(shipment, onlyScansOfCourier);
     }
 
-    public async Task<IReadOnlyList<ScanSummary>> GetScanHistoryAsync(string trackingNumber, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ScanSummary>> GetScanHistoryAsync(string trackingNumber, CancellationToken cancellationToken = default, string? onlyScansOfCourier = null)
     {
         var shipment = await RequireShipmentAsync(trackingNumber, cancellationToken);
-        return MapToDetail(shipment).Scans;
+        return MapToDetail(shipment, onlyScansOfCourier).Scans;
     }
 
     public async Task<ShipmentDetail> CreateShipmentAsync(CreateShipmentRequest request, CancellationToken cancellationToken = default)
@@ -185,16 +185,16 @@ public sealed class ShipmentApiService : IShipmentApiService
         };
     }
 
-    public async Task<V2DTOs.V2ShipmentDetail> GetShipmentV2Async(string trackingNumber, CancellationToken cancellationToken = default)
+    public async Task<V2DTOs.V2ShipmentDetail> GetShipmentV2Async(string trackingNumber, CancellationToken cancellationToken = default, string? onlyScansOfCourier = null)
     {
         var shipment = await RequireShipmentAsync(trackingNumber, cancellationToken);
-        return MapToV2Detail(shipment);
+        return MapToV2Detail(shipment, onlyScansOfCourier);
     }
 
-    public async Task<IReadOnlyList<V2DTOs.V2ScanSummary>> GetScanHistoryV2Async(string trackingNumber, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<V2DTOs.V2ScanSummary>> GetScanHistoryV2Async(string trackingNumber, CancellationToken cancellationToken = default, string? onlyScansOfCourier = null)
     {
         var shipment = await RequireShipmentAsync(trackingNumber, cancellationToken);
-        return MapToV2Detail(shipment).Scans;
+        return MapToV2Detail(shipment, onlyScansOfCourier).Scans;
     }
 
     public async Task<V2DTOs.V2ShipmentDetail> CreateShipmentV2Async(CreateShipmentRequest request, CancellationToken cancellationToken = default)
@@ -338,7 +338,11 @@ public sealed class ShipmentApiService : IShipmentApiService
         };
     }
 
-    private static ShipmentDetail MapToDetail(TrackedShipment shipment)
+    /// <summary>A scan is visible when no restriction applies (Admin, partner) or it was made by the restricting courier.</summary>
+    private static bool IsVisibleScan(TrackedShipmentScan scan, string? onlyScansOfCourier) =>
+        onlyScansOfCourier is null || string.Equals(scan.CourierId, onlyScansOfCourier, StringComparison.OrdinalIgnoreCase);
+
+    private static ShipmentDetail MapToDetail(TrackedShipment shipment, string? onlyScansOfCourier = null)
     {
         return new ShipmentDetail
         {
@@ -356,6 +360,7 @@ public sealed class ShipmentApiService : IShipmentApiService
             CreatedAtUtc = shipment.CreatedAtUtc,
             UpdatedAtUtc = shipment.UpdatedAtUtc,
             Scans = shipment.Scans
+                .Where(s => IsVisibleScan(s, onlyScansOfCourier))
                 .OrderBy(s => s.ScannedAtUtc)
                 .Select(s => new ScanSummary
                 {
@@ -408,7 +413,7 @@ public sealed class ShipmentApiService : IShipmentApiService
         };
     }
 
-    private static V2DTOs.V2ShipmentDetail MapToV2Detail(TrackedShipment shipment)
+    private static V2DTOs.V2ShipmentDetail MapToV2Detail(TrackedShipment shipment, string? onlyScansOfCourier = null)
     {
         var latestScan = shipment.Scans.OrderByDescending(s => s.ScannedAtUtc).FirstOrDefault();
 
@@ -440,6 +445,7 @@ public sealed class ShipmentApiService : IShipmentApiService
                     ScannedAtUtc = latestScan.ScannedAtUtc
                 },
             Scans = shipment.Scans
+                .Where(s => IsVisibleScan(s, onlyScansOfCourier))
                 .OrderBy(s => s.ScannedAtUtc)
                 .Select(s => new V2DTOs.V2ScanSummary
                 {
