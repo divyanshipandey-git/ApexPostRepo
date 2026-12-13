@@ -24,6 +24,8 @@ $env:APEXPOST_SQL_TEST_CONNECTION = "Server=(localdb)\MSSQLLocalDB;Database=Apex
 dotnet test ApexPost.sln --no-restore
 ```
 
+AI usage declaration: see [AI-USAGE.md](AI-USAGE.md)
+
 
 Run the web application:
 
