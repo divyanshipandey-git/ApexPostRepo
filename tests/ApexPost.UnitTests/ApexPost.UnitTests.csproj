@@ -34,6 +34,7 @@
     <ProjectReference Include="..\..\src\ApexPost.Courier.Domain\ApexPost.Courier.Domain.csproj" />
     <ProjectReference Include="..\..\src\ApexPost.Courier.Offline\ApexPost.Courier.Offline.csproj" />
     <ProjectReference Include="..\..\src\ApexPost.Courier.Console\ApexPost.Courier.Console.csproj" />
+    <ProjectReference Include="..\..\tools\ApexPost.DebugLab\ApexPost.DebugLab.csproj" />
   </ItemGroup>
 
 </Project>

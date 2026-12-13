@@ -35,3 +35,8 @@ cov/
 # Personal notes and editor settings (not part of the deliverable)
 VIVA-*.md
 .vscode/
+
+# Memory dumps contain secrets and personal data: never commit them
+*.dmp
+*.mdmp
+*.hdmp
