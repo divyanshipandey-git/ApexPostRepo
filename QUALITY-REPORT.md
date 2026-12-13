@@ -103,3 +103,16 @@ Notes for honesty:
 `sonar-dashboard.png` (summary, gate Failed on new-code coverage), `sonar-overall-code.png` (overall ratings and coverage),
 `sonar-activity-history.png` (the analyses over time). A screenshot of the baseline dashboard was not taken at the time; the
 baseline values are in section 7 from the server.
+
+## 9. Follow-up scan after the coverage tests (2026-12-13)
+
+The gate in section 7 failed on new-code coverage (16.7 % < 80 %). I added tests for the uncovered new lines: the courier console menu (`ConsoleMenuTests`, 16 scenarios driven by scripted input and a loopback HTTP listener), the admin login failure paths (`LoginEndpointTests`, which needed `LoginAsync` made `internal` plus `InternalsVisibleTo`), and tracking-number validation. No threshold was changed and no file was excluded.
+
+| Measure | Result |
+|---|---|
+| Quality gate | **OK** (new-code coverage 88.1 % >= 80 %, new violations 0, new duplication 0.0 %) |
+| Overall coverage | 59.5 % (was 54.8 %) |
+| Bugs / vulnerabilities | 0 / 0 |
+| Code smells | 110 (was 114) |
+
+Read the 88.1 % correctly: SonarQube's new-code period here is "previous version", i.e. what changed since the last scan (the S6966 fix and these tests), not the whole of Week 6. Overall coverage of the project is still 59.5 %. `CompleteAsync` is still not refactored.
