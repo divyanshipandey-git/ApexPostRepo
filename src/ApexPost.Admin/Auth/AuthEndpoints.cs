@@ -32,7 +32,7 @@ public static class AuthEndpoints
         return app;
     }
 
-    private static async Task<IResult> LoginAsync(
+    internal static async Task<IResult> LoginAsync(
         [FromForm] string? adminId, [FromForm] string? returnUrl,
         IHttpClientFactory factory, IConfiguration config, TimeProvider clock, HttpContext ctx, ILogger<Program> log)
     {
