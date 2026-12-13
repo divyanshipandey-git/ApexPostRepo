@@ -73,11 +73,11 @@ public sealed class StaffController(
             {
                 model.StaffId = Guid.NewGuid().ToString("N");
                 await staffService.CreateAsync(
-                    model.StaffId, model.Name, model.Email, model.Role, model.BranchCode,
+                    model.StaffId, model.Name, model.Email, model.Role!.Value, model.BranchCode,
                     model.InitialPassword!, cancellationToken);
             }
             else if (!await staffService.UpdateProfileAsync(
-                         model.StaffId!, model.Name, model.Email, model.Role, model.BranchCode, cancellationToken))
+                         model.StaffId!, model.Name, model.Email, model.Role!.Value, model.BranchCode, cancellationToken))
             {
                 return NotFound();
             }

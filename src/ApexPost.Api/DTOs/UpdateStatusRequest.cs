@@ -13,7 +13,7 @@ public sealed class UpdateStatusRequest : IValidatableObject
     /// </summary>
     [JsonPropertyName("status")]
     [EnumDataType(typeof(ShipmentStatus), ErrorMessage = "Invalid status value")]
-    public ShipmentStatus Status { get; init; }
+    public required ShipmentStatus Status { get; init; }
 
     /// <summary>
     /// Optional reason for the status change (required for Delivered/Failed).
