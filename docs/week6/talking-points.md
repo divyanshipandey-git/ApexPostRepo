@@ -44,4 +44,4 @@ Short answers to the questions the brief lists. Each points to where the evidenc
 
 * The gate failed once on new-code coverage and passed after the coverage tests; the 88.1 % figure covers only changes since the previous scan, overall coverage is about 60 % (see QUALITY-REPORT.md sections 7 and 9).
 * Burp: proxy history from curl, no scanner (Community); the DELETE request hung through the proxy.
-* Visual Studio debugger screenshots were captured by hand or not at all (see DEBUGGING-LOG.md). The Visual Studio debugger screenshots still have to be taken by hand.
+* The three Visual Studio debugger screenshots (conditional breakpoint, tracepoint, Diagnostic Tools) are real. The Diagnostic Tools snapshot shows live and dead objects, not total allocation; the 11.8 GB figure comes from the program's own counter (see DEBUGGING-LOG.md).
