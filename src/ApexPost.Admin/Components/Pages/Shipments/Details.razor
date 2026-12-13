@@ -1,0 +1,78 @@
+@page "/shipments/{TrackingNumber}"
+@attribute [Authorize(Policy = "Admin")]
+@inherits AdminPageBase
+
+<PageTitle>@TrackingNumber - ApexPost Admin</PageTitle>
+
+<div class="page">
+    <p><a href="/shipments">&larr; All shipments</a></p>
+    @if (Created == 1) { <div class="alert alert-ok" role="status">Shipment created.</div> }
+    <ProblemAlert Problem="problem" />
+
+    @if (shipment is not null)
+    {
+        <div class="row-between">
+            <h1>@shipment.TrackingNumber <span class="badge b-@shipment.Status">@shipment.Status</span></h1>
+            <div class="btn-row">
+                <a class="btn" href="/shipments/@shipment.TrackingNumber/edit">Edit</a>
+                <form method="post" @formname="delete" @onsubmit="DeleteAsync" data-enhance>
+                    <AntiforgeryToken />
+                    <button type="submit" class="btn btn-danger" data-confirm="Delete this shipment permanently?">Delete</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="grid2">
+            <section class="card">
+                <h2>Recipient</h2>
+                <dl>
+                    <dt>Name</dt><dd>@shipment.Recipient.Name</dd>
+                    <dt>Phone</dt><dd>@shipment.Recipient.Phone</dd>
+                    <dt>Address</dt><dd>@shipment.Recipient.Address</dd>
+                    <dt>City</dt><dd>@shipment.Recipient.City</dd>
+                    <dt>Postal code</dt><dd>@shipment.Recipient.PostalCode</dd>
+                    <dt>Country</dt><dd>@shipment.Recipient.Country</dd>
+                </dl>
+            </section>
+            <section class="card">
+                <h2>Parcel</h2>
+                <dl>
+                    <dt>Weight</dt><dd>@shipment.WeightKg kg</dd>
+                    <dt>Declared value</dt><dd>@(shipment.DeclaredValue?.ToString("0.00") ?? "-")</dd>
+                    <dt>Surcharge</dt><dd>@shipment.SurchargeAmount.ToString("0.00")</dd>
+                    <dt>Instructions</dt><dd>@(string.IsNullOrWhiteSpace(shipment.SpecialInstructions) ? "-" : shipment.SpecialInstructions)</dd>
+                    <dt>Created (UTC)</dt><dd>@shipment.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm")</dd>
+                    <dt>Updated (UTC)</dt><dd>@(shipment.UpdatedAtUtc?.UtcDateTime.ToString("yyyy-MM-dd HH:mm") ?? "-")</dd>
+                </dl>
+            </section>
+        </div>
+
+        <h2>Scan history</h2>
+        <ScanTable Scans="shipment.Scans" />
+    }
+</div>
+
+@code {
+    [Parameter] public string TrackingNumber { get; set; } = string.Empty;
+    [SupplyParameterFromQuery(Name = "created")] public int? Created { get; set; }
+
+    private ApiProblem? problem;
+    private V2ShipmentDetail? shipment;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.GetAsync(TrackingNumber);
+        if (RedirectIfUnauthorized(r.Problem)) return;
+        if (r.IsSuccess) shipment = r.Value; else problem = r.Problem;
+    }
+
+    private async Task DeleteAsync()
+    {
+        var r = await Api.DeleteAsync(TrackingNumber);
+        if (RedirectIfUnauthorized(r.Problem)) return;
+        if (r.IsSuccess) { Nav.NavigateTo("/shipments?notice=deleted"); return; }
+        problem = r.Problem; // e.g. 409 (cannot delete a shipment that is already in transit) or 403 / 404
+        var again = await Api.GetAsync(TrackingNumber);
+        if (again.IsSuccess) shipment = again.Value;
+    }
+}

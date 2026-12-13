@@ -1,0 +1,45 @@
+@page "/shipments/{TrackingNumber}/edit"
+@attribute [Authorize(Policy = "Admin")]
+@inherits AdminPageBase
+
+<PageTitle>Edit @TrackingNumber - ApexPost Admin</PageTitle>
+
+<div class="page narrow">
+    <p><a href="/shipments/@TrackingNumber">&larr; Back to @TrackingNumber</a></p>
+    <h1>Edit @TrackingNumber</h1>
+    <ProblemAlert Problem="problem" />
+
+    @if (Model is not null)
+    {
+        <EditForm Model="Model" FormName="edit-shipment" OnValidSubmit="SaveAsync" Enhance>
+            <DataAnnotationsValidator />
+            <ShipmentFields Model="Model" Creating="false" Problem="problem" />
+            <div class="btn-row">
+                <button type="submit" class="btn btn-primary">Save changes</button>
+                <a class="btn btn-ghost" href="/shipments/@TrackingNumber">Cancel</a>
+            </div>
+        </EditForm>
+    }
+</div>
+
+@code {
+    [Parameter] public string TrackingNumber { get; set; } = string.Empty;
+    [SupplyParameterFromForm] private ShipmentFormModel? Model { get; set; }
+    private ApiProblem? problem;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Model is not null) { Model.TrackingNumber = TrackingNumber; return; } // postback: keep what the user typed
+        var r = await Api.GetAsync(TrackingNumber);
+        if (RedirectIfUnauthorized(r.Problem)) return;
+        if (r.IsSuccess) Model = ShipmentFormModel.From(r.Value!); else problem = r.Problem;
+    }
+
+    private async Task SaveAsync()
+    {
+        var r = await Api.UpdateAsync(TrackingNumber, Model!.ToUpdate());
+        if (RedirectIfUnauthorized(r.Problem)) return;
+        if (r.IsSuccess) { Nav.NavigateTo("/shipments?notice=updated"); return; }
+        problem = r.Problem; // 400, 404 (deleted meanwhile), 409 (state changed) ...
+    }
+}
