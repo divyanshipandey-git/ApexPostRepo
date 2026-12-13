@@ -1,0 +1,107 @@
+# Security findings (Week 6, A2 and A3)
+
+Scope: this repository (public), tested only on the author's own machine (`https://localhost:54402` API, `https://localhost:57601`
+Admin). All data is fictional. No real secret appears in this file; where a secret was involved only its location is named.
+
+## 1. How the code was scanned
+
+| Method | What it covers | Result |
+|---|---|---|
+| SonarAnalyzer.CSharp (local analyzer, see QUALITY-REPORT.md) | security hotspots, injection and crypto rules | no vulnerability rule fired on real code |
+| .NET analyzers `CA2100`, `CA3xxx`, `CA5xxx` (AnalysisMode=All) | SQL built from strings, weak crypto, TLS | none on real code; `CA2100` fires on the demo sample (F-10) |
+| `dotnet list package --vulnerable --include-transitive` | known-vulnerable NuGet packages | one advisory, fixed (F-04) |
+| Manual pattern search: `git grep` for `FromSqlRaw`, `ExecuteSql`, `Html.Raw`, `MarkupString`, `innerHTML`, `password`, `apikey`, `secret`, `Bearer` | SQLi, XSS, hard-coded secrets in the working tree | see table |
+| History search: `git log -S"<value>"` over all branches, plus `git log --all -p` for key-like strings | secrets that were committed and later removed | F-01, F-02, F-03 |
+
+Not run: CodeQL / Semgrep / a hosted SAST service (not available offline here). A reviewer who has them should add their output; this report does not claim their coverage.
+
+## 2. Findings
+
+Severity is my own rating (High, Medium, Low, Info). "Fix commit" names the branch because hashes change when a PR is squash-merged.
+
+| ID | Tool | Category | File:line | Severity | Status | Fix commit | Reasoning |
+|---|---|---|---|---|---|---|---|
+| F-01 | git history search | Hard-coded secret | `src/ApexPost.Api/Program.cs` in commit `b6d1539` (a fallback JWT signing key string) | **High** | Fixed + **rotated** | removal `cadea5d` (earlier); rotation = new random 64-char value in User Secrets (not a commit) | The fallback key was public in history and the key actually in use locally was identical, so it counted as leaked. Removing it from HEAD is not enough because history is public: the key was replaced, so tokens signed with the old one are rejected (the Admin panel correctly showed "session expired"). History was not rewritten (public repo, shared branches); the leaked value is no longer valid. |
+| F-02 | git history search | Hard-coded secret | `appsettings.Development.json` in commit `689fd78` (`ApiKey` placeholder) | Low | Fixed | `cadea5d` | A placeholder value, not a production key; removed, and the partner key is now read from User Secrets and compared as a SHA-256 hash with `FixedTimeEquals`. |
+| F-03 | manual search | Hard-coded credential (demo) | `DemoSeed` password constant (commits `b5cbe90`, `f7d4d1c`, `e51fe97`) | Low | Accepted | n/a | Demo-only login for seeded fictional data, never used by an API path; documented. If the demo is deployed anywhere the password must be changed. |
+| F-04 | `dotnet list package --vulnerable` | Vulnerable dependency | `Microsoft.Bcl.Cryptography 10.0.2` (transitive), advisory GHSA-jhxf-6qff-p2jg | Medium | Fixed | `160cc1b` on `week6/sast-nuget` | Pinned the patched 10.0.16 in each project; NuGet audit plus warnings-as-errors turned it into a build error, so a regression cannot slip in. Serilog.AspNetCore 11 was avoided because it pulled a flagged System.Text.Json. |
+| F-05 | manual + analyzer | SQL injection | `SqlRepositories.cs` (`FromSqlRaw`, `ExecuteSqlInterpolated`), Couchbase SQL++ | Info | **No real instance** | n/a | All SQL uses parameters: `ExecuteSqlInterpolated`/`FromSqlInterpolated` (parameterised by EF), `FromSqlRaw` with real `SqlParameter` objects, SQL++ with `$param` bindings. Live probe in section 4 confirms. A demo is on branch `week6-vuln-demo` (F-10). |
+| F-06 | manual search | XSS | all Razor/Blazor components, `Login.cshtml:92` | Info | **No real instance** | n/a | No `Html.Raw`, no `MarkupString`. `innerHTML` at `Login.cshtml:92` assigns a constant SVG string, not input (false positive). Razor and Blazor encode by default. The Admin panel also had an inline `confirm()` that interpolated data; made static (see F-09). |
+| F-07 | manual review + Burp-style probe | **Broken object-level authorization (IDOR)** | `ShipmentApiService.GetScanHistory*`, `GetShipment*`; `ScansController`, `ShipmentsController` | **High** | Fixed | `c65d916` on `week6/authz-hardening` | Any authenticated courier could read other couriers' scans (GPS, notes, signature) by calling the same URL with their own token. Scans are now filtered by the caller's `courierId` claim; Admin and the partner endpoint still see all; a non-admin without the claim sees none (fail closed). Five integration tests fail on the old code and pass on the new. |
+| F-08 | manual review | Insecure storage | Offline Couchbase Lite store (`CouchbaseScanRepository`) | Medium | Fixed | `89b6afb` on `week6/secure-offline-store` | Couchbase Lite Community cannot encrypt the DB file, so scan `notes` and `location` (free text, can contain personal data) were readable on disk. Now AES-256-GCM per field with a random key held DPAPI-protected; tamper and wrong-key tests included. Token storage was already DPAPI-protected. |
+| F-09 | live check | Missing security headers (Admin) | `src/ApexPost.Admin/Program.cs` | Low | Fixed | `a8e8e95` on `week6/admin-csp` | The Admin panel sent no CSP. Added `default-src 'self'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; base-uri 'self'` and moved the one inline `onclick` into `confirm.js` so inline script stays forbidden. |
+| F-10 | `CA2100` | SQL injection / XSS sample | `src/ApexPost.Api/Demo/VulnerabilityDemo.cs` on branch `week6-vuln-demo` | Info (demo) | **Never merged** | `1b48f5f` | Required demo because F-05/F-06 have no real instance. CA2100 flags the concatenated query (line 15) and not the parameterised one. The reflected-XSS sample is **not** flagged by any analyzer I ran: string concatenation into HTML needs taint-analysis tooling (CodeQL, Semgrep) or review. |
+| F-11 | manual review | Information exposure | `/dev/token` echoes the submitted `courierId` in a problem+json `detail` | Low | Accepted | n/a | JSON content type (no HTML context), endpoint is Development-only and loopback-only. |
+| F-12 | manual review | Recipient PII visible to all couriers | `GET /api/v2/shipments`, `/{id}` | Low | Accepted risk | n/a | Couriers need the delivery address and phone to do the job. Scan-level data is restricted (F-07). A stricter model (only parcels assigned to the courier) needs an assignment concept the domain does not have yet. |
+| F-13 | manual review | No HSTS in Development | API, Admin | Info | By design | n/a | `UseHsts()` is enabled outside Development, as recommended by ASP.NET Core (HSTS must not be cached for localhost). |
+
+Secrets policy applied while doing this work: nothing secret was committed; the connection string and keys live only in User Secrets / environment variables; `.env*`, `*.log`, `*.dmp` and `*.json` (except appsettings) are git-ignored.
+
+## 3. Burp testing
+
+Tool: Burp Suite (Community), proxy listener `127.0.0.1:8080`, browser or curl pointed at it, **only** `localhost`.
+The requests below were reproduced from the command line with the same payloads (so results are repeatable); the author must
+also run them through Burp and add screenshots (checklist in `docs/week6/README.md`).
+
+### 3.1 Authentication, JWT, partner key
+
+| # | Request | Expected | Actual | Fix / re-test |
+|---|---|---|---|---|
+| 1 | `GET /api/v2/shipments` without token | 401 | 401 | n/a |
+| 2 | Bearer `abc.def.ghi` | 401 | 401 | n/a |
+| 3 | Valid token with payload edited (signature unchanged) | 401 | 401 | n/a |
+| 4 | `alg: none` token, empty signature | 401 | 401 | n/a |
+| 5 | `GET /api/v2/partner/shipments/{id}` without `X-Api-Key` | 401 | 401 | n/a |
+| 6 | same with wrong key | 401 | 401 | n/a |
+| 7 | `POST /dev/token` asking `Admin` for `COURIER-001` | 403 | 403 | n/a |
+
+### 3.2 Role escalation and IDOR
+
+| # | Request | Expected | Actual | Fix / re-test |
+|---|---|---|---|---|
+| 8 | Courier `POST /api/v2/shipments` | 403 | 403 | n/a |
+| 9 | Courier `PUT` and `DELETE` on a shipment (tested on a **non-existent** tracking number so nothing is changed; 403 before 404 proves the policy runs first) | 403 | 403 | n/a |
+| 10 | Admin uploads scans | 403 | 403 | n/a |
+| 11 | COURIER-002 token, `GET /api/v2/shipments/APX-20251203/scans` (shipment scanned by other couriers) | only own scans (none) | **before fix: other couriers' scans returned** (3 of the tested shipments leaked) | `c65d916`. Re-test: 0 foreign scans for COURIER-002, Admin still sees 2 |
+| 12 | Same on `/api/v1/...` and on shipment detail `scans[]` | same | same leak, same fix | covered by the integration tests |
+
+### 3.3 Injection and XSS payloads
+
+| # | Request | Expected | Actual |
+|---|---|---|---|
+| 13 | `?city=' OR 1=1--` | no extra rows | 200, `totalCount: 0` |
+| 14 | `?city=Springfield';DROP TABLE Shipments--` | inert text | 200, `totalCount: 0`, table intact |
+| 15 | `?status=' UNION SELECT NULL--` | rejected | 400 (enum binding) |
+| 16 | `?city=<script>alert(1)</script>` | inert, JSON only | 200, `totalCount: 0`, `application/json` |
+| 17 | `GET /api/v2/shipments/APX-1' OR 1=1--`, `<script>`, `..%2F..%2Fetc` | 404 | 404 ProblemDetails |
+| 18 | `POST /api/v2/shipments` with `<script>` as tracking number | 400 | 400 with field errors |
+| 19 | Broken JSON body | 400, no stack trace | 400 ProblemDetails, only parser message, trace id |
+
+### 3.4 Headers and cookies
+
+| Check | API | Admin |
+|---|---|---|
+| `X-Content-Type-Options: nosniff` | yes | yes |
+| `X-Frame-Options: DENY` | yes | yes |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | `no-referrer` |
+| `Content-Security-Policy` | yes (stricter for Swagger UI) | **added in F-09** (was missing) |
+| `Strict-Transport-Security` | not in Development (by design, F-13) | same |
+| Cookie `apexpost.admin` | n/a | HttpOnly, Secure, SameSite=Strict (set in `Program.cs`; verify the Set-Cookie header in Burp) |
+| Server header | `Kestrel` (minor disclosure) | same |
+
+### 3.5 How to repeat in Burp (step by step)
+
+1. Burp: Proxy > Proxy settings, listener `127.0.0.1:8080`. Open the built-in browser (Proxy > Open browser) or set the browser proxy.
+2. Start the API with User Secrets set (`dotnet user-secrets` for `Jwt:SigningKey`, connection string), `ASPNETCORE_ENVIRONMENT=Development`.
+3. Browse `https://localhost:54402/swagger`; accept the dev certificate in Burp's browser. Get a token: Repeater, `POST /dev/token` with `{"courierId":"COURIER-001","role":"Courier"}`.
+4. Send `GET /api/v2/shipments` to Repeater; run rows 1 to 7 by editing the `Authorization` header (use the Decoder tab to edit the payload and set `alg` to `none`).
+5. For IDOR, get a second token for `COURIER-002` and replay `GET /api/v2/shipments/{id}/scans` (row 11).
+6. For injection, use Intruder or Repeater on the `city` and `status` query parameters (rows 13 to 16). Do not run active scans against anything that is not your own localhost.
+7. Admin panel: Proxy the browser at `https://localhost:57601`, log in, and inspect the `Set-Cookie` header and response headers in HTTP history.
+8. Screenshot each result (request and response panes) into `docs/week6/` using the names in the checklist.
+
+## 4. Limits of this report
+
+* The command-line results are real runs on the author's machine; they are not Burp screenshots. Those must be added.
+* No authenticated Burp active scan was run (Community edition has none).
+* Findings F-12 and F-03 are accepted risks, not fixes.
