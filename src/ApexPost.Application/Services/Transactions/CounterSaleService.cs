@@ -466,7 +466,7 @@ public sealed class CounterSaleService
         {
             await TryCleanupAsync(
                 () => _inventoryRepository.RestoreReservationAsync(inventoryReservation, CancellationToken.None),
-                "Failed to restore stock reservation after persistence failure for counter {CounterId}.",
+                "stock reservation restore",
                 request.CounterId);
         }
 
@@ -474,7 +474,7 @@ public sealed class CounterSaleService
         {
             await TryCleanupAsync(
                 () => _moneyOrderRepository.DeleteAsync(moneyOrder.Id, CancellationToken.None),
-                "Failed to remove staged money order after persistence failure for counter {CounterId}.",
+                "staged money order removal",
                 request.CounterId);
         }
 
@@ -482,12 +482,12 @@ public sealed class CounterSaleService
         {
             await TryCleanupAsync(
                 () => _shipmentRepository.DeleteAsync(shipmentId, CancellationToken.None),
-                "Failed to remove staged shipment after persistence failure for counter {CounterId}.",
+                "staged shipment removal",
                 request.CounterId);
         }
     }
 
-    private async Task TryCleanupAsync(Func<Task> cleanup, string failureMessage, string counterId)
+    private async Task TryCleanupAsync(Func<Task> cleanup, string step, string counterId)
     {
         try
         {
@@ -495,7 +495,7 @@ public sealed class CounterSaleService
         }
         catch (Exception cleanupException)
         {
-            _logger?.LogError(cleanupException, failureMessage, counterId);
+            _logger?.LogError(cleanupException, "Cleanup step failed after persistence failure ({Step}) for counter {CounterId}.", step, counterId);
         }
     }
 
@@ -520,7 +520,7 @@ public sealed class CounterSaleService
     private async Task SendPostSaleNotificationsAsync(
         BranchCode branchCode,
         MoneyOrder? moneyOrder,
-        IReadOnlyDictionary<string, int> quantities)
+        Dictionary<string, int> quantities)
     {
         if (moneyOrder is not null &&
             moneyOrder.Amount.Amount > _moneyOrderSettings.VerificationThreshold.Amount)
