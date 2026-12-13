@@ -4,6 +4,8 @@ using ApexPost.Application.Abstractions.Persistence;
 using ApexPost.Domain.Entities;
 using DomainEntities = ApexPost.Domain.Entities;
 using ApexPost.Api.Exceptions;
+using ApexPost.Api.Observability;
+using System.Diagnostics;
 
 namespace ApexPost.Api.Services;
 
@@ -50,6 +52,11 @@ public sealed class ScanUploadService : IScanUploadService
 
     public async Task<ScanUploadResponse> UploadScansAsync(string trackingNumber, string? callerCourierId, ScanUploadRequest request, CancellationToken cancellationToken = default)
     {
+        // Custom span: appears as a child of the HTTP request span, parent of the SQL spans.
+        using var activity = ApexTelemetry.Source.StartActivity("scans.upload");
+        activity?.SetTag("apexpost.scan.batch_size", request.Scans.Count);
+        ApexTelemetry.BatchSize.Record(request.Scans.Count);
+
         // Ownership: a courier may only upload their own scans.
         if (string.IsNullOrWhiteSpace(callerCourierId))
         {
@@ -138,6 +145,11 @@ public sealed class ScanUploadService : IScanUploadService
                     "One or more of these scans were uploaded concurrently by another request. Retry the upload; already stored scans are reported as duplicates.");
             }
         }
+
+        ApexTelemetry.ScansUploaded.Add(response.Accepted, new KeyValuePair<string, object?>("outcome", "accepted"));
+        ApexTelemetry.ScansUploaded.Add(response.DuplicatesSkipped, new KeyValuePair<string, object?>("outcome", "duplicate"));
+        ApexTelemetry.ScansUploaded.Add(response.Rejected, new KeyValuePair<string, object?>("outcome", "rejected"));
+        activity?.SetTag("apexpost.scan.accepted", response.Accepted);
 
         _logger.LogInformation(
             "Scan upload for {TrackingNumber}: Accepted={Accepted}, DuplicatesSkipped={DuplicatesSkipped}, Rejected={Rejected}",
