@@ -3,31 +3,52 @@ namespace ApexPost.Application.Services.Transactions;
 /// <summary>Structural limits of a counter sale request (lengths, counts, ranges) that attribute validation does not cover.</summary>
 public static class CounterSaleRequestValidator
 {
+    private const int MaxCounterIdLength = 128;
+    private const int MaxProducts = 50;
+    private const int MaxSkuLength = 20;
+    private const int MaxQuantity = 1000;
+    private const int MaxItemTypeLength = 16;
+    private const int MaxZoneLength = 32;
+    private const decimal MaxMoneyOrderAmount = 1_000_000_000m;
+    private const int MaxPartyNameLength = 120;
+    private const int MaxDocumentTypeLength = 80;
+    private const int MaxMaskedNumberLength = 32;
+
     public static bool IsValid(CounterSaleRequest request) =>
-        !string.IsNullOrWhiteSpace(request.CounterId) &&
-        request.CounterId.Length <= 128 &&
-        request.Products is { Count: <= 50 } &&
-        (request.Products.Count > 0 || request.Shipping is not null || request.MoneyOrder is not null) &&
-        request.Products.All(line => line is not null &&
-            !string.IsNullOrWhiteSpace(line.Sku) &&
-            line.Sku.Length <= 20 &&
-            line.Quantity is > 0 and <= 1000) &&
+        HasBoundedText(request.CounterId, MaxCounterIdLength) &&
+        AreProductsValid(request) &&
         Enum.IsDefined(request.PaymentMethod) &&
-        (request.Shipping is null ||
-         (!string.IsNullOrWhiteSpace(request.Shipping.ItemType) &&
-           request.Shipping.ItemType.Length <= 16 &&
-           !string.IsNullOrWhiteSpace(request.Shipping.DestinationZone) &&
-           request.Shipping.DestinationZone.Length <= 32)) &&
-        (request.MoneyOrder is null ||
-         (request.MoneyOrder.Amount > 0 &&
-           request.MoneyOrder.Amount <= 1_000_000_000m &&
-           !string.IsNullOrWhiteSpace(request.MoneyOrder.SenderName) &&
-           request.MoneyOrder.SenderName.Length <= 120 &&
-           !string.IsNullOrWhiteSpace(request.MoneyOrder.RecipientName) &&
-           request.MoneyOrder.RecipientName.Length <= 120 &&
-           (request.MoneyOrder.IdentityVerification is null ||
-            (!string.IsNullOrWhiteSpace(request.MoneyOrder.IdentityVerification.DocumentType) &&
-             request.MoneyOrder.IdentityVerification.DocumentType.Length <= 80 &&
-             !string.IsNullOrWhiteSpace(request.MoneyOrder.IdentityVerification.MaskedDocumentNumber) &&
-             request.MoneyOrder.IdentityVerification.MaskedDocumentNumber.Length <= 32))));
+        IsShippingValid(request.Shipping) &&
+        IsMoneyOrderValid(request.MoneyOrder);
+
+    private static bool AreProductsValid(CounterSaleRequest request) =>
+        request.Products is { Count: <= MaxProducts } products &&
+        (products.Count > 0 || request.Shipping is not null || request.MoneyOrder is not null) &&
+        products.All(IsProductLineValid);
+
+    private static bool IsProductLineValid(CounterSaleProductRequest? line) =>
+        line is not null &&
+        HasBoundedText(line.Sku, MaxSkuLength) &&
+        line.Quantity is > 0 and <= MaxQuantity;
+
+    private static bool IsShippingValid(CounterShippingRequest? shipping) =>
+        shipping is null ||
+        (HasBoundedText(shipping.ItemType, MaxItemTypeLength) &&
+         HasBoundedText(shipping.DestinationZone, MaxZoneLength));
+
+    private static bool IsMoneyOrderValid(CounterMoneyOrderRequest? order) =>
+        order is null ||
+        (order.Amount is > 0 and <= MaxMoneyOrderAmount &&
+         HasBoundedText(order.SenderName, MaxPartyNameLength) &&
+         HasBoundedText(order.RecipientName, MaxPartyNameLength) &&
+         IsIdentityValid(order.IdentityVerification));
+
+    private static bool IsIdentityValid(CounterIdentityVerificationRequest? identity) =>
+        identity is null ||
+        (HasBoundedText(identity.DocumentType, MaxDocumentTypeLength) &&
+         HasBoundedText(identity.MaskedDocumentNumber, MaxMaskedNumberLength));
+
+    /// <summary>The text has content and is at most <paramref name="maxLength"/> characters.</summary>
+    private static bool HasBoundedText(string? value, int maxLength) =>
+        !string.IsNullOrWhiteSpace(value) && value.Length <= maxLength;
 }
