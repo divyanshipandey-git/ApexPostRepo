@@ -17,7 +17,7 @@
                 <a class="btn" href="/shipments/@shipment.TrackingNumber/edit">Edit</a>
                 <form method="post" @formname="delete" @onsubmit="DeleteAsync" data-enhance>
                     <AntiforgeryToken />
-                    <button type="submit" class="btn btn-danger" onclick="return confirm('Delete this shipment permanently?')">Delete</button>
+                    <button type="submit" class="btn btn-danger" data-confirm="Delete this shipment permanently?">Delete</button>
                 </form>
             </div>
         </div>
