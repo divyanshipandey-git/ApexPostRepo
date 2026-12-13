@@ -14,6 +14,11 @@ secrets.json
 *.json
 !**/appsettings.json
 !**/appsettings.*.json
+# launch profiles hold only local URLs, no secrets: keep them so a fresh clone runs on the documented ports
+!**/launchSettings.json
+# environment files that could carry real values stay out of git
+appsettings.Production.json
+appsettings.*.local.json
 
 # Runtime data (keep seed files in data/seed)
 data/runtime/
