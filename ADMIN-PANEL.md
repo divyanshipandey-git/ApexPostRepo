@@ -1,0 +1,71 @@
+# ApexPost Admin Panel (Week 6, Part B)
+
+Project: `src/ApexPost.Admin` (Blazor Web App, .NET 10). Tests: `tests/ApexPost.Admin.Tests`.
+
+The panel is a **frontend only**. Its only backend is the ApexPost API (`/api/v2/...`) through the Week 4 NSwag typed
+client (`ApexPost.Client`). The project references `ApexPost.Client` and nothing else from the solution: no Application,
+Infrastructure or EF Core reference, no connection string.
+
+## Run it
+
+```powershell
+# 1. API (needs Jwt:SigningKey and ConnectionStrings:ApexPost from user secrets / environment, see README)
+dotnet run --project src/ApexPost.Api --launch-profile ApexPost.Api      # https://localhost:54402
+
+# 2. Admin panel
+dotnet run --project src/ApexPost.Admin                                   # https://localhost:57600
+```
+
+Sign in with `ADMIN-001` (listed in `DevTokens:AdminIds` in the API's `appsettings.Development.json`).
+The API address is `Api:BaseUrl` in `src/ApexPost.Admin/appsettings.json` (override with `Api__BaseUrl`).
+
+## Decisions and reasons
+
+| # | Decision | Reason |
+|---|----------|--------|
+| 1 | **Blazor Web App with static Server-Side Rendering** (no interactive render mode). Forms post back, enhanced navigation (`blazor.web.js`) gives SPA-like page updates. | The admin screens are forms and tables, so they do not need a live connection. Static SSR has no SignalR circuit, so `HttpContext` is always available. That is what lets the JWT stay in a server-side cookie. It also needs no WASM download, and there is far less to attack. |
+| 2 | **The API JWT never reaches the browser's JavaScript.** It is stored in an encrypted, `HttpOnly`, `Secure`, `SameSite=Strict` session cookie (`SaveTokens`). A `DelegatingHandler` (`ApiTokenHandler`) adds it to each typed-client call. | A WASM or `localStorage` token is readable by any XSS. The cookie is not. |
+| 3 | **Login** = the panel posts the admin id to the API's `/dev/token` and keeps the returned JWT. Only a token whose role is `Admin` creates a session. | This is the only token endpoint the API has (Development, loopback only). See "Limitations". |
+| 4 | **Protected routes**: every page except `/login`, `/not-found` and `/Error` has `[Authorize(Policy = "Admin")]`. Unauthenticated users are redirected to `/login?returnUrl=...`. | Standard ASP.NET Core endpoint authorization, enforced before the page renders. |
+| 5 | **Token expiry**: (a) the cookie lifetime equals the JWT `exp` and is not sliding; (b) `OnValidatePrincipal` rejects the session when the token is expired; (c) if the API still answers **401** (expired, tampered, or the signing key was rotated), `AdminPageBase` redirects to `/auth/expired`, which signs out and shows "Your session has expired" on the login page, then returns the user to the page they were on. | The user never sees a broken page, and the API remains the authority. |
+| 6 | **`AdminApi` facade** turns every exception into `ApiResult<T>` / `ApiProblem` (status, title, detail, field errors). | One place maps NSwag's `ApiException<ProblemDetails>` / `ApiException<ValidationProblemDetails>`. Pages need no try/catch. (NSwag does not fill `ApiException.Response` here, so the typed `Result` is used and the raw body is only a fallback.) |
+| 7 | **Error UX** (`ProblemAlert` + inline field messages): 400 shows a summary and a message under each field; 401 redirects to login; 403 "not allowed for your role"; 404 "not found"; 409 "conflict, reload"; 429 and 5xx get their own text; an unreachable API shows "The API is not reachable". | Covers B3. |
+| 8 | **Form model only checks presence**; format and range rules (tracking number pattern, 0.1-70 kg, E.164) are answered by the API and displayed. | Rules live in one place, so the panel cannot drift from the API. |
+| 9 | **Plain HTML + one CSS file, no component library.** | No third-party JavaScript or package supply chain in a security-focused week, and no CDN. |
+| 10 | **No `MarkupString` / `Html.Raw` anywhere.** API text (messages, names, notes) is always HTML-encoded by Razor. The delete confirmation uses a static string, not interpolated data. | XSS requirement (A2). |
+| 11 | `returnUrl` is accepted only if it is a local path (`SafeReturnUrl`, unit tested). | Prevents open redirects after login. |
+| 12 | Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`), HSTS outside Development, antiforgery on all forms. | Baseline hardening for Burp testing (A3). |
+
+## Features
+
+| Area | Pages | API calls |
+|------|-------|-----------|
+| Login / logout | `/login`, `POST /auth/login`, `POST /auth/logout` | `POST /dev/token` |
+| Dashboard | `/` (count per status, latest 5) | `GET /api/v2/shipments` |
+| Shipments list | `/shipments` with status and city filter, page size, paging | `GET /api/v2/shipments` |
+| Shipment details | `/shipments/{tracking}` with recipient, parcel and scan history | `GET /api/v2/shipments/{id}` |
+| Create | `/shipments/create` | `POST /api/v2/shipments` |
+| Update | `/shipments/{tracking}/edit` | `PUT /api/v2/shipments/{id}` |
+| Delete | button on the details page (browser confirm, then POST) | `DELETE /api/v2/shipments/{id}` |
+| Scans (read only) | `/scans?tracking=APX-...` | `GET /api/v2/shipments/{id}/scans` |
+
+## Limitations (decisions the API owner may want to change)
+
+* **No password.** The API only offers `/dev/token`, which trusts a configured admin id on the local machine. The panel
+  therefore signs in with an id only. For production the API needs a real credential endpoint (or an identity provider),
+  and the login form should then collect a password. The panel's session handling would not change.
+* **Scans are read-only.** `POST .../scans` and `PATCH .../status` are `CourierOnly` policies in the API, so an admin token
+  gets 403. The panel does not offer actions it knows will be refused.
+* Edit cannot change the tracking number (the API identifies the resource by it).
+
+## Tests
+
+`tests/ApexPost.Admin.Tests` (19 xUnit tests): JWT payload parsing and expiry, open-redirect guard, mapping of
+400/401/403/404/409 and non-JSON bodies, mapping of the NSwag typed exceptions.
+
+## Manual verification done (local, fictional data)
+
+Redirect to login when unauthenticated (returnUrl kept); login; list with filters; create with invalid data shows field
+errors (400); create valid; delete; 404 for an unknown tracking number; token invalidated by changing the API signing key
+gives the "session expired" login page and returns to the original page.
+Screenshots belong in `docs/week6/` (not yet captured).

@@ -1,0 +1,59 @@
+<fieldset class="fields">
+    <label>Tracking number
+        @if (Creating) { <InputText @bind-Value="Model.TrackingNumber" placeholder="APX-00000001" /> }
+        else { <input value="@Model.TrackingNumber" disabled /> }
+        <ValidationMessage For="() => Model.TrackingNumber" />@FieldError("TrackingNumber")
+    </label>
+    <label>Weight (kg)
+        <InputNumber @bind-Value="Model.WeightKg" step="0.1" />
+        <ValidationMessage For="() => Model.WeightKg" />@FieldError("WeightKg")
+    </label>
+    <label>Recipient name
+        <InputText @bind-Value="Model.RecipientName" />
+        <ValidationMessage For="() => Model.RecipientName" />@FieldError("RecipientName")
+    </label>
+    <label>Recipient phone (E.164)
+        <InputText @bind-Value="Model.RecipientPhone" placeholder="+4915112345678" />
+        <ValidationMessage For="() => Model.RecipientPhone" />@FieldError("RecipientPhone")
+    </label>
+    <label class="wide">Address
+        <InputText @bind-Value="Model.RecipientAddress" />
+        <ValidationMessage For="() => Model.RecipientAddress" />@FieldError("RecipientAddress")
+    </label>
+    <label>City
+        <InputText @bind-Value="Model.RecipientCity" />
+        <ValidationMessage For="() => Model.RecipientCity" />@FieldError("RecipientCity")
+    </label>
+    <label>Postal code
+        <InputText @bind-Value="Model.RecipientPostalCode" />@FieldError("RecipientPostalCode")
+    </label>
+    <label>Country (ISO code)
+        <InputText @bind-Value="Model.RecipientCountry" placeholder="DE" maxlength="2" />@FieldError("RecipientCountry")
+    </label>
+    <label>Declared value
+        <InputNumber @bind-Value="Model.DeclaredValue" step="0.01" />@FieldError("DeclaredValue")
+    </label>
+    <label class="wide">Special instructions
+        <InputTextArea @bind-Value="Model.SpecialInstructions" rows="3" />@FieldError("SpecialInstructions")
+    </label>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public ShipmentFormModel Model { get; set; } = default!;
+    [Parameter] public bool Creating { get; set; }
+    [Parameter] public ApiProblem? Problem { get; set; }
+
+    // Field errors from the API's ValidationProblemDetails (keys are matched case-insensitively).
+    private RenderFragment FieldError(string field) => builder =>
+    {
+        if (Problem is null) return;
+        foreach (var kv in Problem.FieldErrors.Where(k => string.Equals(k.Key, field, StringComparison.OrdinalIgnoreCase)))
+            foreach (var message in kv.Value)
+            {
+                builder.OpenElement(0, "div");
+                builder.AddAttribute(1, "class", "validation-message");
+                builder.AddContent(2, message); // AddContent encodes the text
+                builder.CloseElement();
+            }
+    };
+}

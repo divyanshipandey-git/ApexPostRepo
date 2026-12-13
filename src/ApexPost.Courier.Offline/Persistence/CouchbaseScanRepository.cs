@@ -4,6 +4,7 @@ using Couchbase.Lite;
 using Couchbase.Lite.Query;
 using Microsoft.Extensions.Logging;
 using ApexPost.Courier.Domain;
+using ApexPost.Courier.Offline.Security;
 
 namespace ApexPost.Courier.Offline.Persistence;
 
@@ -15,6 +16,10 @@ public sealed class CouchbaseScanRepository : IScanRepository
     private readonly CourierDatabase _database;
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly ILogger<CouchbaseScanRepository>? _logger;
+    private readonly IFieldProtector? _protector;
+
+    /// <summary>Document fields that hold free text which may contain personal data; they are encrypted when a protector is supplied.</summary>
+    private static readonly string[] SensitiveFields = ["notes", "location"];
 
     // SQL++ statements. Every value is bound through a named parameter ($name), never concatenated.
     // "_default" is the Couchbase Lite default collection.
@@ -31,10 +36,11 @@ public sealed class CouchbaseScanRepository : IScanRepository
         "SELECT s.scanType AS scanType, COUNT(*) AS total FROM _default AS s " +
         "WHERE s.courierId = $courierId GROUP BY s.scanType";
 
-    public CouchbaseScanRepository(CourierDatabase database, ILogger<CouchbaseScanRepository>? logger = null)
+    public CouchbaseScanRepository(CourierDatabase database, ILogger<CouchbaseScanRepository>? logger = null, IFieldProtector? protector = null)
     {
         _database = database ?? throw new ArgumentNullException(nameof(database));
         _logger = logger;
+        _protector = protector;
         _jsonOptions = new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -47,8 +53,7 @@ public sealed class CouchbaseScanRepository : IScanRepository
         ArgumentNullException.ThrowIfNull(scan);
 
         var document = new MutableDocument(scan.Id);
-        var json = JsonSerializer.Serialize(scan, _jsonOptions);
-        document.SetData(JsonSerializer.Deserialize<Dictionary<string, object>>(json, _jsonOptions)!);
+        document.SetData(ToDocumentData(scan));
 
         await Task.Run(() => _database.DefaultCollection.Save(document), cancellationToken);
         return scan;
@@ -72,8 +77,7 @@ public sealed class CouchbaseScanRepository : IScanRepository
             ?? throw new InvalidOperationException($"Scan with ID {scan.Id} not found");
 
         var mutableDoc = document.ToMutable();
-        var json = JsonSerializer.Serialize(scan, _jsonOptions);
-        mutableDoc.SetData(JsonSerializer.Deserialize<Dictionary<string, object>>(json, _jsonOptions)!);
+        mutableDoc.SetData(ToDocumentData(scan));
 
         await Task.Run(() => _database.DefaultCollection.Save(mutableDoc), cancellationToken);
         return scan;
@@ -165,6 +169,21 @@ public sealed class CouchbaseScanRepository : IScanRepository
         return scans;
     }
 
+    /// <summary>Serializes a scan to document data, encrypting the sensitive free-text fields when a protector is configured.</summary>
+    private Dictionary<string, object?> ToDocumentData(ShipmentScan scan)
+    {
+        var json = JsonSerializer.Serialize(scan, _jsonOptions);
+        var data = JsonSerializer.Deserialize<Dictionary<string, object?>>(json, _jsonOptions)!;
+        if (_protector is null) return data;
+
+        foreach (var field in SensitiveFields)
+        {
+            if (data.TryGetValue(field, out var value) && AsText(value) is { Length: > 0 } text)
+                data[field] = _protector.Protect(text);
+        }
+        return data;
+    }
+
     private ShipmentScan? DeserializeScan(Document document)
     {
         var dict = document.ToDictionary();
@@ -182,6 +201,24 @@ public sealed class CouchbaseScanRepository : IScanRepository
         return DeserializeFromDictionary(standardDict, standardDict.TryGetValue("id", out var id) ? id?.ToString() : null);
     }
 
+    // JSON round-tripping yields JsonElement values rather than strings.
+    private static string? AsText(object? value) => value switch
+    {
+        string s => s,
+        System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.String } e => e.GetString(),
+        _ => null
+    };
+
+    private void UnprotectSensitiveFields(Dictionary<string, object?> dict)
+    {
+        if (_protector is null) return;
+        foreach (var field in SensitiveFields)
+        {
+            if (dict.TryGetValue(field, out var value) && value is string text)
+                dict[field] = _protector.Unprotect(text);
+        }
+    }
+
     /// <summary>
     /// Converts a stored document into a <see cref="ShipmentScan"/>. A document that cannot be read is
     /// logged (with its id) and skipped; it is never swallowed silently.
@@ -190,6 +227,7 @@ public sealed class CouchbaseScanRepository : IScanRepository
     {
         try
         {
+            UnprotectSensitiveFields(dict);
             var json = JsonSerializer.Serialize(dict, _jsonOptions);
             var scan = JsonSerializer.Deserialize<ShipmentScan>(json, _jsonOptions);
             if (scan is null)
@@ -199,7 +237,7 @@ public sealed class CouchbaseScanRepository : IScanRepository
 
             return scan;
         }
-        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException)
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException or System.Security.Cryptography.CryptographicException or FormatException)
         {
             _logger?.LogError(ex, "Scan document {DocumentId} is corrupt and could not be read; it was skipped", documentId ?? "(unknown)");
             return null;

@@ -250,3 +250,15 @@ The current implementation includes branch dashboards and repository-backed repo
 - Courier domain model and repository port: `src/ApexPost.Courier.Domain`; Couchbase Lite implementation: `src/ApexPost.Courier.Offline`.
 - The courier client is the .NET console app `src/ApexPost.Courier.Console` (stand-in for the MAUI app; see [SECURITY.md](SECURITY.md)). The Part A harness is `tools/ApexPost.Courier.Offline.Console`.
 - The built-in generator is configured to emit **OpenAPI 3.0** (`options.OpenApiVersion`) so NSwag can generate the client; `nswag run nswag.json` regenerates `src/ApexPost.Client` from `contracts/v2.json`, and `scripts/Export-Contracts.ps1` refreshes `contracts/` from the running API.
+
+## Week 6: Admin panel (Blazor, static SSR)
+
+`src/ApexPost.Admin` is a frontend-only admin panel that talks to the API through the typed client. Details and decisions: [ADMIN-PANEL.md](ADMIN-PANEL.md).
+
+```powershell
+dotnet run --project src/ApexPost.Api --launch-profile ApexPost.Api   # terminal 1, https://localhost:54402
+dotnet run --project src/ApexPost.Admin                                # terminal 2, https://localhost:57600
+```
+
+Sign in as `ADMIN-001` (Development only). The API base address is `Api:BaseUrl` (`Api__BaseUrl` as an environment variable).
+Tests: `dotnet test tests/ApexPost.Admin.Tests`.
