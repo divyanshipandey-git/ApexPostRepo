@@ -53,6 +53,8 @@ The requests below were sent through Burp Suite Community 2026.12.2 (proxy `127.
 | `burp-08-xss-body-400.png` | script tag as tracking number, 400 validation |
 | `burp-09-security-headers.png` | nosniff, X-Frame-Options, Referrer-Policy, CSP |
 | `burp-10-admin-login.png`, `burp-11-admin-cookie-flags.png` | admin login response; `Set-Cookie` with `secure; samesite=strict; httponly` |
+| `burp-12-tampered-exp.png`, `burp-13-decoder.png` | Decoder: the token payload with `exp` changed; Repeater: the API answers 401 "invalid or has expired" (taken by the student) |
+| `burp-14-web-cookie-flags.png` | counter web app login (`POST /Account/Login`, 302): `Set-Cookie: __Host-ApexPost.Auth=...; path=/; secure; samesite=strict; httponly` (taken by the student) |
 
 Not done in Burp: a DELETE request through the proxy hung twice (the proxy never forwarded it), so role escalation was tested with POST and PUT, which are guarded by the same policy. The "before the fix" IDOR response was not captured in Burp; the before state is proven by the five integration tests that fail on the old code (F-07). No Burp scanner or Intruder run was done (not available in Community for scanning).
 
@@ -68,7 +70,8 @@ Not done in Burp: a DELETE request through the proxy hung twice (the proxy never
 | 5 | `GET /api/v2/partner/shipments/{id}` without `X-Api-Key` | 401 | 401 | n/a |
 | 6 | same with wrong key | 401 | 401 | n/a |
 | 7 | `POST /dev/token` asking `Admin` for `COURIER-001` | 403 | 403 | n/a |
-| 8 | Correctly signed token whose `exp` is one hour in the past | 401 | 401 (automated test, **not run through Burp**) | `ShipmentApiEndpointTests.PostShipment_WithExpiredToken_Returns401` |
+| 8 | Correctly signed token whose `exp` is one hour in the past | 401 | 401 (automated test) | `ShipmentApiEndpointTests.PostShipment_WithExpiredToken_Returns401` |
+| 9 | Valid token with `exp` edited to a past time in Decoder, sent from Repeater | 401 | 401 (`burp-12`, `burp-13`) | n/a; the edit also breaks the signature, so this shows tampering is rejected, not natural expiry (that is row 8) |
 
 ### 3.2 Role escalation and IDOR
 
@@ -102,6 +105,7 @@ Not done in Burp: a DELETE request through the proxy hung twice (the proxy never
 | `Content-Security-Policy` | yes (stricter for Swagger UI) | **added in F-09** (was missing) |
 | `Strict-Transport-Security` | not in Development (by design, F-13) | same |
 | Cookie `apexpost.admin` | n/a | HttpOnly, Secure, SameSite=Strict (set in `Program.cs`; verify the Set-Cookie header in Burp) |
+| Counter web app cookie `__Host-ApexPost.Auth` | n/a | HttpOnly, Secure, SameSite=Strict, `path=/` (`burp-14`) |
 | Server header | `Kestrel` (minor disclosure) | same |
 
 ### 3.5 How to repeat in Burp (step by step)
