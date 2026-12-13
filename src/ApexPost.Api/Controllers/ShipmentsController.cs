@@ -77,7 +77,7 @@ public sealed class ShipmentsController : ControllerBase
     [ProducesResponseType<ShipmentDetail>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ShipmentDetail>> GetShipmentV1(string trackingNumber, CancellationToken cancellationToken)
-        => await _shipments.GetShipmentAsync(trackingNumber, cancellationToken);
+        => await _shipments.GetShipmentAsync(trackingNumber, cancellationToken, ScanVisibility.RestrictTo(User));
 
     /// <summary>Get one shipment with nested recipient and latest scan (v2).</summary>
     /// <param name="trackingNumber">Tracking number in format APX-NNNNNNNN.</param>
@@ -88,7 +88,7 @@ public sealed class ShipmentsController : ControllerBase
     [ProducesResponseType<V2ShipmentDetail>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<V2ShipmentDetail>> GetShipmentV2(string trackingNumber, CancellationToken cancellationToken)
-        => await _shipments.GetShipmentV2Async(trackingNumber, cancellationToken);
+        => await _shipments.GetShipmentV2Async(trackingNumber, cancellationToken, ScanVisibility.RestrictTo(User));
 
     // ---------------------------------------------------------------- create
 

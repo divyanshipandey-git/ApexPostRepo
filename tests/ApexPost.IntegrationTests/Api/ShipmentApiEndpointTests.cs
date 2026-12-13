@@ -398,4 +398,70 @@ public sealed class ShipmentApiEndpointTests : IDisposable
         // Assert
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
+
+    // ------------------------------------------------------------------ object-level authorization of scans (IDOR, SECURITY-FINDINGS F-07)
+
+    private async Task UploadScanAsAsync(string courierId, string scanId)
+    {
+        var response = await ClientFor(TestJwt.Courier(courierId))
+            .PostAsJsonAsync($"/api/v2/shipments/{Tracking}/scans", ScanPayload(scanId, courierId));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/api/v2/shipments/APX-20250101/scans")]
+    [InlineData("/api/v1/shipments/APX-20250101/scans")]
+    public async Task GetScanHistory_AsAnotherCourier_DoesNotRevealScansOfOtherCouriers(string url)
+    {
+        // Arrange: COURIER-001 scans the parcel
+        await CreateShipmentAsAdminAsync();
+        await UploadScanAsAsync("COURIER-001", "scan::aaaaaaaa-0000-0000-0000-000000000001");
+
+        // Act: COURIER-002 asks for the history (the attack: same URL, different token)
+        var other = await JsonOf(await ClientFor(TestJwt.Courier("COURIER-002")).GetAsync(url));
+        var owner = await JsonOf(await ClientFor(TestJwt.Courier("COURIER-001")).GetAsync(url));
+        var admin = await JsonOf(await ClientFor(TestJwt.Admin()).GetAsync(url));
+
+        // Assert
+        Assert.Equal(0, other.GetArrayLength());
+        Assert.Equal(1, owner.GetArrayLength());
+        Assert.Equal(1, admin.GetArrayLength());
+    }
+
+    [Theory]
+    [InlineData("/api/v2/shipments/APX-20250101")]
+    [InlineData("/api/v1/shipments/APX-20250101")]
+    public async Task GetShipment_AsAnotherCourier_DoesNotEmbedScansOfOtherCouriers(string url)
+    {
+        await CreateShipmentAsAdminAsync();
+        await UploadScanAsAsync("COURIER-001", "scan::aaaaaaaa-0000-0000-0000-000000000002");
+
+        var other = await JsonOf(await ClientFor(TestJwt.Courier("COURIER-002")).GetAsync(url));
+        var admin = await JsonOf(await ClientFor(TestJwt.Admin()).GetAsync(url));
+
+        Assert.Equal(0, other.GetProperty("scans").GetArrayLength());
+        Assert.Equal(1, admin.GetProperty("scans").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task GetScanHistory_WithACourierTokenWithoutCourierIdClaim_FailsClosed()
+    {
+        await CreateShipmentAsAdminAsync();
+        await UploadScanAsAsync("COURIER-001", "scan::aaaaaaaa-0000-0000-0000-000000000003");
+
+        // A token with the Courier role but no courierId claim must see nothing rather than everything.
+        var token = TestJwt.Create("COURIER-001", "Courier");
+        var handler = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler();
+        var jwt = handler.ReadJwtToken(token);
+        var claims = jwt.Claims.Where(c => c.Type != "courierId").ToList();
+        var stripped = handler.WriteToken(new System.IdentityModel.Tokens.Jwt.JwtSecurityToken(
+            TestJwt.Issuer, TestJwt.Audience, claims, DateTime.UtcNow.AddHours(-1), DateTime.UtcNow.AddHours(1),
+            new Microsoft.IdentityModel.Tokens.SigningCredentials(
+                new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(ApexApiFactory.TestSigningKey)),
+                Microsoft.IdentityModel.Tokens.SecurityAlgorithms.HmacSha256)));
+
+        var history = await JsonOf(await ClientFor(stripped).GetAsync($"/api/v2/shipments/{Tracking}/scans"));
+
+        Assert.Equal(0, history.GetArrayLength());
+    }
 }
