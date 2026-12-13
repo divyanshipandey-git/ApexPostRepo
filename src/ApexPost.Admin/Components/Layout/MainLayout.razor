@@ -1,0 +1,22 @@
+@inherits LayoutComponentBase
+
+<div class="shell">
+    <AuthorizeView>
+        <Authorized>
+            <header class="topbar">
+                <a class="brand" href="/">ApexPost <span>Admin</span></a>
+                <nav>
+                    <NavLink href="/" Match="NavLinkMatch.All">Dashboard</NavLink>
+                    <NavLink href="/shipments">Shipments</NavLink>
+                    <NavLink href="/scans">Scans</NavLink>
+                </nav>
+                <form method="post" action="/auth/logout" class="logout">
+                    <AntiforgeryToken />
+                    <span class="who">@context.User.Identity?.Name</span>
+                    <button type="submit" class="btn btn-ghost">Sign out</button>
+                </form>
+            </header>
+        </Authorized>
+    </AuthorizeView>
+    <main>@Body</main>
+</div>

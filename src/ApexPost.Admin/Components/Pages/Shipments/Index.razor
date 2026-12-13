@@ -1,0 +1,108 @@
+@page "/shipments"
+@attribute [Authorize(Policy = "Admin")]
+@inherits AdminPageBase
+
+<PageTitle>Shipments - ApexPost Admin</PageTitle>
+
+<div class="page">
+    <div class="row-between">
+        <h1>Shipments</h1>
+        <a class="btn btn-primary" href="/shipments/create">New shipment</a>
+    </div>
+
+    @if (Notice is not null)
+    {
+        <div class="alert alert-ok" role="status">@Notice</div>
+    }
+    <ProblemAlert Problem="problem" />
+
+    <form method="get" class="filters">
+        <label>Status
+            <select name="status">
+                <option value="">All</option>
+                @foreach (var s in Enum.GetValues<ShipmentStatus>())
+                {
+                    <option value="@s" selected="@(StatusFilter == s.ToString())">@s</option>
+                }
+            </select>
+        </label>
+        <label>City <input name="city" value="@City" maxlength="50" /></label>
+        <label>Page size
+            <select name="pageSize">
+                @foreach (var n in new[] { 10, 20, 50 })
+                {
+                    <option value="@n" selected="@(Size == n)">@n</option>
+                }
+            </select>
+        </label>
+        <button class="btn" type="submit">Filter</button>
+        <a class="btn btn-ghost" href="/shipments">Reset</a>
+    </form>
+
+    @if (result is not null)
+    {
+        @if (result.Items.Count == 0)
+        {
+            <p class="muted">No shipments match these filters.</p>
+        }
+        else
+        {
+            <table>
+                <thead><tr><th>Tracking</th><th>Status</th><th>Recipient</th><th>City</th><th>Weight</th><th>Scans</th><th>Created (UTC)</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var s in result.Items)
+                {
+                    <tr>
+                        <td><a href="/shipments/@s.TrackingNumber">@s.TrackingNumber</a></td>
+                        <td><span class="badge b-@s.Status">@s.Status</span></td>
+                        <td>@s.Recipient.Name</td>
+                        <td>@s.Recipient.City</td>
+                        <td>@s.WeightKg.ToString("0.0#") kg</td>
+                        <td>@s.ScanCount</td>
+                        <td>@s.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="actions"><a href="/shipments/@s.TrackingNumber/edit">Edit</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+
+            <div class="pager">
+                <span>@result.TotalCount shipment(s) - page @result.Page of @Math.Max(result.TotalPages, 1)</span>
+                @if (result.Page > 1) { <a class="btn" href="@PageLink(result.Page - 1)">Previous</a> }
+                @if (result.Page < result.TotalPages) { <a class="btn" href="@PageLink(result.Page + 1)">Next</a> }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "page")] public int? PageNo { get; set; }
+    [SupplyParameterFromQuery(Name = "pageSize")] public int? PageSize { get; set; }
+    [SupplyParameterFromQuery(Name = "status")] public string? StatusFilter { get; set; }
+    [SupplyParameterFromQuery(Name = "city")] public string? City { get; set; }
+    [SupplyParameterFromQuery(Name = "notice")] public string? NoticeKey { get; set; }
+
+    private ApiProblem? problem;
+    private V2PagedResponseOfV2ShipmentSummary? result;
+
+    private int Size => Math.Clamp(PageSize ?? 20, 1, AdminApi.MaxPageSize);
+
+    private string? Notice => NoticeKey switch
+    {
+        "created" => "Shipment created.",
+        "updated" => "Shipment updated.",
+        "deleted" => "Shipment deleted.",
+        _ => null
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        ShipmentStatus? status = Enum.TryParse<ShipmentStatus>(StatusFilter, out var parsed) && Enum.IsDefined(parsed) ? parsed : null;
+        var r = await Api.ListAsync(Math.Max(PageNo ?? 1, 1), Size, status, City);
+        if (RedirectIfUnauthorized(r.Problem)) return;
+        if (r.IsSuccess) result = r.Value; else problem = r.Problem;
+    }
+
+    private string PageLink(int page) =>
+        $"/shipments?page={page}&pageSize={Size}&status={Uri.EscapeDataString(StatusFilter ?? "")}&city={Uri.EscapeDataString(City ?? "")}";
+}
