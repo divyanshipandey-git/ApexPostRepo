@@ -132,6 +132,12 @@ internal class Program
             var dbPath = config["Courier:DatabasePath"];
             return new CourierDatabase(dbPath, logger);
         });
+        // Sensitive scan fields (notes, location) are AES-GCM encrypted; the key is DPAPI-protected per Windows user.
+        builder.Services.AddSingleton<ApexPost.Courier.Offline.Security.IFieldProtector>(sp =>
+            OperatingSystem.IsWindows()
+                ? DpapiFieldKeyStore.CreateProtector(
+                    sp.GetRequiredService<IConfiguration>()["Courier:FieldKeyPath"] ?? DpapiFieldKeyStore.DefaultKeyFilePath())
+                : throw new PlatformNotSupportedException("Field key storage uses Windows DPAPI."));
         builder.Services.AddSingleton<CouchbaseScanRepository>();
         builder.Services.AddSingleton<IScanRepository>(sp => sp.GetRequiredService<CouchbaseScanRepository>());
         builder.Services.AddSingleton<ICourierDatabase, CourierDatabaseWrapper>();
