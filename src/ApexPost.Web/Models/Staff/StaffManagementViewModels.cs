@@ -14,7 +14,7 @@ public sealed class StaffManagementViewModel
     public string Email { get; set; } = string.Empty;
 
     [Required]
-    public StaffRole Role { get; set; }
+    public StaffRole? Role { get; set; }
 
     [Required, StringLength(10)]
     public string BranchCode { get; set; } = string.Empty;
