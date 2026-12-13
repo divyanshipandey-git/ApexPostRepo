@@ -79,7 +79,7 @@ app.UseAntiforgery();
 app.MapAuthEndpoints();
 app.MapRazorComponents<App>();
 
-app.Run();
+await app.RunAsync();
 
 /// <summary>Marker for typed loggers and tests.</summary>
 public partial class Program;
