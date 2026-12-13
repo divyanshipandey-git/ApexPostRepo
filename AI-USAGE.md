@@ -16,9 +16,8 @@
 ## What I did myself
 - Chose the approach and the scope, and reviewed and ran the code and tests.
 - Took the Visual Studio debugger screenshots (conditional breakpoint, tracepoint, Diagnostic Tools).
-- Installed and ran Docker, SonarQube and Burp Suite on my own machine.
-- [Add anything else that is true, for example: reproduced the debugging
-  investigations, tested the admin panel by hand.]
+- Ran the tools on my own machine. Claude Code started the SonarQube container and scans and sent the Burp requests
+  through the proxy; I supplied the machine, reviewed the results and the screenshots.
 
 ## Checking
 I read and ran the generated code and can explain it. Every claim in the
