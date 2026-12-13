@@ -13,8 +13,12 @@ using ApexPost.Api.Routing;
 using ApexPost.Api.Services;
 using ApexPost.Infrastructure.Persistence;
 using ApexPost.Infrastructure;
+using ApexPost.Observability;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Structured logging (Serilog) + OpenTelemetry tracing/metrics. Configuration: "Serilog" and "Telemetry" sections.
+builder.AddApexPostObservability("ApexPost.Api", includeSql: true);
 
 // WebApplication.CreateBuilder already loads appsettings.json, appsettings.{Environment}.json,
 // User Secrets (Development), environment variables and the command line, in that order.
@@ -253,6 +257,9 @@ var app = builder.Build();
 //   exception handler -> HSTS -> HTTPS redirection -> security headers -> status-code pages
 //   -> routing -> CORS -> rate limiter -> authentication -> authorization -> endpoints
 // ============================================================================
+// First, so every request (including failures handled below) gets a correlation id and one request log line.
+app.UseApexPostRequestLogging();
+
 app.UseExceptionHandler();
 
 if (!app.Environment.IsDevelopment())

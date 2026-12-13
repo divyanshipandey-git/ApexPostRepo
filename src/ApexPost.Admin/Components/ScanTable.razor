@@ -1,0 +1,26 @@
+@if (Scans is null || Scans.Count == 0)
+{
+    <p class="muted">No scans recorded.</p>
+}
+else
+{
+    <table>
+        <thead><tr><th>When (UTC)</th><th>Type</th><th>Courier</th><th>Location</th><th>Notes</th></tr></thead>
+        <tbody>
+        @foreach (var s in Scans.OrderByDescending(x => x.ScannedAtUtc))
+        {
+            <tr>
+                <td>@s.ScannedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                <td>@s.ScanType</td>
+                <td>@s.CourierId</td>
+                <td>@s.Location</td>
+                <td>@s.Notes</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    [Parameter] public ICollection<V2ScanSummary>? Scans { get; set; }
+}

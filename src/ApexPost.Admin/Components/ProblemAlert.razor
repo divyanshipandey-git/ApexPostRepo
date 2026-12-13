@@ -1,0 +1,41 @@
+@if (Problem is not null)
+{
+    <div class="alert alert-@Kind" role="alert">
+        <strong>@Problem.Heading</strong>
+        @if (!string.IsNullOrWhiteSpace(Problem.Detail))
+        {
+            <p>@Problem.Detail</p>
+        }
+        else if (Problem.Status != 0 && !Problem.IsValidation)
+        {
+            <p>@Problem.Title</p>
+        }
+        @if (Problem.IsForbidden)
+        {
+            <p class="hint">Your account is signed in, but the API only allows this action for a different role.</p>
+        }
+        @if (Problem.IsConflict)
+        {
+            <p class="hint">Reload the record to see its current state, then try again.</p>
+        }
+        @if (Problem.IsValidation)
+        {
+            <ul>
+                @foreach (var f in Problem.FieldErrors)
+                {
+                    foreach (var m in f.Value)
+                    {
+                        <li><b>@(string.IsNullOrEmpty(f.Key) ? "Request" : f.Key)</b>: @m</li>
+                    }
+                }
+            </ul>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public ApiProblem? Problem { get; set; }
+
+    // Blazor encodes all @-expressions, so API-supplied text is always HTML-encoded (no MarkupString anywhere).
+    private string Kind => Problem is { Status: 404 or 409 or 403 } ? "warn" : "error";
+}
