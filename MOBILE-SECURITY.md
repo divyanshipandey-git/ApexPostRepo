@@ -17,7 +17,7 @@ registered, and the checklist below is written so it carries over to a mobile he
 | 6 | **Logging** | OK | Logs contain method and URI and the courier id, never the token, notes or signature (`AuthHeaderHandler` logs only "attached Bearer token"). Keep it that way; if the client adopts Serilog, reuse `ApexPost.Observability.SensitiveDataEnricher`. |
 | 7 | **Authentication in the client** | Dev only | The login screen asks the user to type a courier id **and a role** and calls `/dev/token`. The server decides (ids must be in `DevTokens`, loopback only, Development only), so the client cannot escalate, but the role prompt must be removed and a real sign-in flow added before any release. |
 | 8 | **Expiry and sync** | OK | Expired tokens are discarded on read; a 401 during sync clears the stored token and stops the batch. |
-| 9 | **Input handling** | OK | Courier id, tracking number format and scan fields are validated before storing; queries to the local store use bound parameters (`$trackingNumber`), never concatenation. |
+| 9 | **Input handling** | OK | `ShipmentScan.Create` rejects empty tracking number, courier id and location, and the API validates formats on upload; queries to the local store use bound parameters (`$trackingNumber`), never concatenation. |
 | 10 | **Backups / device loss** | Note | DPAPI keys are bound to the Windows user. A stolen disk image without the user profile cannot read the token or the field key. On mobile, rely on the platform keystore and exclude the database from cloud backups. |
 
 ## Threats considered
