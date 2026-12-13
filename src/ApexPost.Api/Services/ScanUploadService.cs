@@ -194,7 +194,7 @@ public sealed class ScanUploadService : IScanUploadService
             }
 
             // Basic state machine validation
-            var isValidTransition = IsValidScanTransition((DomainEntities.ScanType)lastScan.ScanType, (DomainEntities.ScanType)scanRequest.ScanType);
+            var isValidTransition = IsValidScanTransition(lastScan.ScanType, (DomainEntities.ScanType)scanRequest.ScanType);
             if (!isValidTransition)
             {
                 return (false, $"Invalid scan sequence: {lastScan.ScanType} → {scanRequest.ScanType}");

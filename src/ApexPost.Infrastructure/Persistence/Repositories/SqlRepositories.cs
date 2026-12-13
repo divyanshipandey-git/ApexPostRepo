@@ -308,19 +308,6 @@ public sealed class SqlMoneyOrderRepository(ApexPostDbContext db) : IMoneyOrderR
 
 public sealed class SqlReportDataSource(ApexPostDbContext db) : IReportDataSource
 {
-    //public async Task<IReadOnlyList<ReportDailyBranchSales>> GetDailyBranchSalesAsync(
-    //    DateOnly date,
-    //    string? branchCode = null,
-    //    CancellationToken cancellationToken = default)
-    //{
-    //    var rows = await db.Database.SqlQuery<DailyBranchSalesProcedureRow>(
-    //            $"EXEC dbo.usp_DailyBranchSales @BranchCode={branchCode}, @Date={date}")
-    //        .ToArrayAsync(cancellationToken);
-    //    return rows.Select(row => new ReportDailyBranchSales(
-    //        row.BranchCode, DateOnly.FromDateTime(row.SaleDate), checked((int)row.TransactionCount),
-    //        row.RetailSales, row.ServiceSales)).ToArray();
-    //}
-
         public async Task<IReadOnlyList<ReportDailyBranchSales>> GetDailyBranchSalesAsync(
      DateOnly date,
      string? branchCode = null,             
