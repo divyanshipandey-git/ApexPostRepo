@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>ApexPost.Admin</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The admin panel has NO reference to Application / Infrastructure / EF Core: the API is its only backend. -->
+    <ProjectReference Include="..\ApexPost.Client\ApexPost.Client.csproj" />
+    <ProjectReference Include="..\ApexPost.Observability\ApexPost.Observability.csproj" />
+  </ItemGroup>
+
+</Project>
