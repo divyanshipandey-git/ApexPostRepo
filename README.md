@@ -262,3 +262,31 @@ dotnet run --project src/ApexPost.Admin                                # termina
 
 Sign in as `ADMIN-001` (Development only). The API base address is `Api:BaseUrl` (`Api__BaseUrl` as an environment variable).
 Tests: `dotnet test tests/ApexPost.Admin.Tests`.
+
+### Week 6: logging, tracing and the evidence documents
+
+| Topic | Where |
+|---|---|
+| Quality (SonarQube, Docker) | [QUALITY-REPORT.md](QUALITY-REPORT.md), [docs/week6/SONARQUBE-SETUP.md](docs/week6/SONARQUBE-SETUP.md), `scripts/sonar-scan.ps1` |
+| Security findings and Burp testing | [SECURITY-FINDINGS.md](SECURITY-FINDINGS.md) |
+| Debugging investigations | [DEBUGGING-LOG.md](DEBUGGING-LOG.md), `tools/ApexPost.DebugLab` |
+| Logging, telemetry, distributed trace | [OBSERVABILITY.md](OBSERVABILITY.md) |
+| Courier client security | [MOBILE-SECURITY.md](MOBILE-SECURITY.md) |
+| Screenshots and evidence index | [docs/week6/README.md](docs/week6/README.md) |
+
+**Run the quality scan** (Docker Desktop needed; the token is read from the environment, never stored):
+
+```powershell
+docker run -d --name sonarqube -p 9000:9000 sonarqube:community      # first login admin / admin, then change it
+$env:SONAR_TOKEN = "<token from My Account > Security>"
+./scripts/sonar-scan.ps1                                              # http://localhost:9000/dashboard?id=ApexPost
+```
+
+**Run the logs and traces.** Serilog writes to the console and to `logs/apexpost-*.log` (compact JSON, git-ignored). OpenTelemetry
+exports spans and metrics to the console (`Telemetry:Exporter`). Start the API and the Admin panel as above, open a page, then
+search both consoles for the same `CorrelationId` / `Activity.TraceId`. Sensitive fields (tokens, passwords, phone numbers) are masked.
+
+**Repeat the Burp tests.** Start the API, point Burp's proxy (`127.0.0.1:8080`) at it, and send the requests in
+[SECURITY-FINDINGS.md](SECURITY-FINDINGS.md) section 3. Localhost only. User secrets must hold `Jwt:SigningKey`.
+
+**Dump files, logs, tokens and `.env` files are git-ignored and must never be committed.**
