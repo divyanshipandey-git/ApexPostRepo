@@ -49,14 +49,14 @@ GRANT EXECUTE ON dbo.usp_AdjustStock TO apexpost_app;
 -- - Server-level permissions
 
 -- Create login and user (run by DBA)
--- CREATE LOGIN apexpost_app WITH PASSWORD = 'StrongRandomPassword123!';
+-- CREATE LOGIN apexpost_app WITH PASSWORD = '<strong-random-password>';
 -- CREATE USER apexpost_app FOR LOGIN apexpost_app;
 -- ALTER ROLE apexpost_app ADD MEMBER apexpost_app;
 ```
 
 ## Connection String (Development - User Secrets)
 ```
-Server=(localdb)\MSSQLLocalDB;Database=ApexPostDb;User Id=apexpost_app;Password=StrongRandomPassword123!;TrustServerCertificate=True;
+Server=(localdb)\MSSQLLocalDB;Database=ApexPostDb;User Id=apexpost_app;Password=<strong-random-password>;TrustServerCertificate=True;
 ```
 
 ## Production Considerations
