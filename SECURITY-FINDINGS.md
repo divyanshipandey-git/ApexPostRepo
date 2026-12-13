@@ -40,8 +40,22 @@ Secrets policy applied while doing this work: nothing secret was committed; the 
 ## 3. Burp testing
 
 Tool: Burp Suite (Community), proxy listener `127.0.0.1:8080`, browser or curl pointed at it, **only** `localhost`.
-The requests below were reproduced from the command line with the same payloads (so results are repeatable); the author must
-also run them through Burp and add screenshots (checklist in `docs/week6/README.md`).
+The requests below were sent through Burp Suite Community 2026.12.2 (proxy `127.0.0.1:8080`, Intercept off) from curl, so every request and response is in Burp's HTTP history. Screenshots are in `docs/week6/burp-*.png`; JWTs and cookie values in them are blacked out and the signing key was rotated after the session. The first column of each table below says which screenshot shows the result.
+
+| Screenshot | Shows |
+|---|---|
+| `burp-01-no-token-401.png` | no token, 401 ProblemDetails |
+| `burp-02-tampered-jwt-401.png` | altered payload, 401 `invalid_token` |
+| `burp-03-alg-none-401.png` | `alg: none` token, 401 |
+| `burp-04-courier-create-403.png` | courier creating a shipment, 403 |
+| `burp-05-idor-courier2-no-foreign-scans.png` | COURIER-002 token on another courier's shipment, empty list (after the fix) |
+| `burp-06-sqli-city.png`, `burp-07-xss-city.png` | injection payloads in `city`, 200 with no extra rows |
+| `burp-08-xss-body-400.png` | script tag as tracking number, 400 validation |
+| `burp-09-security-headers.png` | nosniff, X-Frame-Options, Referrer-Policy, CSP |
+| `burp-10-admin-login.png`, `burp-11-admin-cookie-flags.png` | admin login response; `Set-Cookie` with `secure; samesite=strict; httponly` |
+
+Not done in Burp: a DELETE request through the proxy hung twice (the proxy never forwarded it), so role escalation was tested with POST and PUT, which are guarded by the same policy. The "before the fix" IDOR response was not captured in Burp; the before state is proven by the five integration tests that fail on the old code (F-07). No Burp scanner or Intruder run was done (not available in Community for scanning).
+
 
 ### 3.1 Authentication, JWT, partner key
 
@@ -102,6 +116,6 @@ also run them through Burp and add screenshots (checklist in `docs/week6/README.
 
 ## 4. Limits of this report
 
-* The command-line results are real runs on the author's machine; they are not Burp screenshots. Those must be added.
+* Requests were sent from curl through the Burp proxy, not crafted by hand in Repeater; the results are the same requests either way.
 * No authenticated Burp active scan was run (Community edition has none).
 * Findings F-12 and F-03 are accepted risks, not fixes.
