@@ -1,0 +1,26 @@
+# AI usage declaration (Week 6)
+
+## Tools used
+- **Claude Code** (Anthropic's AI coding assistant, run in the Claude desktop app) during Week 6.
+- **GitHub Copilot** during Week 5 (see `COPILOT-LOG.md` and `SUBMISSION-NOTE.md`).
+
+## What Claude Code was used for in Week 6
+- Writing and refactoring code: the Blazor admin panel, logging and telemetry setup,
+  the security fixes found by SonarQube and the other scans, and the CompleteAsync refactor.
+- Writing unit and integration tests, including tests for each security fix.
+- Drafting the documents (QUALITY-REPORT.md, SECURITY-FINDINGS.md, DEBUGGING-LOG.md,
+  OBSERVABILITY.md, MOBILE-SECURITY.md, ADMIN-PANEL.md) and the README run instructions.
+- Running the SonarQube scan and preparing evidence screenshots (some tables and console
+  outputs were rendered from real tool output; they are labelled as such in the documents).
+
+## What I did myself
+- Chose the approach and the scope, and reviewed and ran the code and tests.
+- Took the Visual Studio debugger screenshots (conditional breakpoint, tracepoint, Diagnostic Tools).
+- Installed and ran Docker, SonarQube and Burp Suite on my own machine.
+- [Add anything else that is true, for example: reproduced the debugging
+  investigations, tested the admin panel by hand.]
+
+## Checking
+I read and ran the generated code and can explain it. Every claim in the
+reports comes from a real run on my machine; where something could not be
+done (for example the Burp "before fix" capture) the report says so.
