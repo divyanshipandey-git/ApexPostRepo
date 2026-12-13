@@ -30,9 +30,9 @@ Input 100 scans -> 100 scans in 1 batch(es).
 3. Use a **tracepoint** (breakpoint with *Actions*: "Log a message", tick *Continue execution*): `batchCount={batchCount} items={items.Count}`.
 4. Set the program arguments to `batch 101` (Project > Debug properties) and run.
 
-**Evidence.** The console output above is real. In the debugger the tracepoint is expected to print `batchCount=1 items=101` (a correct answer needs 2 batches); for 100 items `batchCount=1 items=100`. Capture your own output; the value is
-the same in both cases, so the extra item has nowhere to go.
-Screenshot: `docs/week6/debug-1-conditional-breakpoint.png` (breakpoint settings dialog) and `debug-1-tracepoint-output.png` (Output window).
+**Evidence.** The console output above is real, and the Visual Studio run was captured too. With a conditional breakpoint `b == 0 && items.Count == 101` on the `batches.Add` line (`debug-1-conditional-breakpoint.png`) and a tracepoint (message `batchCount={batchCount} items={items.Count}`, *Continue execution* ticked) the Output window printed `batchCount=1 items=101` (`debug-1-tracepoint-output.png`): 101 scans give one batch, so the 101st scan has nowhere to go. A correct answer needs 2 batches. The program then exited with code 0, which is why the bug is silent.
+The conditional breakpoint was set in the debugger only; `Scenarios.cs` was not edited for the capture.
+Screenshots: `docs/week6/debug-1-conditional-breakpoint.png` (breakpoint settings dialog) and `docs/week6/debug-1-tracepoint-output.png` (Output window).
 
 **Root cause.** `items.Count / BatchSize` is integer division: 101 / 100 = 1, so the loop never creates the partial last batch.
 
@@ -61,8 +61,8 @@ StringBuilder: 20000 lines, 620,000 chars,    1 ms,      2.4 MB allocated
 2. In the *Memory Usage* tab take a snapshot before and after the call (add a breakpoint after `BuildBuggy`), and open the second snapshot sorted by *Size*.
 3. In the *CPU Usage* tab note `String.Concat` as the hot path.
 
-**Evidence.** 11.8 GB allocated for 0.6 MB of text (about 19,000 times the output size), 3.7 s; `System.String` dominates the allocation view.
-Screenshot: `docs/week6/debug-2-diagnostic-tools.png` (memory snapshot, strings on top) and `debug-2-cpu-concat.png`.
+**Evidence.** The program itself counted 11.8 GB allocated for 0.6 MB of text (about 19,000 times the output size) in 3.7 s (`GC.GetTotalAllocatedBytes`, console output above). In Visual Studio Diagnostic Tools the process-memory graph shows the garbage collector running continuously, and a snapshot taken after the loop with *Show dead objects* ticked lists `System.String` first: 21,720 objects, 7.29 MB of the 7.77 MB managed heap. A snapshot only sees what is still on the heap, so the 11.8 GB figure comes from the program's own counter, not from this screenshot. Part of those 21,720 strings are the 20,000 input tracking numbers.
+Screenshot: `docs/week6/debug-2-diagnostic-tools.png` (memory snapshots, `System.String` on top).
 
 **Root cause.** `text += line` in a loop creates a new string and copies everything so far on each iteration: O(n²) time and allocation.
 
