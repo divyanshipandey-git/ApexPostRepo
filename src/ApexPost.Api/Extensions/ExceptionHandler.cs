@@ -59,6 +59,8 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             NotFoundException => (StatusCodes.Status404NotFound, "Resource Not Found", exception.Message, "https://tools.ietf.org/html/rfc7231#section-6.5.4"),
             ConflictException => (StatusCodes.Status409Conflict, "Conflict", exception.Message, "https://tools.ietf.org/html/rfc7231#section-6.5.8"),
             ForbiddenException => (StatusCodes.Status403Forbidden, "Forbidden", exception.Message, "https://tools.ietf.org/html/rfc7231#section-6.5.3"),
+            // A missing or malformed request body: a client error, not a server fault. The exception text is not echoed back.
+            BadHttpRequestException bad => (bad.StatusCode, "Bad Request", "The request body is missing or is not valid.", "https://tools.ietf.org/html/rfc7231#section-6.5.1"),
             ValidationException => (StatusCodes.Status400BadRequest, "Validation Error", exception.Message, "https://tools.ietf.org/html/rfc7231#section-6.5.1"),
             ArgumentException => (StatusCodes.Status400BadRequest, "Invalid Argument", exception.Message, "https://tools.ietf.org/html/rfc7231#section-6.5.1"),
             UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized", exception.Message, "https://tools.ietf.org/html/rfc7235#section-3.1"),
