@@ -23,6 +23,8 @@ The Admin panel images are headless-browser captures of the running panel. The `
 | `admin-403-courier-rejected.png` | a non-admin ID is refused |
 | `admin-session-expired.png` | expired-session redirect |
 | `obs-console-log.png`, `obs-json-log-file.png`, `obs-trace-same-id.png` | request log, JSON file log, one trace id in the Admin log, API log and SQL spans |
+| `obs-metric-output.png` | console exporter output of the custom metric `apexpost.scans.batch_size` |
+| `sonar-quality-gate-definition.png`, `sonar-dashboard-gate-ok.png`, `sonar-baseline-vs-now-history.png` | the `ApexPost Gate` conditions, Passed under it, and the baseline-to-now measure history (technical debt included) |
 | `debug-1-console-output.png`, `debug-2-allocation-output.png` | the defects reproduced (101 scans become 100; 11.8 GB vs 2.4 MB allocated) |
 | `debug-3-dumpheap-stat.png`, `debug-3-gcroot.png` | `dumpheap -stat` and `gcroot` on a real dump (deleted afterwards) |
 | `debug-1-conditional-breakpoint.png`, `debug-1-tracepoint-output.png`, `debug-2-diagnostic-tools.png` | Visual Studio: breakpoint condition panel, tracepoint output (`batchCount=1 items=101`), Diagnostic Tools memory snapshot with `System.String` on top |

@@ -59,9 +59,11 @@ public static class ObservabilityExtensions
     }
 
     /// <summary>Adds the correlation id and one structured request log line per request. Call early in the pipeline.</summary>
-    public static WebApplication UseApexPostRequestLogging(this WebApplication app)
+    /// <param name="app">The web application.</param>
+    /// <param name="addCorrelationMiddleware">Set to false when the application already has its own correlation-id middleware.</param>
+    public static WebApplication UseApexPostRequestLogging(this WebApplication app, bool addCorrelationMiddleware = true)
     {
-        app.UseMiddleware<CorrelationMiddleware>();
+        if (addCorrelationMiddleware) app.UseMiddleware<CorrelationMiddleware>();
         app.UseSerilogRequestLogging(options =>
         {
             options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms";
