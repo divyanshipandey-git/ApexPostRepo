@@ -1,0 +1,38 @@
+@page "/scans"
+@attribute [Authorize(Policy = "Admin")]
+@inherits AdminPageBase
+
+<PageTitle>Scans - ApexPost Admin</PageTitle>
+
+<div class="page">
+    <h1>Scan history</h1>
+    <p class="muted">Scans are written by couriers through the offline app; the admin panel can only read them.</p>
+
+    <form method="get" class="filters">
+        <label>Tracking number <input name="tracking" value="@Tracking" placeholder="APX-00000001" maxlength="12" /></label>
+        <button class="btn" type="submit">Look up</button>
+    </form>
+
+    <ProblemAlert Problem="problem" />
+    @if (scans is not null)
+    {
+        <h2>@Tracking</h2>
+        <ScanTable Scans="scans" />
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "tracking")] public string? Tracking { get; set; }
+
+    private ApiProblem? problem;
+    private ICollection<V2ScanSummary>? scans;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Tracking)) return;
+        Tracking = Tracking.Trim();
+        var r = await Api.ScansAsync(Tracking);
+        if (RedirectIfUnauthorized(r.Problem)) return;
+        if (r.IsSuccess) scans = r.Value; else problem = r.Problem;
+    }
+}

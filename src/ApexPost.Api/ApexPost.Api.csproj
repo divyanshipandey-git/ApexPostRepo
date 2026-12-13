@@ -11,6 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Security: pin the patched version of a transitive package (GHSA-jhxf-6qff-p2jg, fixed in 10.0.16). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
 
     <!-- Single OpenAPI generator: the built-in one. It serves /openapi/{documentName}.json -->
@@ -31,6 +36,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ApexPost.Application\ApexPost.Application.csproj" />
     <ProjectReference Include="..\ApexPost.Infrastructure\ApexPost.Infrastructure.csproj" />
+    <ProjectReference Include="..\ApexPost.Observability\ApexPost.Observability.csproj" />
   </ItemGroup>
 
 </Project>

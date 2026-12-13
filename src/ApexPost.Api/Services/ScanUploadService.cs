@@ -4,6 +4,8 @@ using ApexPost.Application.Abstractions.Persistence;
 using ApexPost.Domain.Entities;
 using DomainEntities = ApexPost.Domain.Entities;
 using ApexPost.Api.Exceptions;
+using ApexPost.Api.Observability;
+using System.Diagnostics;
 
 namespace ApexPost.Api.Services;
 
@@ -50,6 +52,11 @@ public sealed class ScanUploadService : IScanUploadService
 
     public async Task<ScanUploadResponse> UploadScansAsync(string trackingNumber, string? callerCourierId, ScanUploadRequest request, CancellationToken cancellationToken = default)
     {
+        // Custom span: appears as a child of the HTTP request span, parent of the SQL spans.
+        using var activity = ApexTelemetry.Source.StartActivity("scans.upload");
+        activity?.SetTag("apexpost.scan.batch_size", request.Scans.Count);
+        ApexTelemetry.BatchSize.Record(request.Scans.Count);
+
         // Ownership: a courier may only upload their own scans.
         if (string.IsNullOrWhiteSpace(callerCourierId))
         {
@@ -139,6 +146,11 @@ public sealed class ScanUploadService : IScanUploadService
             }
         }
 
+        ApexTelemetry.ScansUploaded.Add(response.Accepted, new KeyValuePair<string, object?>("outcome", "accepted"));
+        ApexTelemetry.ScansUploaded.Add(response.DuplicatesSkipped, new KeyValuePair<string, object?>("outcome", "duplicate"));
+        ApexTelemetry.ScansUploaded.Add(response.Rejected, new KeyValuePair<string, object?>("outcome", "rejected"));
+        activity?.SetTag("apexpost.scan.accepted", response.Accepted);
+
         _logger.LogInformation(
             "Scan upload for {TrackingNumber}: Accepted={Accepted}, DuplicatesSkipped={DuplicatesSkipped}, Rejected={Rejected}",
             trackingNumber, response.Accepted, response.DuplicatesSkipped, response.Rejected);
@@ -182,7 +194,7 @@ public sealed class ScanUploadService : IScanUploadService
             }
 
             // Basic state machine validation
-            var isValidTransition = IsValidScanTransition((DomainEntities.ScanType)lastScan.ScanType, (DomainEntities.ScanType)scanRequest.ScanType);
+            var isValidTransition = IsValidScanTransition(lastScan.ScanType, (DomainEntities.ScanType)scanRequest.ScanType);
             if (!isValidTransition)
             {
                 return (false, $"Invalid scan sequence: {lastScan.ScanType} → {scanRequest.ScanType}");

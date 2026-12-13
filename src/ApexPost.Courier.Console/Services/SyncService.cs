@@ -121,7 +121,6 @@ public sealed class SyncService : ISyncService, IDisposable
 
         try
         {
-            var previousStatus = _currentStatus;
             SetStatus(SyncState.Syncing);
 
             if (!_isConnected)

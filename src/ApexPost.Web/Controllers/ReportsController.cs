@@ -40,9 +40,8 @@ public sealed class ReportsController(
         }
 
         var branches = await branchRepository.GetAllAsync(cancellationToken);
-        var branchScope = staff.Role == StaffRole.BranchManager
-            ? staff.HomeBranchCode.Value
-            : string.IsNullOrWhiteSpace(branchCode) ? null : branchCode.Trim().ToUpperInvariant();
+        var requestedBranch = string.IsNullOrWhiteSpace(branchCode) ? null : branchCode.Trim().ToUpperInvariant();
+        var branchScope = staff.Role == StaffRole.BranchManager ? staff.HomeBranchCode.Value : requestedBranch;
         if (branchScope is not null &&
             !branches.Any(branch => string.Equals(
                 branch.Code.Value, branchScope, StringComparison.OrdinalIgnoreCase)))

@@ -1,0 +1,40 @@
+@page "/login"
+@attribute [AllowAnonymous]
+@inject NavigationManager Nav
+
+<PageTitle>Sign in - ApexPost Admin</PageTitle>
+
+<div class="login-card">
+    <h1>ApexPost Admin</h1>
+    <p class="muted">Sign in with an administrator ID. The panel asks the ApexPost API for a token; it never touches the database.</p>
+
+    @if (Message is not null)
+    {
+        <div class="alert alert-@(Reason is "signedout" ? "info" : "error")" role="alert">@Message</div>
+    }
+
+    <form method="post" action="/auth/login">
+        <AntiforgeryToken />
+        <input type="hidden" name="returnUrl" value="@SafeReturn" />
+        <label for="adminId">Administrator ID</label>
+        <input id="adminId" name="adminId" autocomplete="username" required autofocus placeholder="ADMIN-001" />
+        <button type="submit" class="btn btn-primary">Sign in</button>
+    </form>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? Reason { get; set; }
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    private string SafeReturn => AuthEndpoints.SafeReturnUrl(ReturnUrl);
+
+    private string? Message => Reason switch
+    {
+        "expired" => "Your session has expired. Please sign in again; you will return to where you were.",
+        "denied" => "That ID is not allowed to sign in as an administrator.",
+        "missing" => "Please enter an administrator ID.",
+        "unreachable" => "The ApexPost API is not reachable. Start the API and try again.",
+        "signedout" => "You have been signed out.",
+        _ => null
+    };
+}
