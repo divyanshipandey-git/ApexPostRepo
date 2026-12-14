@@ -15,7 +15,7 @@ The Admin panel images are headless-browser captures of the running panel. The `
 
 | File | What it shows |
 |---|---|
-| `admin-login.png`, `admin-home.png`, `admin-shipments.png` | login, dashboard, shipment list |
+| `admin-login.png`, `admin-home.png`, `admin-shipments.png` | login, dashboard (KPI cards and charts), shipment list |
 | `admin-create-validation.png` | 400 field errors (ProblemDetails) |
 | `admin-created.png`, `admin-deleted.png` | create and delete (the test record was removed afterwards) |
 | `admin-409-duplicate.png` | 409 conflict message |
