@@ -172,34 +172,33 @@ projects. Both the original commit (`ApexPost-Baseline`) and the current code we
 
 | | Before (commit `160cc1b`) | After |
 |---|---|---|
-| Methods or files over cognitive complexity 15 | **10** | **4** |
+| Methods or files over cognitive complexity 15 | **10** | **0** |
 | `CounterSaleService.cs` (file-level finding) | **75** | below 15 (`PersistSaleAsync` extracted) |
 | `SyncService.SyncPendingScansAsync` | **50** | below 15 (split into `CheckSyncAllowed`, `BuildBatches`, `UploadAllAsync`, `UploadBatchAsync`, `ApplyResponseAsync`, `CompleteSync`) |
 | `TrackedShipment.UpdateDetails` | 16 | below 15 (`KeepOrTrim`, `ValidatedWeight`, `ValidatedDeclaredValue`) |
 | `Web/DependencyInjection.AddCounterSaleConfiguration` | 22 | below 15 (`ReadDecimal`, `ReadPricingRule`, `ReadWeightLimits`) |
 | `DemoDataProvisioner.ProvisionAsync` | 17 | below 15 (`ValidateArguments`) |
+| `TransactionsController.Create` | 46 | below 15 (`BuildProductLines`, `BuildMoneyOrder`, `BuildVerification`, `BuildShipping` and small validity checks; the Web tests, including 10 new ones for the form rules, are green) |
+| `tools/ApexPost.Courier.Offline.Console/Program.cs` | 43 | below 15 (menu moved into `ConsoleHarness`, one small method per menu option) |
+| `tools/ApexPost.DemoSeed/Program.cs` | 35 and 30 | below 15 (command line moved into `DemoSeedCli`, one method per command, account provisioning split into `EnsureAccountAsync` and helpers) |
 | `Api/Program.cs` (top-level) | 24 | below 15 (JWT events moved to `JwtBearerProblemDetailsEvents`, security headers to `SecurityHeadersExtensions`, Swagger UI set-up to `SwaggerUiExtensions`; 4 new integration tests, `SecurityHeadersAndSwaggerTests`) |
 | Reliability issues (S6964, S6966) | 39 (reliability E, 24 bugs) | **0** |
 
-The refactors keep behaviour: every test suite is green (Domain 330, Offline 60, Api 49, Unit 283, Integration 44, Application
-217, Specs 71, Admin 36, Observability 15, Web 82; 0 skipped with the SQL tests enabled). `SensitiveDataEnricher.Clean` and `AdminApi.ParseProblem` were also split into helpers
+The refactors keep behaviour: every test suite is green (Domain 330, Offline 60, Api 55, Unit 283, Integration 48, Application
+217, Specs 71, Admin 36, Observability 15, Web 92; 0 skipped with the SQL tests enabled). `SensitiveDataEnricher.Clean` and `AdminApi.ParseProblem` were also split into helpers
 (Sonar did not list them among the 10 at the baseline).
 
 Screenshots: `docs/week6/sonar/sonar-s3776-before.png` and `sonar-s3776-after.png` (the S3776 issue lists), `sonar-after-dashboard.png`.
 
-**Still open, not hidden:** 4 S3776 findings remain (measured by the last scan, 2026-12-14), all in code this work did not touch:
-`tools/ApexPost.Courier.Offline.Console/Program.cs` (43), `tools/ApexPost.DemoSeed/Program.cs` (35, and 30 in one local function) and
-`src/ApexPost.Web/Controllers/TransactionsController.cs` (46 on one method). None is new code, so the quality gate does not fail on them.
+**Still open:** none. The last scan (2026-12-14, after the final round) lists **0** open S3776 findings; the four that were left (the Offline console tool, the DemoSeed tool, `TransactionsController.Create`) were refactored, with the existing tests green.
 
-**Gate:** `ApexPost Gate` (coverage on new code >= 80 %) is **OK**: new-code coverage 81.4 %, 0 Blocker, 0 High, 0 duplication on new
-code, ratings A. The first run with the rule on failed (one new High issue in `SyncService`, which an earlier Week 6 fix had touched,
-so it counts as new code); it was refactored rather than the rule or the gate being relaxed. The last refactor (the API `Program.cs`) briefly dropped new-code coverage to 78.6 % because the new Swagger extension had no test; four tests were added (they pass) and the gate returned to OK at 81.4 %.
+**Gate:** `ApexPost Gate` is **OK**: new-code coverage **84.2 %** (limit 80 %) on 768 new lines to cover, 0 Blocker, 0 High, 0.0 % duplication on new code, reliability, security and maintainability ratings A (screenshot `sonar-dashboard-gate-ok.png`). History: the first run with the S3776 rule on failed (one new High issue in `SyncService`, which an earlier Week 6 fix had touched, so it counted as new code); it was refactored rather than the rule or the gate being relaxed. Two later refactors each briefly failed the coverage condition (78.6 % after the API `Program.cs` split, 78.5 % after the final round, because new code such as the sign-in lockout and the form-validation helpers had untested branches). Each time tests were added (4 for Swagger and the security headers; 10 for the lockout clean-up and the counter-sale form rules) and the gate returned to OK. The condition was never lowered.
 
 | Final numbers (current code, rule on) | |
 |---|---|
 | Bugs / vulnerabilities / hotspots | 0 / 0 / 0 |
-| Code smells | 84 |
-| Technical debt | 24 min |
-| Debt ratio | **0.0 %** (24 min against about 609,000 min of development cost = 0.004 %; the baseline was 0.024 %), maintainability rating A |
-| Coverage (overall, SQL tests enabled) | 72.5 % |
+| Code smells | 81 |
+| Technical debt | 0 min (as reported by the server) |
+| Debt ratio | **0.0 %** (baseline 0.024 %), maintainability rating A |
+| Coverage (overall, SQL tests enabled) | 73.0 % |
 | Baseline, same rules | 24 bugs, 2 vulnerabilities, 111 smells (the extra 10 are S3776), 135 min debt, 56.2 % coverage |

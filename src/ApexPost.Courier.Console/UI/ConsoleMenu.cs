@@ -198,10 +198,18 @@ public sealed class ConsoleMenu
         }
     }
 
-    private static void WaitForKey()
+    /// <summary>
+    /// How "press any key" is read. Null (the default) uses the real console. Tests set it, because
+    /// <c>Console.IsInputRedirected</c> describes the real stdin and does not follow <c>Console.SetIn</c>:
+    /// under a real console window a scripted test would otherwise wait for a key press forever.
+    /// </summary>
+    public Action? PressAnyKey { get; set; }
+
+    private void WaitForKey()
     {
+        if (PressAnyKey is not null) PressAnyKey();
         // Console.ReadKey throws when stdin is redirected (tests, CI, piped demos).
-        if (!System.Console.IsInputRedirected) System.Console.ReadKey();
+        else if (!System.Console.IsInputRedirected) System.Console.ReadKey();
         else System.Console.ReadLine();
     }
 

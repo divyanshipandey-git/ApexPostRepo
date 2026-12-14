@@ -1,0 +1,101 @@
+Running API (current code), all managed threads read from a full dump. Captured 2026-12-14 with dotnet-dump
+(collect, then: clrthreads / clrstack -all). The API had just served 30 authenticated GET /api/v2/shipments requests.
+Condensed: frame addresses and source paths were removed; the dump file (about 300 MB) was deleted and is not in the repository.
+
+ThreadCount:      15
+UnstartedThread:  0
+BackgroundThread: 14
+PendingThread:    0
+DeadThread:       0
+Hosted Runtime:   no
+                                                                                                            Lock  
+ DBG   ID     OSID ThreadOBJ           State GC Mode     GC Alloc Context                  Domain           Count Apt Exception
+   4    1     5444 00000201A76708C0    21220 Preemptive  00000201B2402BA0:00000201B2404050 00000201A76A2390 -00001 MTA (Finalizer) 
+   0    2     3770 00000201A77B4B90  202a020 Preemptive  0000000000000000:0000000000000000 00000201A76A2390 -00001 Ukn 
+  10    3     3b44 00000201A764AB30    2b220 Preemptive  00000201B2657AB8:00000201B2658570 00000201A76A2390 -00001 MTA 
+  11    4     51c0 000002423E02EBA0  102b220 Preemptive  0000000000000000:0000000000000000 00000201A76A2390 -00001 MTA (Threadpool Worker) 
+  12    5     39b8 00000201A778DD40  202b220 Preemptive  0000000000000000:0000000000000000 00000201A76A2390 -00001 MTA 
+  17    6     52dc 000002423E5BCE80  202b220 Preemptive  00000201B2480E18:00000201B2482830 00000201A76A2390 -00001 MTA 
+  13    7     309c 00000201A7662C30  102b220 Preemptive  00000201B2B2E428:00000201B2B2E8C0 00000201A76A2390 -00001 MTA (Threadpool Worker) 
+  14    8     4954 000002423E538E60  102b220 Preemptive  0000000000000000:0000000000000000 00000201A76A2390 -00001 MTA (Threadpool Worker) 
+  15    9     5150 00000201A7640550  302b220 Preemptive  0000000000000000:0000000000000000 00000201A76A2390 -00001 MTA (Threadpool Worker) 
+  16   10     2c0c 000002423E674E90  202b220 Preemptive  0000000000000000:0000000000000000 00000201A76A2390 -00001 MTA 
+  18   11     4a8c 000002423E6751C0  102b220 Preemptive  00000201B2B5ECF8:00000201B2B60BE0 00000201A76A2390 -00001 MTA (Threadpool Worker) 
+  19   12     4d10 000002423E6754F0  102b220 Preemptive  0000000000000000:0000000000000000 00000201A76A2390 -00001 MTA (Threadpool Worker) 
+  20   13     53a8 000002423E675820  102b220 Preemptive  00000201B2B5D990:00000201B2B5EBC0 00000201A76A2390 -00001 MTA (Threadpool Worker) 
+  21   14     2bb4 000002423E6741D0  102b220 Preemptive  00000201B2B04C78:00000201B2B06640 00000201A76A2390 -00001 MTA (Threadpool Worker) 
+  22   16     3b48 000002423E674B60    20220 Preemptive  00000201B26383E8:00000201B263A390 00000201A76A2390 -00001 Ukn 
+
+Stacks of all 15 threads (OS thread id, then frames, top of stack first):
+OS Thread Id: 0x5444
+OS Thread Id: 0x3770
+System.Threading.Monitor.Wait(System.Object, Int32)
+System.Threading.ManualResetEventSlim.Wait(Int32, System.Threading.CancellationToken)
+System.Threading.Tasks.Task.SpinThenBlockingWait(Int32, System.Threading.CancellationToken)
+System.Threading.Tasks.Task.InternalWaitCore(Int32, System.Threading.CancellationToken)
+System.Threading.Tasks.Task.InternalWait(Int32, System.Threading.CancellationToken)
+System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(System.Threading.Tasks.Task, System.Threading.Tasks.ConfigureAwaitOptions)
+Program.<Main>(System.String[])
+OS Thread Id: 0x3b44
+OS Thread Id: 0x51c0
+System.Threading.PortableThreadPool+IOCompletionPoller.Poll()
+System.Threading.Thread.StartCallback()
+OS Thread Id: 0x39b8
+System.Threading.WaitHandle.WaitOneNoCheck(Int32, Boolean, System.Object, WaitHandleWaitSourceMap)
+System.Threading.TimerQueue.TimerThread()
+System.Threading.Thread.StartCallback()
+OS Thread Id: 0x52dc
+System.Threading.Monitor.Wait(System.Object, Int32)
+System.Threading.ManualResetEventSlim.Wait(Int32, System.Threading.CancellationToken)
+System.Threading.ManualResetEventSlim.Wait(System.TimeSpan)
+Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Infrastructure.Heartbeat.TimerLoop()
+System.Threading.Thread.StartCallback()
+OS Thread Id: 0x309c
+System.Threading.LowLevelLifoSemaphore.WaitForSignal(Int32)
+System.Threading.LowLevelLifoSemaphore.Wait(Int32, Boolean)
+System.Threading.PortableThreadPool+WorkerThread.WorkerThreadStart()
+System.Threading.Thread.StartCallback()
+OS Thread Id: 0x4954
+System.Threading.LowLevelLifoSemaphore.WaitForSignal(Int32)
+System.Threading.LowLevelLifoSemaphore.Wait(Int32, Boolean)
+System.Threading.PortableThreadPool+WorkerThread.WorkerThreadStart()
+System.Threading.Thread.StartCallback()
+OS Thread Id: 0x5150
+System.Threading.WaitHandle.WaitOneNoCheck(Int32, Boolean, System.Object, WaitHandleWaitSourceMap)
+System.Threading.PortableThreadPool+GateThread.GateThreadStart()
+System.Threading.Thread.StartCallback()
+OS Thread Id: 0x2c0c
+System.Threading.WaitHandle.WaitMultiple(System.ReadOnlySpan`1<System.Threading.WaitHandle>, Boolean, Int32)
+System.Threading.WaitHandle.WaitMultiple(System.Threading.WaitHandle[], Boolean, Int32)
+OpenTelemetry.Internal.PeriodicExportingMetricReaderThreadWorker.ExporterProc()
+System.Threading.Thread.StartCallback()
+OS Thread Id: 0x4a8c
+System.Threading.LowLevelLifoSemaphore.WaitForSignal(Int32)
+System.Threading.LowLevelLifoSemaphore.Wait(Int32, Boolean)
+System.Threading.PortableThreadPool+WorkerThread.WorkerThreadStart()
+System.Threading.Thread.StartCallback()
+OS Thread Id: 0x4d10
+System.Threading.LowLevelLifoSemaphore.WaitForSignal(Int32)
+System.Threading.LowLevelLifoSemaphore.Wait(Int32, Boolean)
+System.Threading.PortableThreadPool+WorkerThread.WorkerThreadStart()
+System.Threading.Thread.StartCallback()
+OS Thread Id: 0x53a8
+System.Threading.LowLevelLifoSemaphore.WaitForSignal(Int32)
+System.Threading.LowLevelLifoSemaphore.Wait(Int32, Boolean)
+System.Threading.PortableThreadPool+WorkerThread.WorkerThreadStart()
+System.Threading.Thread.StartCallback()
+OS Thread Id: 0x2bb4
+System.Threading.LowLevelLifoSemaphore.WaitForSignal(Int32)
+System.Threading.LowLevelLifoSemaphore.Wait(Int32, Boolean)
+System.Threading.PortableThreadPool+WorkerThread.WorkerThreadStart()
+System.Threading.Thread.StartCallback()
+OS Thread Id: 0x3b48
+
+Reading the stacks (managed thread ids from the first column "ID"):
+ - 15 managed threads, 0 dead, and no thread waits on or holds an application lock.
+ - Id 2, main thread: Task.Wait inside Program.<Main> = the host is running and waiting for shutdown. Normal.
+ - Ids 7, 8, 11, 12, 13, 14, six thread-pool workers: all parked in LowLevelLifoSemaphore.Wait = idle, no request is stuck.
+ - Id 4, IO completion poller; id 5, timer thread; id 9, thread-pool gate thread; id 6, Kestrel heartbeat; id 10, OpenTelemetry
+   periodic metric reader: each is in its normal wait loop.
+ - Id 1, finalizer, and ids 3 and 16 (only the debugger catch frame, no application frames): runtime helper threads.
+ - No thread is running application code, so there is no hang, deadlock or runaway loop in the running API.

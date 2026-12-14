@@ -1308,6 +1308,56 @@ Assert.Contains("12", content);
         return new FormUrlEncodedContent(fields);
     }
 
+    public static IEnumerable<object[]> InvalidCounterSaleForms()
+    {
+        var noProduct = new[] { ("Products[0].Sku", ""), ("Products[0].Quantity", "") };
+        yield return new object[] { "nothing selected", noProduct, "Add at least one product" };
+        yield return new object[] { "quantity out of range", new[] { ("Products[0].Sku", "ENV001"), ("Products[0].Quantity", "1001") }, "quantity from 1 to 1000" };
+        yield return new object[] { "product without quantity", new[] { ("Products[0].Sku", "ENV001"), ("Products[0].Quantity", "") }, "quantity from 1 to 1000" };
+        yield return new object[] { "money order details without the checkbox", noProduct.Concat([("MoneyOrderAmount", "50")]).ToArray(), "Select money order to include its details" };
+        yield return new object[] { "money order without names", noProduct.Concat([("IncludeMoneyOrder", "true"), ("MoneyOrderAmount", "50")]).ToArray(), "positive amount and sender and recipient names" };
+        yield return new object[] { "money order with a negative amount", noProduct.Concat([("IncludeMoneyOrder", "true"), ("MoneyOrderAmount", "-5"), ("MoneyOrderSenderName", "A"), ("MoneyOrderRecipientName", "B")]).ToArray(), "positive amount and sender and recipient names" };
+        yield return new object[] { "identity document type without a number", noProduct.Concat([("IncludeMoneyOrder", "true"), ("MoneyOrderAmount", "50"), ("MoneyOrderSenderName", "A"), ("MoneyOrderRecipientName", "B"), ("IdentityDocumentType", "Government ID")]).ToArray(), "masked number" };
+        yield return new object[] { "shipping without details", noProduct.Concat([("IncludeShipping", "true")]).ToArray(), "Complete the shipping details" };
+        yield return new object[] { "shipping with an unknown service level", noProduct.Concat([("IncludeShipping", "true"), ("ShippingServiceLevel", "Teleport"), ("ItemType", "Parcel"), ("WeightKg", "1"), ("LengthCm", "10"), ("WidthCm", "10"), ("HeightCm", "10"), ("DestinationZone", "Z1")]).ToArray(), "Complete the shipping details" };
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidCounterSaleForms))]
+    public async Task CounterSaleFormRejectsInvalidInputWithAMessageAndSavesNothing(
+        string scenario, (string Key, string Value)[] fields, string expectedMessage)
+    {
+        using var factory = new TestWebApplicationFactory();
+        await factory.SeedCounterSaleDataAsync();
+        using var client = await factory.CreateAuthenticatedClientAsync();
+        var token = await GetAntiforgeryTokenAsync(client, "/Transactions/Create");
+
+        using var response = await client.PostAsync("/Transactions/Create", CreateCounterSaleForm(token, fields));
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.True(response.StatusCode == HttpStatusCode.BadRequest, scenario);
+        Assert.Contains(expectedMessage, System.Net.WebUtility.HtmlDecode(html));
+        Assert.Empty(await factory.Services.GetRequiredService<ICounterTransactionRepository>().GetByBranchAsync("IND01"));
+    }
+
+    [Fact]
+    public async Task CounterSaleFormRejectsMoreThanFiftyProductLines()
+    {
+        using var factory = new TestWebApplicationFactory();
+        await factory.SeedCounterSaleDataAsync();
+        using var client = await factory.CreateAuthenticatedClientAsync();
+        var token = await GetAntiforgeryTokenAsync(client, "/Transactions/Create");
+        var lines = Enumerable.Range(0, 51)
+            .SelectMany(i => new[] { ($"Products[{i}].Sku", "ENV001"), ($"Products[{i}].Quantity", "1") })
+            .ToArray();
+
+        using var response = await client.PostAsync("/Transactions/Create", CreateCounterSaleForm(token, lines));
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("no more than 50 product lines", html);
+    }
+
     [Fact]
     public async Task CounterClerkCannotVoidTransaction()
     {

@@ -53,16 +53,20 @@ The API address is `Api:BaseUrl` in `src/ApexPost.Admin/appsettings.json` (overr
 
 ## Limitations (decisions the API owner may want to change)
 
-* **Password sign-in is local to this API.** Credentials live in the staff table (PBKDF2). There is no lockout after repeated
-  failures beyond the per-address rate limit, no multi-factor sign-in and no password reset; for production an identity provider
-  would replace `POST /auth/login` and the panel's session handling would not change.
+* **Password sign-in is local to this API.** Credentials live in the staff table (PBKDF2). Sign-in is protected by the per-address
+  rate limit (5 a minute) and by an **account lockout**: after 5 failed sign-ins for the same e-mail within 15 minutes that e-mail is
+  locked for 15 minutes, even for the right password (the API answers 429 with `Retry-After`; the panel shows "too many attempts").
+  The counter is kept per submitted e-mail whether or not the account exists, so the lock does not reveal which accounts exist.
+  It lives in the API's memory, so a restart clears it. Not built, on purpose: multi-factor sign-in and self-service password reset
+  (the brief asks for login, protected pages and token expiry); in production an identity provider would replace `POST /auth/login`
+  and the panel's session handling would not change.
 * **Scans are read-only.** `POST .../scans` and `PATCH .../status` are `CourierOnly` policies in the API, so an admin token
   gets 403. The panel does not offer actions it knows will be refused.
 * Edit cannot change the tracking number (the API identifies the resource by it).
 
 ## Tests
 
-`tests/ApexPost.Admin.Tests` (19 xUnit tests): JWT payload parsing and expiry, open-redirect guard, mapping of
+`tests/ApexPost.Admin.Tests` (36 xUnit tests): JWT payload parsing and expiry, open-redirect guard, mapping of
 400/401/403/404/409 and non-JSON bodies, mapping of the NSwag typed exceptions.
 
 ## Manual verification done (local, fictional data)
@@ -70,7 +74,7 @@ The API address is `Api:BaseUrl` in `src/ApexPost.Admin/appsettings.json` (overr
 Redirect to login when unauthenticated (returnUrl kept); login; list with filters; create with invalid data shows field
 errors (400); create valid; delete; 404 for an unknown tracking number; token invalidated by changing the API signing key
 gives the "session expired" login page and returns to the original page.
-Screenshots belong in `docs/week6/` (not yet captured).
+Screenshots are in `docs/week6/admin/` (login, invalid login, session expired, list, create validation, created, deleted, 403, 404, 409). The list page also has a **tracking number** box that jumps straight to a shipment (a wrong number shows the API's 404 message).
 
 ## Dashboard charts (decision 11)
 

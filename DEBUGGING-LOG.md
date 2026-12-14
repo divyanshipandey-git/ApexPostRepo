@@ -126,7 +126,7 @@ Screenshot: `docs/week6/debugger/debug-3-dumpheap-stat.png` and `docs/week6/debu
 Output: `docs/week6/debugger/debug-3-api-dump.txt`. Result: 14 managed threads, 0 dead; the main thread is in `Program.<Main>` waiting for `RunAsync`; the sampled worker
 thread is idle; the whole heap is **23.4 MB in 249,762 objects**; there are no `ScanListener` objects. The largest type is `OpenTelemetry.Metrics.MetricPoint[]` (27 arrays, 3.9 MB),
 which is the metrics aggregation buffer and is bounded by the number of metric streams, not by the number of requests. So the API has no leak and no hung thread; the lab
-dump above is the one that shows a leak, found with the same commands. Not captured: a `clrstack` of every thread (only two were read).
+dump above is the one that shows a leak, found with the same commands. A second dump of the same API was then taken and **every** thread's stack was read (`clrthreads`, `clrstack -all`; `docs/week6/debugger/debug-3-api-all-threads.txt`): 15 managed threads, none running application code, six thread-pool workers parked in `LowLevelLifoSemaphore.Wait` (idle), the rest in their normal wait loops (timer, gate, Kestrel heartbeat, OpenTelemetry metric reader, IO poller, finalizer). No thread holds or waits on an application lock, so there is no deadlock or stuck request. The thread count differs from the 14 above only because the two dumps are separate runs of the process.
 
 **Root cause.** Each listener subscribes to a static event in its constructor and never unsubscribes. The static event holds a strong reference to every handler, and so to every listener and its payload.
 

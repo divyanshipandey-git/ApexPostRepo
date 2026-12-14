@@ -60,6 +60,8 @@ builder.Services.AddAuthorizationBuilder()
 
 // Token issuing: used by POST /auth/login (all environments) and by the Development-only /dev/token helper
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<LoginLockout>();
 
 // ============================================================================
 // Services - Controllers, routing constraints, validation

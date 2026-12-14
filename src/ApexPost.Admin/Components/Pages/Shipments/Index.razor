@@ -27,6 +27,7 @@
             </select>
         </label>
         <label>City <input name="city" value="@City" maxlength="50" /></label>
+        <label>Tracking number <input name="tracking" value="@Tracking" maxlength="30" placeholder="APX-12345678" /></label>
         <label>Page size
             <select name="pageSize">
                 @foreach (var n in new[] { 10, 20, 50 })
@@ -80,6 +81,7 @@
     [SupplyParameterFromQuery(Name = "pageSize")] public int? PageSize { get; set; }
     [SupplyParameterFromQuery(Name = "status")] public string? StatusFilter { get; set; }
     [SupplyParameterFromQuery(Name = "city")] public string? City { get; set; }
+    [SupplyParameterFromQuery(Name = "tracking")] public string? Tracking { get; set; }
     [SupplyParameterFromQuery(Name = "notice")] public string? NoticeKey { get; set; }
 
     private ApiProblem? problem;
@@ -97,6 +99,13 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // A tracking number goes straight to that shipment (the API finds shipments by tracking number only).
+        if (!string.IsNullOrWhiteSpace(Tracking))
+        {
+            Nav.NavigateTo($"/shipments/{Uri.EscapeDataString(Tracking.Trim().ToUpperInvariant())}");
+            return;
+        }
+
         ShipmentStatus? status = Enum.TryParse<ShipmentStatus>(StatusFilter, out var parsed) && Enum.IsDefined(parsed) ? parsed : null;
         var r = await Api.ListAsync(Math.Max(PageNo ?? 1, 1), Size, status, City);
         if (RedirectIfUnauthorized(r.Problem)) return;

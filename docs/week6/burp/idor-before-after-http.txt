@@ -1,0 +1,40 @@
+IDOR (F-07) before and after, as real HTTP requests. Captured 2026-12-14 with curl, not with Burp.
+How: the code from just before the fix (git archive of c65d916^) was built in the temp folder and run on http://127.0.0.1:5199
+(loopback only, Development, the local development database with its fictional demo shipment APX-95307009 whose three scans
+belong to COURIER-001). The current code ran on http://127.0.0.1:5198. Tokens came from the Development-only /dev/token
+endpoint (not printed here). Both processes were stopped afterwards. The vulnerable code was never put back in the project;
+the fixed code was not touched. Requests are GET only: no data was written.
+The same five checks exist as integration tests (see idor-before-after-test-run.txt).
+
+== BEFORE the fix: code of commit c65d916^ (port 5199) ==
+-- control: COURIER-001 (owner of the scans) GET /api/v2/shipments/APX-95307009/scans
+[{"scanId":"scan::ac731f8c-472d-4d80-96fa-72093a132f15","scanType":"Pickup","courierId":"COURIER-001","location":"Depot 1","scannedAtUtc":"2026-12-14T05:17:33.359+00:00","notes":null,"gpsCoordinates":null,"recipientSignature":null},{"scanId":"scan::cee5bf9a-37a6-4ac4-92e9-f380aefe2f48","scanType":"InTransit","courierId":"COURIER-001","location":"Depot 2","scannedAtUtc":"2026-12-14T05:17:33.459+00:00","notes":null,"gpsCoordinates":null,"recipientSignature":null},{"scanId":"scan::50f9df15-1dfa-49f2-91da-008947101bb0","scanType":"Delivered","courierId":"COURIER-001","location":"Depot 3","scannedAtUtc":"2026-12-14T05:17:33.559+00:00","notes":null,"gpsCoordinates":null,"recipientSignature":"A. Demo"}]
+HTTP 200
+
+-- attack: COURIER-002 (another courier) GET /api/v2/shipments/APX-95307009/scans
+[{"scanId":"scan::ac731f8c-472d-4d80-96fa-72093a132f15","scanType":"Pickup","courierId":"COURIER-001","location":"Depot 1","scannedAtUtc":"2026-12-14T05:17:33.359+00:00","notes":null,"gpsCoordinates":null,"recipientSignature":null},{"scanId":"scan::cee5bf9a-37a6-4ac4-92e9-f380aefe2f48","scanType":"InTransit","courierId":"COURIER-001","location":"Depot 2","scannedAtUtc":"2026-12-14T05:17:33.459+00:00","notes":null,"gpsCoordinates":null,"recipientSignature":null},{"scanId":"scan::50f9df15-1dfa-49f2-91da-008947101bb0","scanType":"Delivered","courierId":"COURIER-001","location":"Depot 3","scannedAtUtc":"2026-12-14T05:17:33.559+00:00","notes":null,"gpsCoordinates":null,"recipientSignature":"A. Demo"}]
+HTTP 200
+
+-- attack: COURIER-002 GET /api/v2/shipments/APX-95307009 (scans embedded in the detail)
+{"trackingNumber":"APX-95307009","status":"Delivered","weightKg":8.30,"recipient":{"name":"Demo Recipient","phone":"+15551234567","address":"1 Demo Street","city":"Derby","postalCode":null,"country":"US"},"specialInstructions":null,"declaredValue":null,"surchargeAmount":0,"createdAtUtc":"2026-12-14T05:17:30.9095613+00:00","updatedAtUtc":"2026-12-14T05:18:17.5966459+00:00","latestScan":{"scanType":"Delivered","location":"Depot 3","scannedAtUtc":"2026-12-14T05:17:33.559+00:00"},"scans":[{"scanId":"scan::ac731f8c-472d-4d80-96fa-72093a132f15","scanType":"Pickup","courierId":"COURIER-001","location":"Depot 1","scannedAtUtc":"2026-12-14T05:17:33.359+00:00","notes":null,"gpsCoordinates":null,"recipientSignature":null},{"scanId":"scan::cee5bf9a-37a6-4ac4-92e9-f380aefe2f48","scanType":"InTransit","courierId":"COURIER-001","location":"Depot 2","scannedAtUtc":"2026-12-14T05:17:33.459+00:00","notes":null,"gpsCoordinates":null,"recipientSignature":null},{"scanId":"scan::50f9df15-1dfa-49f2-91da-008947101bb0","scanType":"Delivered","courierId":"COURIER-001","location":"Depot 3","scannedAtUtc":"2026-12-14T05:17:33.559+00:00","notes":null,"gpsCoordinates":null,"recipientSignature":"A. Demo"}]}
+HTTP 200
+
+
+== AFTER the fix: current master code (port 5198) ==
+-- control: COURIER-001 (owner of the scans) GET /api/v2/shipments/APX-95307009/scans
+[{"scanId":"scan::ac731f8c-472d-4d80-96fa-72093a132f15","scanType":"Pickup","courierId":"COURIER-001","location":"Depot 1","scannedAtUtc":"2026-12-14T05:17:33.359+00:00","notes":null,"gpsCoordinates":null,"recipientSignature":null},{"scanId":"scan::cee5bf9a-37a6-4ac4-92e9-f380aefe2f48","scanType":"InTransit","courierId":"COURIER-001","location":"Depot 2","scannedAtUtc":"2026-12-14T05:17:33.459+00:00","notes":null,"gpsCoordinates":null,"recipientSignature":null},{"scanId":"scan::50f9df15-1dfa-49f2-91da-008947101bb0","scanType":"Delivered","courierId":"COURIER-001","location":"Depot 3","scannedAtUtc":"2026-12-14T05:17:33.559+00:00","notes":null,"gpsCoordinates":null,"recipientSignature":"A. Demo"}]
+HTTP 200
+
+-- attack: COURIER-002 (another courier) GET /api/v2/shipments/APX-95307009/scans
+[]
+HTTP 200
+
+-- attack: COURIER-002 GET /api/v2/shipments/APX-95307009 (scans embedded in the detail)
+{"trackingNumber":"APX-95307009","status":"Delivered","weightKg":8.30,"recipient":{"name":"Demo Recipient","phone":"+15551234567","address":"1 Demo Street","city":"Derby","postalCode":null,"country":"US"},"specialInstructions":null,"declaredValue":null,"surchargeAmount":0,"createdAtUtc":"2026-12-14T05:17:30.9095613+00:00","updatedAtUtc":"2026-12-14T05:18:17.5966459+00:00","latestScan":{"scanType":"Delivered","location":"Depot 3","scannedAtUtc":"2026-12-14T05:17:33.559+00:00"},"scans":[]}
+HTTP 200
+
+
+Reading the result:
+ BEFORE: COURIER-002 receives COURIER-001's three scans (courierId, location, recipient signature "A. Demo") from both the
+         scan-history URL and the shipment detail URL. HTTP 200 with another courier's data = broken object-level authorization.
+ AFTER : the same request as COURIER-002 returns an empty list / "scans":[]; COURIER-001 (the owner) still sees the three scans.

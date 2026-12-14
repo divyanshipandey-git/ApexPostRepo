@@ -51,114 +51,15 @@ public sealed class TransactionsController(
             return Forbid();
         }
 
-        var submittedProducts = model.Products ?? [];
-        var productLines = new List<CounterSaleProductRequest>();
-        for (var index = 0; index < submittedProducts.Count; index++)
-        {
-            var line = submittedProducts[index];
-            var hasSku = !string.IsNullOrWhiteSpace(line.Sku);
-            var hasQuantity = line.Quantity.HasValue;
-            if (!hasSku && !hasQuantity)
-            {
-                continue;
-            }
-
-            if (!hasSku || !hasQuantity || line.Quantity is <= 0 or > 1000)
-            {
-                ModelState.AddModelError(
-                    $"Products[{index}].Sku",
-                    "Choose a product and enter a quantity from 1 to 1000.");
-                continue;
-            }
-
-            productLines.Add(new CounterSaleProductRequest(line.Sku!, line.Quantity.GetValueOrDefault()));
-        }
-
-        if (submittedProducts.Count > 50)
-        {
-            ModelState.AddModelError(string.Empty, "A transaction can contain no more than 50 product lines.");
-        }
+        var productLines = BuildProductLines(model);
 
         if (productLines.Count == 0 && !model.IncludeShipping && !model.IncludeMoneyOrder)
         {
             ModelState.AddModelError(string.Empty, "Add at least one product, shipping service, or money order.");
         }
 
-        CounterMoneyOrderRequest? moneyOrder = null;
-        var hasVerificationInput = model.IdentityVerified ||
-            !string.IsNullOrWhiteSpace(model.IdentityDocumentType) ||
-            !string.IsNullOrWhiteSpace(model.IdentityMaskedDocumentNumber);
-        if (model.IncludeMoneyOrder)
-        {
-            if (model.MoneyOrderAmount is null or <= 0 or > 1_000_000_000m ||
-                string.IsNullOrWhiteSpace(model.MoneyOrderSenderName) ||
-                model.MoneyOrderSenderName.Length > 120 ||
-                string.IsNullOrWhiteSpace(model.MoneyOrderRecipientName) ||
-                model.MoneyOrderRecipientName.Length > 120)
-            {
-                ModelState.AddModelError(nameof(model.MoneyOrderAmount), "Enter a positive amount and sender and recipient names.");
-            }
-            else
-            {
-                CounterIdentityVerificationRequest? verification = null;
-                if (hasVerificationInput)
-                {
-                    if (string.IsNullOrWhiteSpace(model.IdentityDocumentType) ||
-                        model.IdentityDocumentType.Length > 80 ||
-                        string.IsNullOrWhiteSpace(model.IdentityMaskedDocumentNumber) ||
-                        model.IdentityMaskedDocumentNumber.Length > 32)
-                    {
-                        ModelState.AddModelError(nameof(model.IdentityMaskedDocumentNumber), "Enter the document type and a masked number ending in four characters.");
-                    }
-                    else
-                    {
-                        verification = new CounterIdentityVerificationRequest(
-                            model.IdentityDocumentType,
-                            model.IdentityMaskedDocumentNumber,
-                            model.IdentityVerified);
-                    }
-                }
-
-                moneyOrder = new CounterMoneyOrderRequest(
-                    model.MoneyOrderAmount.Value,
-                    model.MoneyOrderSenderName,
-                    model.MoneyOrderRecipientName,
-                    verification);
-            }
-        }
-        else if (model.MoneyOrderAmount.HasValue ||
-                 !string.IsNullOrWhiteSpace(model.MoneyOrderSenderName) ||
-                 !string.IsNullOrWhiteSpace(model.MoneyOrderRecipientName) ||
-                 hasVerificationInput)
-        {
-            ModelState.AddModelError(nameof(model.IncludeMoneyOrder), "Select money order to include its details.");
-        }
-
-        CounterShippingRequest? shipping = null;
-        if (model.IncludeShipping)
-        {
-            if (!Enum.TryParse<ShippingServiceLevel>(model.ShippingServiceLevel, out var level) ||
-                !Enum.IsDefined(level) ||
-                string.IsNullOrWhiteSpace(model.ItemType) ||
-                model.WeightKg is null or <= 0 ||
-                model.LengthCm is null or <= 0 ||
-                model.WidthCm is null or <= 0 ||
-                model.HeightCm is null or <= 0 ||
-                string.IsNullOrWhiteSpace(model.DestinationZone))
-            {
-                ModelState.AddModelError(nameof(model.IncludeShipping), "Complete the shipping details with valid positive dimensions and a supported service level.");
-            }
-            else
-            {
-                var dimensions = new Dimensions(model.LengthCm.Value, model.WidthCm.Value, model.HeightCm.Value);
-                shipping = new CounterShippingRequest(
-                    model.ItemType,
-                    model.WeightKg.Value,
-                    dimensions,
-                    model.DestinationZone,
-                    level);
-            }
-        }
+        var moneyOrder = BuildMoneyOrder(model);
+        var shipping = BuildShipping(model);
 
         if (!ModelState.IsValid)
         {
@@ -394,6 +295,137 @@ public sealed class TransactionsController(
                 WithRefundReason(result.Transaction!, model.RefundReason)),
             _ => BadRequest()
         };
+    }
+
+    private List<CounterSaleProductRequest> BuildProductLines(CounterSaleViewModel model)
+    {
+        var submittedProducts = model.Products ?? [];
+        var productLines = new List<CounterSaleProductRequest>();
+        for (var index = 0; index < submittedProducts.Count; index++)
+        {
+            var line = submittedProducts[index];
+            var hasSku = !string.IsNullOrWhiteSpace(line.Sku);
+            var hasQuantity = line.Quantity.HasValue;
+            if (!hasSku && !hasQuantity)
+            {
+                continue;
+            }
+
+            if (!hasSku || !hasQuantity || line.Quantity is <= 0 or > 1000)
+            {
+                ModelState.AddModelError(
+                    $"Products[{index}].Sku",
+                    "Choose a product and enter a quantity from 1 to 1000.");
+                continue;
+            }
+
+            productLines.Add(new CounterSaleProductRequest(line.Sku!, line.Quantity.GetValueOrDefault()));
+        }
+
+        if (submittedProducts.Count > 50)
+        {
+            ModelState.AddModelError(string.Empty, "A transaction can contain no more than 50 product lines.");
+        }
+
+        return productLines;
+    }
+
+    private static bool HasVerificationInput(CounterSaleViewModel model) =>
+        model.IdentityVerified ||
+        !string.IsNullOrWhiteSpace(model.IdentityDocumentType) ||
+        !string.IsNullOrWhiteSpace(model.IdentityMaskedDocumentNumber);
+
+    private static bool HasMoneyOrderDetails(CounterSaleViewModel model) =>
+        model.MoneyOrderAmount.HasValue ||
+        !string.IsNullOrWhiteSpace(model.MoneyOrderSenderName) ||
+        !string.IsNullOrWhiteSpace(model.MoneyOrderRecipientName) ||
+        HasVerificationInput(model);
+
+    private static bool MoneyOrderFieldsAreInvalid(CounterSaleViewModel model) =>
+        model.MoneyOrderAmount is null or <= 0 or > 1_000_000_000m ||
+        string.IsNullOrWhiteSpace(model.MoneyOrderSenderName) ||
+        model.MoneyOrderSenderName.Length > 120 ||
+        string.IsNullOrWhiteSpace(model.MoneyOrderRecipientName) ||
+        model.MoneyOrderRecipientName.Length > 120;
+
+    private static bool VerificationFieldsAreInvalid(CounterSaleViewModel model) =>
+        string.IsNullOrWhiteSpace(model.IdentityDocumentType) ||
+        model.IdentityDocumentType.Length > 80 ||
+        string.IsNullOrWhiteSpace(model.IdentityMaskedDocumentNumber) ||
+        model.IdentityMaskedDocumentNumber.Length > 32;
+
+    private CounterMoneyOrderRequest? BuildMoneyOrder(CounterSaleViewModel model)
+    {
+        if (!model.IncludeMoneyOrder)
+        {
+            if (HasMoneyOrderDetails(model))
+            {
+                ModelState.AddModelError(nameof(model.IncludeMoneyOrder), "Select money order to include its details.");
+            }
+
+            return null;
+        }
+
+        if (MoneyOrderFieldsAreInvalid(model))
+        {
+            ModelState.AddModelError(nameof(model.MoneyOrderAmount), "Enter a positive amount and sender and recipient names.");
+            return null;
+        }
+
+        var verification = BuildVerification(model);
+        return new CounterMoneyOrderRequest(
+            model.MoneyOrderAmount!.Value,
+            model.MoneyOrderSenderName!,
+            model.MoneyOrderRecipientName!,
+            verification);
+    }
+
+    private CounterIdentityVerificationRequest? BuildVerification(CounterSaleViewModel model)
+    {
+        if (!HasVerificationInput(model))
+        {
+            return null;
+        }
+
+        if (VerificationFieldsAreInvalid(model))
+        {
+            ModelState.AddModelError(nameof(model.IdentityMaskedDocumentNumber), "Enter the document type and a masked number ending in four characters.");
+            return null;
+        }
+
+        return new CounterIdentityVerificationRequest(
+            model.IdentityDocumentType!,
+            model.IdentityMaskedDocumentNumber!,
+            model.IdentityVerified);
+    }
+
+    private CounterShippingRequest? BuildShipping(CounterSaleViewModel model)
+    {
+        if (!model.IncludeShipping)
+        {
+            return null;
+        }
+
+        if (!Enum.TryParse<ShippingServiceLevel>(model.ShippingServiceLevel, out var level) ||
+            !Enum.IsDefined(level) ||
+            string.IsNullOrWhiteSpace(model.ItemType) ||
+            model.WeightKg is null or <= 0 ||
+            model.LengthCm is null or <= 0 ||
+            model.WidthCm is null or <= 0 ||
+            model.HeightCm is null or <= 0 ||
+            string.IsNullOrWhiteSpace(model.DestinationZone))
+        {
+            ModelState.AddModelError(nameof(model.IncludeShipping), "Complete the shipping details with valid positive dimensions and a supported service level.");
+            return null;
+        }
+
+        var dimensions = new Dimensions(model.LengthCm.Value, model.WidthCm.Value, model.HeightCm.Value);
+        return new CounterShippingRequest(
+            model.ItemType,
+            model.WeightKg.Value,
+            dimensions,
+            model.DestinationZone,
+            level);
     }
 
     private IActionResult InvalidReasonView(TransactionVoidViewModel model)

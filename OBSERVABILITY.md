@@ -122,5 +122,5 @@ The Web app keeps its own `CorrelationIdMiddleware` (the audit filter and the er
 Telemetry destination: the OpenTelemetry **console exporter** by default, and an **OTLP exporter** for a trace viewer
 (`Telemetry:Exporter` = `otlp`, `Telemetry:OtlpEndpoint`, default `http://localhost:4317`). The screenshot above was taken with a local
 Jaeger container (`docker run -d --name apex-jaeger -p 16686:16686 -p 4317:4317 jaegertracing/all-in-one:1.62.0`, UI at
-`http://localhost:16686`) and the API and Admin started with `Telemetry__Exporter=otlp`. Azure Application Insights was not used
-because no Azure resource is available.
+`http://localhost:16686`) and the API and Admin started with `Telemetry__Exporter=otlp`. Azure Application Insights was not used:
+the brief asks for Application Insights **or** OpenTelemetry, and cloud infrastructure is out of scope, so OpenTelemetry was chosen.

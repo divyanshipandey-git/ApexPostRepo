@@ -42,7 +42,11 @@ public sealed class ConsoleMenuTests
 
     private ConsoleMenu CreateMenu() => new(
         Mock.Of<IServiceProvider>(), NullLogger<ConsoleMenu>.Instance, _tokens.Object, _endpoint.Object,
-        _sync.Object, _db.Object, Options.Create(new CourierOptions { AutoSyncIntervalSeconds = 3600 }));
+        _sync.Object, _db.Object, Options.Create(new CourierOptions { AutoSyncIntervalSeconds = 3600 }))
+    {
+        // The scripted input answers "press any key" with a line; never wait on the real console (it would hang in a terminal).
+        PressAnyKey = () => System.Console.ReadLine()
+    };
 
     private void SignedInAs(string courierId = "COURIER-001")
     {

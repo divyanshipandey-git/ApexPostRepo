@@ -32,6 +32,7 @@ The Admin panel images are headless-browser captures of the running panel. The `
 | `debugger/debug-1-console-output.png`, `debugger/debug-2-allocation-output.png` | the defects reproduced (101 scans become 100; 11.8 GB vs 2.4 MB allocated) |
 | `debugger/debug-3-dumpheap-stat.png`, `debugger/debug-3-gcroot.png` | `dumpheap -stat` and `gcroot` on a real dump (deleted afterwards) |
 | `debugger/debug-3-api-dump.txt` | `clrthreads`, `clrstack` and `dumpheap -stat` from a dump of the **running API** (healthy: 23.4 MB heap, no leak; text output, dump deleted) |
+| `debugger/debug-3-api-all-threads.txt` | `clrthreads` and `clrstack -all` of a second dump of the running API: all 15 managed threads read, all idle (no hang, no lock wait) |
 | `debugger/debug-3-clrstack.txt` | `clrthreads`, `clrstack` on two threads, `dumpheap -stat` and `gcroot` from a second dump of the same lab (text output, no screenshot; the dump was deleted) |
 | `debugger/debug-1-conditional-breakpoint.png`, `debugger/debug-1-tracepoint-output.png`, `debugger/debug-2-diagnostic-tools.png` | Visual Studio: breakpoint condition panel, tracepoint output (`batchCount=1 items=101`), Diagnostic Tools memory snapshot with `System.String` on top |
 | `burp/idor-before-after-test-run.txt` | IDOR (F-07): the five fix tests fail on the code before the fix and pass now (text output; no vulnerable code was brought back into the project) |

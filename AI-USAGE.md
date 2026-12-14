@@ -12,6 +12,12 @@
   OBSERVABILITY.md, MOBILE-SECURITY.md, ADMIN-PANEL.md) and the README run instructions.
 - Running the SonarQube scan and preparing evidence screenshots (some tables and console
   outputs were rendered from real tool output; they are labelled as such in the documents).
+- Final improvement round (14 December 2026), all done by Claude Code and then run and checked: refactoring the last
+  high-complexity code (`TransactionsController.Create`, the Offline console tool, the DemoSeed tool, the API `Program.cs`) with
+  tests; the account lockout for administrator sign-in (`LoginLockout`) with tests; the tracking-number search box in the admin
+  panel; the IDOR "before the fix" evidence (the code from just before the fix was built in a temp folder and run on localhost
+  beside the fixed code, requests sent with curl); the dump of the running API and the reading of all its thread stacks
+  (`dotnet-dump`); and the matching updates to the reports. These were AI-written, not done by me by hand.
 
 ## What I did myself
 - Chose the approach and the scope, and reviewed and ran the code and tests.
@@ -47,4 +53,5 @@ scope of the commits, not a claim about how much of each was written by the tool
 ## Checking
 I read and ran the generated code and can explain it. Every claim in the
 reports comes from a real run on my machine; where something could not be
-done (for example the Burp "before fix" capture) the report says so.
+done or was done differently (for example the IDOR "before fix" evidence was captured with curl, not in Burp; MFA and password
+reset are not built; Azure is not used) the report says so.
