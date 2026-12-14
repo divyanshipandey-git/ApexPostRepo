@@ -1,0 +1,46 @@
+Command output from a Full dump of the RUNNING ApexPost.Api (2026-12-14, Development profile, local demo database, PID 19352, 296 MB).
+Taken after 30 authenticated GET /api/v2/shipments requests. The dump was kept in a temp folder and deleted afterwards; it is not committed.
+Commands: dotnet-dump collect -p <pid> --type Full, then dotnet-dump analyze.
+
+> clrthreads
+ThreadCount:      14
+UnstartedThread:  0
+BackgroundThread: 13
+PendingThread:    0
+DeadThread:       0
+Hosted Runtime:   no
+                                                                                                            Lock  
+ DBG   ID     OSID ThreadOBJ           State GC Mode     GC Alloc Context                  Domain           Count Apt Exception
+   6    1     2c90 000001B5C38747D0    21220 Preemptive  000001B5CF402D08:000001B5CF404050 000001B5C386D060 -00001 MTA (Finalizer) 
+   0    2     2c68 000001B5C382EF90  202a020 Preemptive  0000000000000000:0000000000000000 000001B5C386D060 -00001 Ukn 
+  11    3     4764 000001B5C37F95F0    2b220 Preemptive  000001B5CF662538:000001B5CF662FF0 000001B5C386D060 -00001 MTA 
+(14 managed threads in total, 0 dead; full list trimmed to the first rows)
+
+> setthread 0 ; clrstack      (main thread)
+OS Thread Id: 0x2c68 (0)
+        Child SP               IP Call Site
+00000020F5BEE600 00007ffbe2424844 [InlinedCallFrame: 00000020f5bee600] 
+00000020F5BEE600 00007ffb395640cb [InlinedCallFrame: 00000020f5bee600] 
+00000020F5BEE5D0 00007FFB395640CB System.Threading.Monitor.Wait(System.Object, Int32)
+00000020F5BEE6A0 00007FFB39571464 System.Threading.ManualResetEventSlim.Wait(Int32, System.Threading.CancellationToken)
+00000020F5BEE730 00007FFB3958C72F System.Threading.Tasks.Task.SpinThenBlockingWait(Int32, System.Threading.CancellationToken)
+00000020F5BEE7A0 00007FFB3958C477 System.Threading.Tasks.Task.InternalWaitCore(Int32, System.Threading.CancellationToken)
+00000020F5BEE820 00007FFB3958C3B6 System.Threading.Tasks.Task.InternalWait(Int32, System.Threading.CancellationToken)
+00000020F5BEE850 00007FFB395EDC35 System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(System.Threading.Tasks.Task, Sys
+00000020F5BEE890 00007FFAE0E7478B Program.<Main>(System.String[])
+> setthread 11 ; clrstack      (a worker thread: idle, no managed frames)
+OS Thread Id: 0x4764 (11)
+        Child SP               IP Call Site
+00000020F6A7DF78 00007ffb4092a967 [DebuggerU2MCatchHandlerFrame: 00000020f6a7df78] 
+00000020F6A7FEC0 00007ffb4092a967 [DebuggerU2MCatchHandlerFrame: 00000020f6a7fec0] 
+
+> dumpheap -stat      (the 8 largest types by total size, and the total)
+7ffae0f69c20  4,947   514,488 System.Reflection.RuntimeMethodInfo
+7ffae0e5b188  5,336   654,320 System.Int32[]
+7ffae0e32308  5,783   778,640 System.Object[]
+7ffae1bc0798     27   875,232 System.Collections.Concurrent.ConcurrentDictionary<OpenTelemetry.Metrics.Tags, System.Int32>+Volatil
+7ffae0f635f8  3,663 1,036,468 System.Byte[]
+01b5c3842a80  7,115 1,127,328 Free
+7ffae0e5dd88 31,074 2,216,618 System.String
+7ffae1b0d7d8     27 3,892,536 OpenTelemetry.Metrics.MetricPoint[]
+Total 249,762 objects, 23,387,839 bytes

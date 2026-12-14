@@ -49,6 +49,7 @@ Cyclomatic complexity of the refactored method **28 -> 8 or less** per method.
 
 Verification: `dotnet test ApexPost.sln` after the changes: Domain 330, Api 39, Courier.Offline 53, Unit 253, Integration 39,
 Application 168 (22 skipped), Specs 71, Web integration 76 (5 skipped); 0 failures. The skips are existing and unchanged.
+(These counts are from the time of this section. The current counts are in sections 12 and 13 and in README.md, "Last full run".)
 
 ## 4. Suppressed rules
 
@@ -171,13 +172,13 @@ projects. Both the original commit (`ApexPost-Baseline`) and the current code we
 
 | | Before (commit `160cc1b`) | After |
 |---|---|---|
-| Methods or files over cognitive complexity 15 | **10** | **5** |
+| Methods or files over cognitive complexity 15 | **10** | **4** |
 | `CounterSaleService.cs` (file-level finding) | **75** | below 15 (`PersistSaleAsync` extracted) |
 | `SyncService.SyncPendingScansAsync` | **50** | below 15 (split into `CheckSyncAllowed`, `BuildBatches`, `UploadAllAsync`, `UploadBatchAsync`, `ApplyResponseAsync`, `CompleteSync`) |
 | `TrackedShipment.UpdateDetails` | 16 | below 15 (`KeepOrTrim`, `ValidatedWeight`, `ValidatedDeclaredValue`) |
 | `Web/DependencyInjection.AddCounterSaleConfiguration` | 22 | below 15 (`ReadDecimal`, `ReadPricingRule`, `ReadWeightLimits`) |
 | `DemoDataProvisioner.ProvisionAsync` | 17 | below 15 (`ValidateArguments`) |
-| `Api/Program.cs` (top-level) | 24 | **17, still over the limit** (the JWT events moved to `JwtBearerProblemDetailsEvents`; not reduced further) |
+| `Api/Program.cs` (top-level) | 24 | below 15 (JWT events moved to `JwtBearerProblemDetailsEvents`, security headers to `SecurityHeadersExtensions`, Swagger UI set-up to `SwaggerUiExtensions`; 4 new integration tests, `SecurityHeadersAndSwaggerTests`) |
 | Reliability issues (S6964, S6966) | 39 (reliability E, 24 bugs) | **0** |
 
 The refactors keep behaviour: every test suite is green (Domain 330, Offline 60, Api 49, Unit 283, Integration 44, Application
@@ -186,20 +187,19 @@ The refactors keep behaviour: every test suite is green (Domain 330, Offline 60,
 
 Screenshots: `docs/week6/sonar/sonar-s3776-before.png` and `sonar-s3776-after.png` (the S3776 issue lists), `sonar-after-dashboard.png`.
 
-**Still open, not hidden:** 5 S3776 findings remain (measured by the last scan, 2026-12-14). Four are in code this work did not touch:
+**Still open, not hidden:** 4 S3776 findings remain (measured by the last scan, 2026-12-14), all in code this work did not touch:
 `tools/ApexPost.Courier.Offline.Console/Program.cs` (43), `tools/ApexPost.DemoSeed/Program.cs` (35, and 30 in one local function) and
-`src/ApexPost.Web/Controllers/TransactionsController.cs` (46 on one method). The fifth is `src/ApexPost.Api/Program.cs` (17, down from 24),
-which was reduced but is still over the limit of 15. None of the five is new code, so the quality gate does not fail on them.
+`src/ApexPost.Web/Controllers/TransactionsController.cs` (46 on one method). None is new code, so the quality gate does not fail on them.
 
-**Gate:** `ApexPost Gate` (coverage on new code >= 80 %) is **OK**: new-code coverage 80.4 %, 0 Blocker, 0 High, 0 duplication on new
+**Gate:** `ApexPost Gate` (coverage on new code >= 80 %) is **OK**: new-code coverage 81.4 %, 0 Blocker, 0 High, 0 duplication on new
 code, ratings A. The first run with the rule on failed (one new High issue in `SyncService`, which an earlier Week 6 fix had touched,
-so it counts as new code); it was refactored rather than the rule or the gate being relaxed.
+so it counts as new code); it was refactored rather than the rule or the gate being relaxed. The last refactor (the API `Program.cs`) briefly dropped new-code coverage to 78.6 % because the new Swagger extension had no test; four tests were added (they pass) and the gate returned to OK at 81.4 %.
 
 | Final numbers (current code, rule on) | |
 |---|---|
 | Bugs / vulnerabilities / hotspots | 0 / 0 / 0 |
-| Code smells | 85 |
-| Technical debt | 30 min |
-| Debt ratio | **0.0 %** (30 min against 608,700 min of development cost = 0.005 %; the baseline was 0.024 %), maintainability rating A |
-| Coverage (overall, SQL tests enabled) | 72.2 % |
+| Code smells | 84 |
+| Technical debt | 24 min |
+| Debt ratio | **0.0 %** (24 min against about 609,000 min of development cost = 0.004 %; the baseline was 0.024 %), maintainability rating A |
+| Coverage (overall, SQL tests enabled) | 72.5 % |
 | Baseline, same rules | 24 bugs, 2 vulnerabilities, 111 smells (the extra 10 are S3776), 135 min debt, 56.2 % coverage |

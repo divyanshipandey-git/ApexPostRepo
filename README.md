@@ -52,7 +52,7 @@ Measured on 2026-12-14 with `dotnet test ApexPost.sln` and **no** SQL Server con
 | Project | Level | Passed | Skipped | Failed |
 |---|---|---:|---:|---:|
 | `ApexPost.UnitTests` | unit, Moq, fake `HttpMessageHandler`, TDD | 283 | 0 | 0 |
-| `ApexPost.IntegrationTests` | SQLite repositories, API through `WebApplicationFactory` | 44 | 0 | 0 |
+| `ApexPost.IntegrationTests` | SQLite repositories, API through `WebApplicationFactory` | 48 | 0 | 0 |
 | `ApexPost.Specs` | Reqnroll BDD: 8 features (API level: shipments; service level: scan sync, money orders, inventory, staff sign-in) | 71 | 0 | 0 |
 | `ApexPost.Domain.Tests` | unit | 330 | 0 | 0 |
 | `ApexPost.Application.Tests` | unit + file persistence + opt-in SQL Server | 195 | 22 | 0 |
@@ -61,12 +61,12 @@ Measured on 2026-12-14 with `dotnet test ApexPost.sln` and **no** SQL Server con
 | `ApexPost.Web.IntegrationTests` | MVC pipeline + opt-in SQL Server | 77 | 5 | 0 |
 | `ApexPost.Admin.Tests` | Admin panel (typed client wrapper, login endpoint, dashboard stats, chart components) | 36 | 0 | 0 |
 | `ApexPost.Observability.Tests` | log masking, telemetry setup | 15 | 0 | 0 |
-| **Total** | | **1160** | **27** | **0** |
+| **Total** | | **1164** | **27** | **0** |
 
 **About the 27 skipped tests.** They are *environment-dependent*, not failures. 22 are in `ApexPost.Application.Tests` and 5 in `ApexPost.Web.IntegrationTests`;
 all of them need a real SQL Server (LocalDB) and are marked with the skip reason "Set APEXPOST_SQL_TEST_CONNECTION to run ...". When SQL Server is
 not available, or the variable is not set, xUnit reports them as *Skipped* and the run still ends with **0 failed**. Setting the variable
-(see "Build and test" above) runs them: the whole solution then gives **1187 passed, 0 skipped, 0 failed** (measured 2026-12-14).
+(see "Build and test" above) runs them: the whole solution then gives **1191 passed, 0 skipped, 0 failed** (measured 2026-12-14).
 The two older evidence files are [docs/evidence/test-run-with-sqlserver.txt](docs/evidence/test-run-with-sqlserver.txt) and [docs/evidence/test-run.txt](docs/evidence/test-run.txt) (Week 5; they predate the Week 6 projects, so their totals are lower).
 
 ### Code coverage (evidence, not a target)
@@ -275,7 +275,7 @@ Tests: `dotnet test tests/ApexPost.Admin.Tests`.
 
 ### Week 6: known limitations (stated openly)
 
-* **Cognitive complexity:** 5 S3776 findings are still open: `tools/ApexPost.Courier.Offline.Console/Program.cs` (43), `tools/ApexPost.DemoSeed/Program.cs` (35 and 30), `Web/Controllers/TransactionsController.cs` (46), all untouched, and `src/ApexPost.Api/Program.cs` (17, reduced from 24, still over 15). See QUALITY-REPORT.md section 13.
+* **Cognitive complexity:** 4 S3776 findings are still open, all in untouched code: `tools/ApexPost.Courier.Offline.Console/Program.cs` (43), `tools/ApexPost.DemoSeed/Program.cs` (35 and 30) and `Web/Controllers/TransactionsController.cs` (46). See QUALITY-REPORT.md section 13.
 * **Admin sign-in:** rate-limited (5 attempts per minute per address) but **no account lockout, no multi-factor sign-in and no password reset** (ADMIN-PANEL.md, "Limitations").
 * **Telemetry:** OpenTelemetry (console exporter, optional OTLP), **not Application Insights**.
 * **Tests:** the 27 SQL Server tests are skipped unless `APEXPOST_SQL_TEST_CONNECTION` is set (see "Last full run").

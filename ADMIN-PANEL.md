@@ -6,6 +6,8 @@ The panel is a **frontend only**. Its only backend is the ApexPost API (`/api/v2
 client (`ApexPost.Client`). The project references `ApexPost.Client` and nothing else from the solution: no Application,
 Infrastructure or EF Core reference, no connection string.
 
+> **Coverage of the API.** The API exposes exactly two resources: shipments (list, details, create, update, delete, plus a courier-only status change) and scans (history read, plus a courier-only upload). The panel offers CRUD on shipments and a read view of scans, which is everything an Administrator is allowed to use; the courier-only actions are refused with 403 for an admin token, so the panel does not offer them (see "Limitations").
+
 ## Run it
 
 ```powershell

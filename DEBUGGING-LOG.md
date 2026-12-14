@@ -121,6 +121,13 @@ Screenshot: `docs/week6/debugger/debug-3-dumpheap-stat.png` and `docs/week6/debu
 * What this shows: the two stacks captured contain no application code except `Program.<Main>` waiting on the delay, and `gcroot` reports exactly one root, a **strong handle** (`HandleTable`), which is the static event's delegate. So the objects are kept alive by
   the heap (static event -> invocation list -> handler -> listener), not by a running thread. The finalizer thread's stack was not captured.
 
+**Second capture: the running API (no leak, as a comparison).** The brief says "capture a dump of the running API", so the real `ApexPost.Api` was also started
+(Development profile, local demo database), sent 30 authenticated `GET /api/v2/shipments` requests, and dumped (`dotnet-dump collect -p <pid> --type Full`, 296 MB, deleted afterwards).
+Output: `docs/week6/debugger/debug-3-api-dump.txt`. Result: 14 managed threads, 0 dead; the main thread is in `Program.<Main>` waiting for `RunAsync`; the sampled worker
+thread is idle; the whole heap is **23.4 MB in 249,762 objects**; there are no `ScanListener` objects. The largest type is `OpenTelemetry.Metrics.MetricPoint[]` (27 arrays, 3.9 MB),
+which is the metrics aggregation buffer and is bounded by the number of metric streams, not by the number of requests. So the API has no leak and no hung thread; the lab
+dump above is the one that shows a leak, found with the same commands. Not captured: a `clrstack` of every thread (only two were read).
+
 **Root cause.** Each listener subscribes to a static event in its constructor and never unsubscribes. The static event holds a strong reference to every handler, and so to every listener and its payload.
 
 **Fix.** `ScanListener.Dispose()` unsubscribes (`ScanEvents.ScanReceived -= _handler`) and callers dispose it.

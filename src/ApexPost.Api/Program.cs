@@ -6,7 +6,6 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
 using System.Threading.RateLimiting;
 using Asp.Versioning;
-using Asp.Versioning.ApiExplorer;
 using ApexPost.Api.Extensions;
 using ApexPost.Api.OpenApi;
 using ApexPost.Api.Routing;
@@ -229,27 +228,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.Use(async (context, next) =>
-{
-    var isSwaggerUi = context.Request.Path.StartsWithSegments("/swagger");
-
-    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
-    context.Response.Headers["X-Frame-Options"] = "DENY";
-    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-
-    // Version 1 is deprecated
-    if (context.Request.Path.StartsWithSegments("/api/v1"))
-    {
-        context.Response.Headers["Deprecation"] = "true";
-    }
-
-    context.Response.Headers["Content-Security-Policy"] = isSwaggerUi
-        // The Swagger UI viewer needs inline scripts and styles
-        ? "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-ancestors 'none'"
-        : "default-src 'self'; frame-ancestors 'none'";
-
-    await next();
-});
+app.UseApexPostSecurityHeaders();
 
 // Gives every empty 4xx/5xx response (404 for an unknown route, 405, ...) a problem-details body
 app.UseStatusCodePages();
@@ -265,21 +244,7 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();   // /openapi/v1.json, /openapi/v2.json
 
-    app.UseSwaggerUI(options =>
-    {
-        var provider = app.Services.GetRequiredService<IApiVersionDescriptionProvider>();
-        foreach (var description in provider.ApiVersionDescriptions.OrderByDescending(d => d.ApiVersion))
-        {
-            var label = description.IsDeprecated
-                ? $"v{description.ApiVersion.MajorVersion} (deprecated)"
-                : $"v{description.ApiVersion.MajorVersion}";
-            options.SwaggerEndpoint($"/openapi/{description.GroupName}.json", label);
-        }
-
-        options.RoutePrefix = "swagger";
-        options.DisplayRequestDuration();
-        options.EnableDeepLinking();
-    });
+    app.UseApexPostSwaggerUi();
 
     app.MapDevelopmentTokenEndpoint();
 }
