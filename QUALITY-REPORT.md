@@ -17,6 +17,7 @@ generated code (`ApexPost.Client.cs`, EF migrations) excluded.
 | Most frequent rules | S927 (22), S8949 (20), S6964 (10), S3358 (6), S6667 (5) | measured |
 | Cognitive-complexity findings (S3776, threshold 15) | **0 under the default profile** (rule S3776 is not active there, so nothing was measured); **10 after enabling S3776** in the `ApexPost way` profile (section 13) | measured |
 | Highest cyclomatic complexity | `CounterSaleRequestValidator.IsValidRequest` = **28** (then `CompleteAsync` 47 as a whole method, see "Not fixed") | measured (CA1502) |
+| Technical debt / debt ratio | 75 min (default profile) or 135 min (with S3776 on) / **0.0 %** (135 min against 562,590 min of development cost = 0.024 %, rating A) | SonarQube server (section 11, section 13) |
 | Server baseline | see section 7 | SonarQube |
 
 Coverage input: the Week 5 suite via `coverlet.collector`, converted to OpenCover by `scripts/sonar-scan.ps1`.
@@ -199,5 +200,6 @@ so it counts as new code); it was refactored rather than the rule or the gate be
 | Bugs / vulnerabilities / hotspots | 0 / 0 / 0 |
 | Code smells | 85 |
 | Technical debt | 30 min |
+| Debt ratio | **0.0 %** (30 min against 608,700 min of development cost = 0.005 %; the baseline was 0.024 %), maintainability rating A |
 | Coverage (overall, SQL tests enabled) | 72.2 % |
 | Baseline, same rules | 24 bugs, 2 vulnerabilities, 111 smells (the extra 10 are S3776), 135 min debt, 56.2 % coverage |
