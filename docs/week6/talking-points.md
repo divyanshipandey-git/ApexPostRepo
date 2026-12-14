@@ -38,7 +38,7 @@ Short answers to the questions the brief lists. Each points to where the evidenc
 * **Static SSR vs interactive Blazor**: no SignalR circuit or WASM; each action is a normal request, which suits an admin tool and keeps the token on the server.
 * **Why the panel only calls the API**: one place for validation and authorization; the panel cannot bypass rules.
 * **Error handling**: ProblemDetails mapped to messages: 400 field errors, 401 redirect to login, 403 message, 404 page, 409 conflict with a reload hint.
-* **Known limitation**: login uses the development token endpoint (no password) because the API has no real identity provider yet; the panel only starts a session for Admin tokens.
+* **Login**: e-mail and password are verified by the API (`POST /auth/login`, PBKDF2, same 401 for every failure, 5 attempts per minute per address); only Administrators get an Admin token, and the panel only starts a session for Admin tokens. Limits: no lockout, MFA or password reset.
 
 ## Honest limits to mention
 

@@ -160,3 +160,42 @@ The baseline dashboard was not screenshotted in the first analysis. To get a rea
 What changed since the previous section: the smells fixed in the Counter web app, domain and notification code (model binding on output-only properties, argument guards, switch defaults, `GC.SuppressFinalize` in test `Dispose`, generic `Enum.IsDefined`), and tests for the new Admin dashboard chart components (`ChartComponentTests`), which lifted new-code coverage from 65.0 % to 82.1 %.
 
 Still open, and not hidden: the Overall Code tab shows reliability **C** (4 issues, all S6964 on checkbox properties, where `[BindRequired]` broke six form tests so it was reverted), and 79 maintainability issues (before the last one-line fix of an unawaited stream write), almost all Info-level analyzer notes (CA1873, CA1859). Overall coverage is 71.7 %, below the 80 % the gate requires only of **new** code. The "before" project is a re-analysis, not a screenshot taken in the past, and the dashboard for it is labelled `ApexPost-Baseline`.
+
+## 13. Cognitive complexity (rule S3776) and the final gate (2026-12-14)
+
+Section 3 reported 0 findings for rule S3776 because that rule is **not active** in SonarQube's built-in C# profile, so the
+refactor in section 3 (a cyclomatic-28 method) was never measured as cognitive complexity. To measure it, a copy of the default
+profile named **`ApexPost way`** was created with S3776 activated (threshold 15, severity Critical) and assigned to both
+projects. Both the original commit (`ApexPost-Baseline`) and the current code were analysed again with it.
+
+| | Before (commit `160cc1b`) | After |
+|---|---|---|
+| Methods or files over cognitive complexity 15 | **10** | **5** |
+| `CounterSaleService` (the request-validation method) | **75** | below 15 (moved into `CounterSaleRequestValidator`, section 3) |
+| `SyncService.SyncPendingScansAsync` | **50** | below 15 (split into `CheckSyncAllowed`, `BuildBatches`, `UploadAllAsync`, `UploadBatchAsync`, `ApplyResponseAsync`, `CompleteSync`) |
+| `TrackedShipment.UpdateDetails` | 16 | below 15 (`KeepOrTrim`, `ValidatedWeight`, `ValidatedDeclaredValue`) |
+| `Web/DependencyInjection.AddCounterSaleConfiguration` | 22 | below 15 (`ReadDecimal`, `ReadPricingRule`, `ReadWeightLimits`) |
+| `DemoDataProvisioner.ProvisionAsync` | 17 | below 15 (`ValidateArguments`) |
+| `Api/Program.cs` (top-level) | 24 | below 15 (`JwtBearerProblemDetailsEvents`) |
+| Reliability issues (S6964, S6966) | 39 (reliability E, 24 bugs) | **0** |
+
+The refactors keep behaviour: every test suite is green (Domain 330, Offline 60, Api 49, Unit 283, Integration 44, Application
+217, Specs 71, Admin 36, Observability 15, Web 82; 0 skipped with the SQL tests enabled). Also fixed: `SensitiveDataEnricher.Clean`
+(20 to below 15) and `AdminApi.ParseProblem` (26 to below 15).
+
+Screenshots: `docs/week6/sonar/sonar-s3776-before.png` and `sonar-s3776-after.png` (the S3776 issue lists), `sonar-after-dashboard.png`.
+
+**Still open, not hidden:** 5 S3776 findings that are not new code and were left alone: three top-level console programs under `tools/`
+(`Courier.Offline.Console/Program.cs`, `DemoSeed/Program.cs` twice) and `Web/Controllers/TransactionsController.cs` (a 46 on one method).
+
+**Gate:** `ApexPost Gate` (coverage on new code >= 80 %) is **OK**: new-code coverage 80.4 %, 0 Blocker, 0 High, 0 duplication on new
+code, ratings A. The first run with the rule on failed (one new High issue in `SyncService`, which an earlier Week 6 fix had touched,
+so it counts as new code); it was refactored rather than the rule or the gate being relaxed.
+
+| Final numbers (current code, rule on) | |
+|---|---|
+| Bugs / vulnerabilities / hotspots | 0 / 0 / 0 |
+| Code smells | 85 |
+| Technical debt | 30 min |
+| Coverage (overall, SQL tests enabled) | 72.2 % |
+| Baseline, same rules | 24 bugs, 2 vulnerabilities, 111 smells (the extra 10 are S3776), 135 min debt, 56.2 % coverage |

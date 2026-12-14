@@ -84,7 +84,7 @@ public sealed partial class SensitiveDataEnricher : ILogEventEnricher
         return items.Where((c, i) => !ReferenceEquals(c, sequence.Elements[i])).Any() ? new SequenceValue(items) : original;
     }
 
-    private static LogEventPropertyValue CleanDictionary(DictionaryValue dictionary)
+    private static DictionaryValue CleanDictionary(DictionaryValue dictionary)
     {
         var pairs = dictionary.Elements.Select(kv =>
             new KeyValuePair<ScalarValue, LogEventPropertyValue>(kv.Key,

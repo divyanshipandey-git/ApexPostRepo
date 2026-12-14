@@ -49,7 +49,8 @@ public static class StaffLoginEndpoint
                 statusCode: StatusCodes.Status401Unauthorized);
         }
 
-        log.LogInformation("Administrator {StaffId} signed in", staff.Id);
+        var staffId = staff.Id;
+        log.LogInformation("Administrator {StaffId} signed in", staffId);
         return Results.Ok(new TokenResponse { AccessToken = tokens.IssueToken(staff.Id, "Admin"), ExpiresIn = TokenLifetimeSeconds });
     }
 }

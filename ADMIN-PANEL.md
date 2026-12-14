@@ -16,7 +16,7 @@ dotnet run --project src/ApexPost.Api --launch-profile ApexPost.Api      # https
 dotnet run --project src/ApexPost.Admin                                   # https://localhost:57600
 ```
 
-Sign in with `ADMIN-001` (listed in `DevTokens:AdminIds` in the API's `appsettings.Development.json`).
+Sign in with the **e-mail and password of an active Administrator** from the staff table (for the demo data: import it with the DemoSeed tool, for example `administrator04@example.test`, and the password you set in `APEXPOST_DEMO_DATA_PASSWORD`). The API checks them; the panel never sees the database.
 The API address is `Api:BaseUrl` in `src/ApexPost.Admin/appsettings.json` (override with `Api__BaseUrl`).
 
 ## Decisions and reasons
@@ -25,7 +25,7 @@ The API address is `Api:BaseUrl` in `src/ApexPost.Admin/appsettings.json` (overr
 |---|----------|--------|
 | 1 | **Blazor Web App with static Server-Side Rendering** (no interactive render mode). Forms post back, enhanced navigation (`blazor.web.js`) gives SPA-like page updates. | The admin screens are forms and tables, so they do not need a live connection. Static SSR has no SignalR circuit, so `HttpContext` is always available. That is what lets the JWT stay in a server-side cookie. It also needs no WASM download, and there is far less to attack. |
 | 2 | **The API JWT never reaches the browser's JavaScript.** It is stored in an encrypted, `HttpOnly`, `Secure`, `SameSite=Strict` session cookie (`SaveTokens`). A `DelegatingHandler` (`ApiTokenHandler`) adds it to each typed-client call. | A WASM or `localStorage` token is readable by any XSS. The cookie is not. |
-| 3 | **Login** = the panel posts the admin id to the API's `/dev/token` and keeps the returned JWT. Only a token whose role is `Admin` creates a session. | This is the only token endpoint the API has (Development, loopback only). See "Limitations". |
+| 3 | **Login** = the panel posts e-mail and password to the API's `POST /auth/login` and keeps the returned JWT. The API verifies the PBKDF2 hash, issues an `Admin` token only to active Administrators, answers every failure with the same 401 and rate-limits attempts (5 per minute, then 429). Only a token whose role is `Admin` creates a session. | Real credentials instead of a trusted id; one check in one place (the API). The development-only `/dev/token` is no longer used by the panel. |
 | 4 | **Protected routes**: every page except `/login`, `/not-found` and `/Error` has `[Authorize(Policy = "Admin")]`. Unauthenticated users are redirected to `/login?returnUrl=...`. | Standard ASP.NET Core endpoint authorization, enforced before the page renders. |
 | 5 | **Token expiry**: (a) the cookie lifetime equals the JWT `exp` and is not sliding; (b) `OnValidatePrincipal` rejects the session when the token is expired; (c) if the API still answers **401** (expired, tampered, or the signing key was rotated), `AdminPageBase` redirects to `/auth/expired`, which signs out and shows "Your session has expired" on the login page, then returns the user to the page they were on. | The user never sees a broken page, and the API remains the authority. |
 | 6 | **`AdminApi` facade** turns every exception into `ApiResult<T>` / `ApiProblem` (status, title, detail, field errors). | One place maps NSwag's `ApiException<ProblemDetails>` / `ApiException<ValidationProblemDetails>`. Pages need no try/catch. (NSwag does not fill `ApiException.Response` here, so the typed `Result` is used and the raw body is only a fallback.) |
@@ -40,7 +40,7 @@ The API address is `Api:BaseUrl` in `src/ApexPost.Admin/appsettings.json` (overr
 
 | Area | Pages | API calls |
 |------|-------|-----------|
-| Login / logout | `/login`, `POST /auth/login`, `POST /auth/logout` | `POST /dev/token` |
+| Login / logout | `/login`, `POST /auth/login`, `POST /auth/logout` | `POST /auth/login` (API) |
 | Dashboard | `/` (six KPI cards, four SVG charts: status donut, created per day, top cities, status breakdown; latest 5) | `GET /api/v2/shipments` (one call per status for exact totals, three pages of 50 for the recent-shipment figures) |
 | Shipments list | `/shipments` with status and city filter, page size, paging | `GET /api/v2/shipments` |
 | Shipment details | `/shipments/{tracking}` with recipient, parcel and scan history | `GET /api/v2/shipments/{id}` |
@@ -51,9 +51,9 @@ The API address is `Api:BaseUrl` in `src/ApexPost.Admin/appsettings.json` (overr
 
 ## Limitations (decisions the API owner may want to change)
 
-* **No password.** The API only offers `/dev/token`, which trusts a configured admin id on the local machine. The panel
-  therefore signs in with an id only. For production the API needs a real credential endpoint (or an identity provider),
-  and the login form should then collect a password. The panel's session handling would not change.
+* **Password sign-in is local to this API.** Credentials live in the staff table (PBKDF2). There is no lockout after repeated
+  failures beyond the per-address rate limit, no multi-factor sign-in and no password reset; for production an identity provider
+  would replace `POST /auth/login` and the panel's session handling would not change.
 * **Scans are read-only.** `POST .../scans` and `PATCH .../status` are `CourierOnly` policies in the API, so an admin token
   gets 403. The panel does not offer actions it knows will be refused.
 * Edit cannot change the tracking number (the API identifies the resource by it).

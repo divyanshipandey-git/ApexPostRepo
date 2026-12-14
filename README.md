@@ -262,7 +262,7 @@ dotnet run --project src/ApexPost.Api --launch-profile ApexPost.Api   # terminal
 dotnet run --project src/ApexPost.Admin                                # terminal 2, https://localhost:57600
 ```
 
-Sign in as `ADMIN-001` (Development only). The API base address is `Api:BaseUrl` (`Api__BaseUrl` as an environment variable).
+Sign in with the e-mail and password of an Administrator from the staff table (for example the imported demo administrator `administrator04@example.test` and the demo password you set). The API base address is `Api:BaseUrl` (`Api__BaseUrl` as an environment variable).
 Tests: `dotnet test tests/ApexPost.Admin.Tests`.
 
 ### Week 6: logging, tracing and the evidence documents

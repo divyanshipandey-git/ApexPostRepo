@@ -104,6 +104,7 @@ Environment overrides use the usual form, e.g. `Serilog__MinimumLevel__Default=D
 | `docs/week6/observability/obs-trace-same-id.png` | The same trace id in the Admin log line and the API log line |
 | `docs/week6/observability/obs-json-log-file.png` | The JSON log file written to `logs/` |
 | `docs/week6/observability/obs-metric-uploaded.png` | Console exporter output of the custom counter `apexpost.scans.uploaded` after one upload of two scans to a real shipment: `outcome: accepted` 1 (the Delivered scan without a signature was rejected; earlier test uploads that failed validation are in the same counter: `rejected` 5) |
+| `docs/week6/observability/obs-jaeger-trace.png` | **Trace viewer.** The same request in Jaeger (OTLP export): `ApexPost.Admin` GET, the typed-client call, `ApexPost.Api` `GET api/v{version:apiVersion}/shipments` and its SQL `SELECT [TrackedShipments]` spans in one trace (29 spans, 2 services); the trace id was also in the Admin and API log lines |
 | `docs/week6/observability/obs-metric-output.png` | Console exporter output of the custom histogram `apexpost.scans.batch_size` (Sum 2, Count 1 after one upload of two scans) |
 
 ## Which applications log and trace
@@ -118,5 +119,8 @@ The Web app keeps its own `CorrelationIdMiddleware` (the audit filter and the er
 `UseApexPostRequestLogging(addCorrelationMiddleware: false)`: it adds only the structured request log line. A test
 (`WebApp_uses_serilog_and_returns_a_correlation_id`) checks that Serilog is registered and the header is returned.
 
-Telemetry destination: the OpenTelemetry **console exporter**. Azure Application Insights was not used because no Azure
-resource is available; the exporter is the only line to change (`Telemetry:Exporter`) if one is added later.
+Telemetry destination: the OpenTelemetry **console exporter** by default, and an **OTLP exporter** for a trace viewer
+(`Telemetry:Exporter` = `otlp`, `Telemetry:OtlpEndpoint`, default `http://localhost:4317`). The screenshot above was taken with a local
+Jaeger container (`docker run -d --name apex-jaeger -p 16686:16686 -p 4317:4317 jaegertracing/all-in-one:1.62.0`, UI at
+`http://localhost:16686`) and the API and Admin started with `Telemetry__Exporter=otlp`. Azure Application Insights was not used
+because no Azure resource is available.

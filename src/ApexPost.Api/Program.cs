@@ -50,52 +50,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             NameClaimType = ClaimTypes.NameIdentifier
         };
 
-        // Tokens are accepted from the Authorization header only (no query-string tokens in any environment).
-        // 401 and 403 are returned as RFC 9457 problem details like every other error.
-        options.Events = new JwtBearerEvents
-        {
-            OnChallenge = async context =>
-            {
-                context.HandleResponse();
-
-                var http = context.HttpContext;
-                http.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                http.Response.Headers.WWWAuthenticate = context.AuthenticateFailure is null
-                    ? "Bearer"
-                    : "Bearer error=\"invalid_token\"";
-
-                await http.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(new ProblemDetailsContext
-                {
-                    HttpContext = http,
-                    ProblemDetails = new ProblemDetails
-                    {
-                        Status = StatusCodes.Status401Unauthorized,
-                        Title = "Unauthorized",
-                        Detail = context.AuthenticateFailure is null
-                            ? "Authentication is required. Send a valid Bearer token."
-                            : "The Bearer token is invalid or has expired.",
-                        Type = "https://tools.ietf.org/html/rfc9110#section-15.5.2"
-                    }
-                });
-            },
-            OnForbidden = async context =>
-            {
-                var http = context.HttpContext;
-                http.Response.StatusCode = StatusCodes.Status403Forbidden;
-
-                await http.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(new ProblemDetailsContext
-                {
-                    HttpContext = http,
-                    ProblemDetails = new ProblemDetails
-                    {
-                        Status = StatusCodes.Status403Forbidden,
-                        Title = "Forbidden",
-                        Detail = "Your token does not allow this operation.",
-                        Type = "https://tools.ietf.org/html/rfc9110#section-15.5.4"
-                    }
-                });
-            }
-        };
+        // Authorization-header tokens only; 401 and 403 as problem details (see JwtBearerProblemDetailsEvents).
+        options.Events = JwtBearerProblemDetailsEvents.Create();
     });
 
 builder.Services.AddAuthorizationBuilder()

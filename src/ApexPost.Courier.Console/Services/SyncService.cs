@@ -111,6 +111,17 @@ public sealed class SyncService : ISyncService, IDisposable
         }
     }
 
+    /// <summary>Counters and the last error of one sync run.</summary>
+    private sealed class SyncTally
+    {
+        public int Synced;
+        public int Skipped;
+        public int Failed;
+        public int Deferred;
+        public string? ErrorMessage;
+        public bool AuthenticationFailed;
+    }
+
     public async Task<SyncResult> SyncPendingScansAsync(CancellationToken cancellationToken = default)
     {
         if (!await _syncLock.WaitAsync(0, cancellationToken))
@@ -123,23 +134,10 @@ public sealed class SyncService : ISyncService, IDisposable
         {
             SetStatus(SyncState.Syncing);
 
-            if (!_isConnected)
+            var blocked = CheckSyncAllowed();
+            if (blocked is not null)
             {
-                SetStatus(SyncState.Offline);
-                return new SyncResult { ErrorMessage = "Device is offline" };
-            }
-
-            // Half-open: after the reset timeout let one sync attempt through as a probe.
-            if (_circuitOpen && _circuitOpenedAt is { } openedAt
-                && DateTimeOffset.UtcNow - openedAt >= _options.CircuitBreakerResetTimeout)
-            {
-                CloseCircuit("reset timeout elapsed, probing the server");
-            }
-
-            if (_circuitOpen)
-            {
-                SetStatus(SyncState.CircuitOpen);
-                return new SyncResult { ErrorMessage = "Circuit breaker is open - server unavailable" };
+                return blocked;
             }
 
             _logger.LogInformation("Starting sync of pending scans");
@@ -154,167 +152,226 @@ public sealed class SyncService : ISyncService, IDisposable
 
             _logger.LogInformation("Found {Count} pending scans to sync", pendingScans.Count);
 
-            // One request per shipment (the endpoint is /shipments/{trackingNumber}/scans), at most BatchSize scans
-            // per request. Grouping first guarantees a batch never mixes scans of different shipments.
-            var batchSize = Math.Clamp(_options.BatchSize, 1, 100);
-            var batches = pendingScans
-                .GroupBy(s => s.TrackingNumber, StringComparer.OrdinalIgnoreCase)
-                .SelectMany(g => g.OrderBy(s => s.ScannedAtUtc).Chunk(batchSize).Select(c => c.ToList()))
-                .ToList();
-
-            int scansSynced = 0;
-            int scansSkipped = 0;
-            int scansFailed = 0;
-            int scansDeferred = 0;
-            string? errorMessage = null;
-            var authenticationFailed = false;
-            int totalProcessed = 0;
-
-            foreach (var batch in batches)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                if (!_isConnected || _circuitOpen)
-                {
-                    _logger.LogWarning("Sync interrupted: connected={Connected}, circuitOpen={CircuitOpen}", _isConnected, _circuitOpen);
-                    break;
-                }
-
-                var uploadRequest = new ScanUploadRequestDto
-                {
-                    Scans = batch.Select(s => s.ToApiRequest()).ToList()
-                };
-
-                try
-                {
-                    var response = await _apiClient.UploadScansAsync(batch[0].TrackingNumber, uploadRequest, cancellationToken);
-                    
-                    if (response != null)
-                    {
-                        scansSynced += response.Accepted;
-                        scansSkipped += response.DuplicatesSkipped;
-                        scansFailed += response.Rejected;
-
-                        // Update local database with sync results
-                        foreach (var scan in batch)
-                        {
-                            var rejectionDetail = response.RejectionDetails.FirstOrDefault(r => r.ScanId == scan.ScanId);
-                            if (rejectionDetail != null)
-                            {
-                                await _database.MarkScanFailedAsync(scan.ScanId, rejectionDetail.Reason);
-                            }
-                            else
-                            {
-                                await _database.MarkScanSyncedAsync(scan.ScanId);
-                            }
-                        }
-                    }
-
-                    _consecutiveFailures = 0;
-                }
-                catch (ApiException ex) when (ex.StatusCode == 401)
-                {
-                    _logger.LogWarning("Authentication failed during sync (401), clearing token");
-                    await _tokenStorage.ClearTokenAsync();
-                    SetStatus(SyncState.Error);
-                    authenticationFailed = true;
-                    errorMessage = "Authentication failed - please log in again";
-                    scansFailed += batch.Count;
-                    _consecutiveFailures++;
-                    break;
-                }
-                catch (ApiException ex) when (ex.StatusCode == 409)
-                {
-                    // Another upload of the same scans is in progress. Not a failure: the scans stay pending and the
-                    // next cycle retries them (the server is idempotent, so a repeat is safe).
-                    _logger.LogInformation("Upload for {Tracking} conflicted (409), will retry later", batch[0].TrackingNumber);
-                    scansDeferred += batch.Count;
-                }
-                catch (ApiException ex) when (ex.StatusCode is 400 or 403 or 404 or 422)
-                {
-                    // Permanent client-side problem: retrying the same request cannot succeed.
-                    var reason = $"{ex.StatusCode}: {ex.Detail ?? ex.Message}";
-                    _logger.LogWarning("Batch for {Tracking} rejected by the server ({Reason})", batch[0].TrackingNumber, reason);
-                    foreach (var scan in batch)
-                        await _database.MarkScanFailedAsync(scan.ScanId, reason);
-                    scansFailed += batch.Count;
-                }
-                catch (ApiException ex) when (ex.StatusCode >= 500 || ex.StatusCode == 408)
-                {
-                    _logger.LogWarning("Server error during sync (status {StatusCode}), will retry later", ex.StatusCode);
-                    scansFailed += batch.Count;
-                    _consecutiveFailures++;
-                    
-                    if (_consecutiveFailures >= _options.CircuitBreakerFailureThreshold)
-                    {
-                        OpenCircuit();
-                    }
-                }
-                catch (BrokenCircuitException)
-                {
-                    _logger.LogWarning("Circuit breaker is open, stopping sync");
-                    OpenCircuit();
-                    errorMessage = "Server unavailable - working offline";
-                    break;
-                }
-                catch (HttpRequestException ex)
-                {
-                    _logger.LogError(ex, "Network error during sync");
-                    scansFailed += batch.Count;
-                    errorMessage = "Network error - working offline";
-                    _consecutiveFailures++;
-                    
-                    if (_consecutiveFailures >= _options.CircuitBreakerFailureThreshold)
-                    {
-                        OpenCircuit();
-                    }
-                }
-                catch (TaskCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                    _logger.LogInformation("Sync cancelled");
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Unexpected error during sync");
-                    scansFailed += batch.Count;
-                    errorMessage = ex.Message;
-                    _consecutiveFailures++;
-                }
-
-                totalProcessed += batch.Count;
-                UpdatePendingCount(pendingScans.Count - totalProcessed);
-            }
-
-            var result = new SyncResult
-            {
-                ScansSynced = scansSynced,
-                ScansSkipped = scansSkipped,
-                ScansDeferred = scansDeferred,
-                ScansFailed = scansFailed,
-                ErrorMessage = errorMessage
-            };
-
-            if (result.IsSuccess)
-            {
-                _lastSyncTime = DateTimeOffset.UtcNow;
-                _logger.LogInformation("Sync completed successfully: {Synced} synced, {Skipped} skipped, {Failed} failed", 
-                    scansSynced, scansSkipped, scansFailed);
-            }
-            else
-            {
-                _logger.LogWarning("Sync completed with errors: {Synced} synced, {Skipped} skipped, {Failed} failed, Error: {Error}", 
-                    scansSynced, scansSkipped, scansFailed, errorMessage);
-            }
-
-            // A 401 must stay visible as Error (the Sync Status screen colours it); otherwise the service goes back to Idle.
-            SetStatus(authenticationFailed ? SyncState.Error : SyncState.Idle);
-            return result;
+            var tally = await UploadAllAsync(pendingScans, cancellationToken);
+            return CompleteSync(tally);
         }
         finally
         {
             _syncLock.Release();
         }
+    }
+
+    /// <summary>Offline and open-circuit checks. Returns the result to hand back when the sync must not run, otherwise null.</summary>
+    private SyncResult? CheckSyncAllowed()
+    {
+        if (!_isConnected)
+        {
+            SetStatus(SyncState.Offline);
+            return new SyncResult { ErrorMessage = "Device is offline" };
+        }
+
+        // Half-open: after the reset timeout let one sync attempt through as a probe.
+        if (_circuitOpen && _circuitOpenedAt is { } openedAt
+            && DateTimeOffset.UtcNow - openedAt >= _options.CircuitBreakerResetTimeout)
+        {
+            CloseCircuit("reset timeout elapsed, probing the server");
+        }
+
+        if (_circuitOpen)
+        {
+            SetStatus(SyncState.CircuitOpen);
+            return new SyncResult { ErrorMessage = "Circuit breaker is open - server unavailable" };
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// One request per shipment (the endpoint is /shipments/{trackingNumber}/scans), at most BatchSize scans per request.
+    /// Grouping first guarantees a batch never mixes scans of different shipments.
+    /// </summary>
+    private List<List<LocalScanDocument>> BuildBatches(IReadOnlyCollection<LocalScanDocument> pendingScans)
+    {
+        var batchSize = Math.Clamp(_options.BatchSize, 1, 100);
+        return pendingScans
+            .GroupBy(s => s.TrackingNumber, StringComparer.OrdinalIgnoreCase)
+            .SelectMany(g => g.OrderBy(s => s.ScannedAtUtc).Chunk(batchSize).Select(c => c.ToList()))
+            .ToList();
+    }
+
+    private async Task<SyncTally> UploadAllAsync(IReadOnlyCollection<LocalScanDocument> pendingScans, CancellationToken cancellationToken)
+    {
+        var tally = new SyncTally();
+        var totalProcessed = 0;
+
+        foreach (var batch in BuildBatches(pendingScans))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!_isConnected || _circuitOpen)
+            {
+                _logger.LogWarning("Sync interrupted: connected={Connected}, circuitOpen={CircuitOpen}", _isConnected, _circuitOpen);
+                break;
+            }
+
+            if (await UploadBatchAsync(batch, tally, cancellationToken))
+            {
+                break;
+            }
+
+            totalProcessed += batch.Count;
+            UpdatePendingCount(pendingScans.Count - totalProcessed);
+        }
+
+        return tally;
+    }
+
+    /// <summary>Uploads one batch and records the outcome in <paramref name="tally"/>. Returns true when the whole sync must stop.</summary>
+    private async Task<bool> UploadBatchAsync(List<LocalScanDocument> batch, SyncTally tally, CancellationToken cancellationToken)
+    {
+        var uploadRequest = new ScanUploadRequestDto
+        {
+            Scans = batch.Select(s => s.ToApiRequest()).ToList()
+        };
+
+        try
+        {
+            var response = await _apiClient.UploadScansAsync(batch[0].TrackingNumber, uploadRequest, cancellationToken);
+            await ApplyResponseAsync(batch, response, tally);
+            _consecutiveFailures = 0;
+        }
+        catch (ApiException ex) when (ex.StatusCode == 401)
+        {
+            _logger.LogWarning("Authentication failed during sync (401), clearing token");
+            await _tokenStorage.ClearTokenAsync();
+            SetStatus(SyncState.Error);
+            tally.AuthenticationFailed = true;
+            tally.ErrorMessage = "Authentication failed - please log in again";
+            tally.Failed += batch.Count;
+            _consecutiveFailures++;
+            return true;
+        }
+        catch (ApiException ex) when (ex.StatusCode == 409)
+        {
+            // Another upload of the same scans is in progress. Not a failure: the scans stay pending and the
+            // next cycle retries them (the server is idempotent, so a repeat is safe).
+            _logger.LogInformation("Upload for {Tracking} conflicted (409), will retry later", batch[0].TrackingNumber);
+            tally.Deferred += batch.Count;
+        }
+        catch (ApiException ex) when (ex.StatusCode is 400 or 403 or 404 or 422)
+        {
+            // Permanent client-side problem: retrying the same request cannot succeed.
+            var reason = $"{ex.StatusCode}: {ex.Detail ?? ex.Message}";
+            _logger.LogWarning("Batch for {Tracking} rejected by the server ({Reason})", batch[0].TrackingNumber, reason);
+            await MarkBatchFailedAsync(batch, reason);
+            tally.Failed += batch.Count;
+        }
+        catch (ApiException ex) when (ex.StatusCode >= 500 || ex.StatusCode == 408)
+        {
+            _logger.LogWarning("Server error during sync (status {StatusCode}), will retry later", ex.StatusCode);
+            tally.Failed += batch.Count;
+            RegisterTransientFailure();
+        }
+        catch (BrokenCircuitException)
+        {
+            _logger.LogWarning("Circuit breaker is open, stopping sync");
+            OpenCircuit();
+            tally.ErrorMessage = "Server unavailable - working offline";
+            return true;
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Network error during sync");
+            tally.Failed += batch.Count;
+            tally.ErrorMessage = "Network error - working offline";
+            RegisterTransientFailure();
+        }
+        catch (TaskCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogInformation("Sync cancelled");
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error during sync");
+            tally.Failed += batch.Count;
+            tally.ErrorMessage = ex.Message;
+            _consecutiveFailures++;
+        }
+
+        return false;
+    }
+
+    /// <summary>Updates the local database with the server's answer: accepted scans become synced, rejected ones failed.</summary>
+    private async Task ApplyResponseAsync(List<LocalScanDocument> batch, ScanUploadResultDto? response, SyncTally tally)
+    {
+        if (response is null)
+        {
+            return;
+        }
+
+        tally.Synced += response.Accepted;
+        tally.Skipped += response.DuplicatesSkipped;
+        tally.Failed += response.Rejected;
+
+        foreach (var scan in batch)
+        {
+            var rejection = response.RejectionDetails.FirstOrDefault(r => r.ScanId == scan.ScanId);
+            if (rejection is null)
+            {
+                await _database.MarkScanSyncedAsync(scan.ScanId);
+            }
+            else
+            {
+                await _database.MarkScanFailedAsync(scan.ScanId, rejection.Reason);
+            }
+        }
+    }
+
+    private async Task MarkBatchFailedAsync(List<LocalScanDocument> batch, string reason)
+    {
+        foreach (var scan in batch)
+        {
+            await _database.MarkScanFailedAsync(scan.ScanId, reason);
+        }
+    }
+
+    /// <summary>Counts a network or server failure and opens the circuit once the threshold is reached.</summary>
+    private void RegisterTransientFailure()
+    {
+        _consecutiveFailures++;
+        if (_consecutiveFailures >= _options.CircuitBreakerFailureThreshold)
+        {
+            OpenCircuit();
+        }
+    }
+
+    private SyncResult CompleteSync(SyncTally tally)
+    {
+        var result = new SyncResult
+        {
+            ScansSynced = tally.Synced,
+            ScansSkipped = tally.Skipped,
+            ScansDeferred = tally.Deferred,
+            ScansFailed = tally.Failed,
+            ErrorMessage = tally.ErrorMessage
+        };
+
+        if (result.IsSuccess)
+        {
+            _lastSyncTime = DateTimeOffset.UtcNow;
+            _logger.LogInformation("Sync completed successfully: {Synced} synced, {Skipped} skipped, {Failed} failed",
+                tally.Synced, tally.Skipped, tally.Failed);
+        }
+        else
+        {
+            _logger.LogWarning("Sync completed with errors: {Synced} synced, {Skipped} skipped, {Failed} failed, Error: {Error}",
+                tally.Synced, tally.Skipped, tally.Failed, tally.ErrorMessage);
+        }
+
+        // A 401 must stay visible as Error (the Sync Status screen colours it); otherwise the service goes back to Idle.
+        SetStatus(tally.AuthenticationFailed ? SyncState.Error : SyncState.Idle);
+        return result;
     }
 
     public async Task OnConnectivityChangedAsync(bool isConnected, CancellationToken cancellationToken = default)

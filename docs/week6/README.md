@@ -18,6 +18,7 @@ The Admin panel images are headless-browser captures of the running panel. The `
 | File | What it shows |
 |---|---|
 | `admin/admin-login.png`, `admin/admin-home.png`, `admin/admin-shipments.png` | login, dashboard (KPI cards and charts), shipment list |
+| `admin/admin-login-invalid.png` | wrong e-mail or password: the generic "Invalid e-mail or password." message |
 | `admin/admin-create-validation.png` | 400 field errors (ProblemDetails) |
 | `admin/admin-created.png`, `admin/admin-deleted.png` | create and delete (the test record was removed afterwards) |
 | `admin/admin-409-duplicate.png` | 409 conflict message |
@@ -25,6 +26,7 @@ The Admin panel images are headless-browser captures of the running panel. The `
 | `admin/admin-403-courier-rejected.png` | a non-admin ID is refused |
 | `admin/admin-session-expired.png` | expired-session redirect |
 | `observability/obs-console-log.png`, `observability/obs-json-log-file.png`, `observability/obs-trace-same-id.png` | request log, JSON file log, one trace id in the Admin log, API log and SQL spans |
+| `observability/obs-jaeger-trace.png` | the same Admin to API to SQL request in the Jaeger trace viewer (OTLP export) |
 | `observability/obs-metric-uploaded.png`, `observability/obs-metric-output.png` | console exporter output of the custom metric `apexpost.scans.batch_size` |
 | `sonar/sonar-quality-gate-definition.png`, `sonar/sonar-dashboard-gate-ok.png`, `sonar/sonar-baseline-vs-now-history.png` | the `ApexPost Gate` conditions, Passed under it, and the baseline-to-now measure history (technical debt included) |
 | `debugger/debug-1-console-output.png`, `debugger/debug-2-allocation-output.png` | the defects reproduced (101 scans become 100; 11.8 GB vs 2.4 MB allocated) |
