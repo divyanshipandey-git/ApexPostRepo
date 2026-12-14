@@ -33,18 +33,19 @@ public static class AuthEndpoints
     }
 
     internal static async Task<IResult> LoginAsync(
-        [FromForm] string? adminId, [FromForm] string? returnUrl,
+        [FromForm] string? email, [FromForm] string? password, [FromForm] string? returnUrl,
         IHttpClientFactory factory, IConfiguration config, TimeProvider clock, HttpContext ctx, ILogger<Program> log)
     {
         var target = SafeReturnUrl(returnUrl);
-        if (string.IsNullOrWhiteSpace(adminId))
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password))
             return Results.Redirect($"/login?reason=missing&returnUrl={Uri.EscapeDataString(target)}");
 
         HttpResponseMessage response;
         try
         {
             using var http = factory.CreateClient("api-auth");
-            response = await http.PostAsJsonAsync("dev/token", new { courierId = adminId.Trim(), role = AdminRole }, ctx.RequestAborted);
+            // The API checks the e-mail and password against the staff table and only issues an Admin token to administrators.
+            response = await http.PostAsJsonAsync("auth/login", new { email = email.Trim(), password }, ctx.RequestAborted);
         }
         catch (HttpRequestException ex)
         {
@@ -54,6 +55,8 @@ public static class AuthEndpoints
 
         using (response)
         {
+            if (response.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+                return Results.Redirect("/login?reason=throttled");
             if (!response.IsSuccessStatusCode)
             {
                 log.LogInformation("Admin login rejected by the API with status {StatusCode}", (int)response.StatusCode);

@@ -47,35 +47,48 @@ public sealed partial class SensitiveDataEnricher : ILogEventEnricher
     {
         if (name.Length > 0 && SensitiveName().IsMatch(name)) return new ScalarValue(Mask);
 
-        switch (value)
+        return value switch
         {
-            case ScalarValue { Value: string text }:
-                var scrubbed = ScrubText(text);
-                return ReferenceEquals(scrubbed, text) || scrubbed == text ? value : new ScalarValue(scrubbed);
+            ScalarValue { Value: string text } => CleanText(value, text),
+            StructureValue structure => CleanStructure(structure, value),
+            SequenceValue sequence => CleanSequence(sequence, value),
+            DictionaryValue dictionary => CleanDictionary(dictionary),
+            _ => value
+        };
+    }
 
-            case StructureValue structure:
-                var changed = false;
-                var members = new List<LogEventProperty>(structure.Properties.Count);
-                foreach (var p in structure.Properties)
-                {
-                    var c = Clean(p.Name, p.Value);
-                    changed |= !ReferenceEquals(c, p.Value);
-                    members.Add(ReferenceEquals(c, p.Value) ? p : new LogEventProperty(p.Name, c));
-                }
-                return changed ? new StructureValue(members, structure.TypeTag) : value;
+    private static LogEventPropertyValue CleanText(LogEventPropertyValue original, string text)
+    {
+        var scrubbed = ScrubText(text);
+        return scrubbed == text ? original : new ScalarValue(scrubbed);
+    }
 
-            case SequenceValue sequence:
-                var items = sequence.Elements.Select(e => Clean(string.Empty, e)).ToArray();
-                return items.Where((c, i) => !ReferenceEquals(c, sequence.Elements[i])).Any() ? new SequenceValue(items) : value;
-
-            case DictionaryValue dictionary:
-                var pairs = dictionary.Elements.Select(kv =>
-                    new KeyValuePair<ScalarValue, LogEventPropertyValue>(kv.Key,
-                        kv.Key.Value is string key && SensitiveName().IsMatch(key) ? new ScalarValue(Mask) : Clean(string.Empty, kv.Value))).ToArray();
-                return new DictionaryValue(pairs);
-
-            default:
-                return value;
+    private static LogEventPropertyValue CleanStructure(StructureValue structure, LogEventPropertyValue original)
+    {
+        var changed = false;
+        var members = new List<LogEventProperty>(structure.Properties.Count);
+        foreach (var p in structure.Properties)
+        {
+            var c = Clean(p.Name, p.Value);
+            var same = ReferenceEquals(c, p.Value);
+            changed |= !same;
+            members.Add(same ? p : new LogEventProperty(p.Name, c));
         }
+
+        return changed ? new StructureValue(members, structure.TypeTag) : original;
+    }
+
+    private static LogEventPropertyValue CleanSequence(SequenceValue sequence, LogEventPropertyValue original)
+    {
+        var items = sequence.Elements.Select(e => Clean(string.Empty, e)).ToArray();
+        return items.Where((c, i) => !ReferenceEquals(c, sequence.Elements[i])).Any() ? new SequenceValue(items) : original;
+    }
+
+    private static LogEventPropertyValue CleanDictionary(DictionaryValue dictionary)
+    {
+        var pairs = dictionary.Elements.Select(kv =>
+            new KeyValuePair<ScalarValue, LogEventPropertyValue>(kv.Key,
+                kv.Key.Value is string key && SensitiveName().IsMatch(key) ? new ScalarValue(Mask) : Clean(string.Empty, kv.Value))).ToArray();
+        return new DictionaryValue(pairs);
     }
 }

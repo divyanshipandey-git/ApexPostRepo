@@ -103,11 +103,8 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"))
     .AddPolicy("AuthenticatedUser", policy => policy.RequireAuthenticatedUser());
 
-// Development-only token service (the /dev/token endpoint is only mapped in Development)
-if (builder.Environment.IsDevelopment())
-{
-    builder.Services.AddScoped<ITokenService, DevelopmentTokenService>();
-}
+// Token issuing: used by POST /auth/login (all environments) and by the Development-only /dev/token helper
+builder.Services.AddScoped<ITokenService, JwtTokenService>();
 
 // ============================================================================
 // Services - Controllers, routing constraints, validation
@@ -173,6 +170,7 @@ builder.Services.AddApexPostOpenApi();
 // Services - Infrastructure & Application
 // ============================================================================
 builder.Services.AddSqlInfrastructure(builder.Configuration);
+builder.Services.AddScoped<ApexPost.Application.Services.Staff.StaffAuthenticationService>();
 builder.Services.AddScoped<IShipmentApiService, ShipmentApiService>();
 builder.Services.AddScoped<IScanUploadService, ScanUploadService>();
 
@@ -236,6 +234,12 @@ builder.Services.AddRateLimiter(options =>
 
     options.AddPolicy("strict", context =>
         RateLimitPartition.GetFixedWindowLimiter(PartitionKey(context), _ => FixedWindow(20, 5)));
+
+    // Password guessing: at most 5 sign-in attempts per minute per client address, no queueing.
+    options.AddPolicy(ApexPost.Api.Extensions.StaffLoginEndpoint.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 });
@@ -324,6 +328,7 @@ if (app.Environment.IsDevelopment())
     app.MapDevelopmentTokenEndpoint();
 }
 
+app.MapStaffLoginEndpoint();
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllers();
 

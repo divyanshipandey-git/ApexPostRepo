@@ -175,59 +175,37 @@ public sealed class TrackedShipment
 
         if (weightKg.HasValue)
         {
-            if (weightKg.Value < MinWeightKg || weightKg.Value > MaxWeightKg)
-            {
-                throw new ArgumentOutOfRangeException(nameof(weightKg), "Weight must be between 0.1 and 70 kg");
-            }
-            WeightKg = weightKg.Value;
+            WeightKg = ValidatedWeight(weightKg.Value);
         }
 
-        if (!string.IsNullOrWhiteSpace(recipientName))
-        {
-            RecipientName = recipientName.Trim();
-        }
-
-        if (!string.IsNullOrWhiteSpace(recipientPhone))
-        {
-            RecipientPhone = recipientPhone.Trim();
-        }
-
-        if (!string.IsNullOrWhiteSpace(recipientAddress))
-        {
-            RecipientAddress = recipientAddress.Trim();
-        }
-
-        if (!string.IsNullOrWhiteSpace(recipientCity))
-        {
-            RecipientCity = recipientCity.Trim();
-        }
-
-        if (!string.IsNullOrWhiteSpace(recipientPostalCode))
-        {
-            RecipientPostalCode = recipientPostalCode.Trim();
-        }
-
-        if (!string.IsNullOrWhiteSpace(recipientCountry))
-        {
-            RecipientCountry = recipientCountry.Trim();
-        }
-
-        if (!string.IsNullOrWhiteSpace(specialInstructions))
-        {
-            SpecialInstructions = specialInstructions.Trim();
-        }
+        RecipientName = KeepOrTrim(recipientName, RecipientName)!;
+        RecipientPhone = KeepOrTrim(recipientPhone, RecipientPhone)!;
+        RecipientAddress = KeepOrTrim(recipientAddress, RecipientAddress)!;
+        RecipientCity = KeepOrTrim(recipientCity, RecipientCity)!;
+        RecipientPostalCode = KeepOrTrim(recipientPostalCode, RecipientPostalCode);
+        RecipientCountry = KeepOrTrim(recipientCountry, RecipientCountry)!;
+        SpecialInstructions = KeepOrTrim(specialInstructions, SpecialInstructions);
 
         if (declaredValue.HasValue)
         {
-            if (declaredValue.Value < 0 || declaredValue.Value > 10000)
-            {
-                throw new ArgumentOutOfRangeException(nameof(declaredValue), "Declared value must be between 0 and 10000");
-            }
-            DeclaredValue = declaredValue.Value;
+            DeclaredValue = ValidatedDeclaredValue(declaredValue.Value);
         }
 
         UpdatedAtUtc = DateTimeOffset.UtcNow;
     }
+
+    private static string? KeepOrTrim(string? incoming, string? current) =>
+        string.IsNullOrWhiteSpace(incoming) ? current : incoming.Trim();
+
+    private static decimal ValidatedWeight(decimal weightKg) =>
+        weightKg < MinWeightKg || weightKg > MaxWeightKg
+            ? throw new ArgumentOutOfRangeException(nameof(weightKg), "Weight must be between 0.1 and 70 kg")
+            : weightKg;
+
+    private static decimal ValidatedDeclaredValue(decimal declaredValue) =>
+        declaredValue < 0 || declaredValue > 10000
+            ? throw new ArgumentOutOfRangeException(nameof(declaredValue), "Declared value must be between 0 and 10000")
+            : declaredValue;
 
     /// <summary>
     /// Updates the shipment status with validation.

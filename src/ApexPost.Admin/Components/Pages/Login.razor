@@ -6,7 +6,7 @@
 
 <div class="login-card">
     <h1>ApexPost Admin</h1>
-    <p class="muted">Sign in with an administrator ID. The panel asks the ApexPost API for a token; it never touches the database.</p>
+    <p class="muted">Sign in with your administrator e-mail and password. The panel sends them to the ApexPost API, which returns a token; the panel never touches the database.</p>
 
     @if (Message is not null)
     {
@@ -16,8 +16,10 @@
     <form method="post" action="/auth/login">
         <AntiforgeryToken />
         <input type="hidden" name="returnUrl" value="@SafeReturn" />
-        <label for="adminId">Administrator ID</label>
-        <input id="adminId" name="adminId" autocomplete="username" required autofocus placeholder="ADMIN-001" />
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="username" required autofocus maxlength="254" />
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256" />
         <button type="submit" class="btn btn-primary">Sign in</button>
     </form>
 </div>
@@ -31,8 +33,9 @@
     private string? Message => Reason switch
     {
         "expired" => "Your session has expired. Please sign in again; you will return to where you were.",
-        "denied" => "That ID is not allowed to sign in as an administrator.",
-        "missing" => "Please enter an administrator ID.",
+        "denied" => "Invalid e-mail or password.",
+        "throttled" => "Too many sign-in attempts. Wait a minute and try again.",
+        "missing" => "Please enter your e-mail and password.",
         "unreachable" => "The ApexPost API is not reachable. Start the API and try again.",
         "signedout" => "You have been signed out.",
         _ => null

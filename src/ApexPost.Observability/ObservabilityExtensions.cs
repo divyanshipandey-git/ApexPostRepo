@@ -13,7 +13,7 @@ public static class ObservabilityExtensions
 {
     /// <summary>
     /// Configures Serilog (levels, overrides and sinks come from the <c>Serilog</c> configuration section) and
-    /// OpenTelemetry tracing and metrics. <c>Telemetry:Exporter</c> = <c>console</c> (default) or <c>none</c>.
+    /// OpenTelemetry tracing and metrics. <c>Telemetry:Exporter</c> = <c>console</c> (default), <c>otlp</c> (traces to <c>Telemetry:OtlpEndpoint</c>, default <c>http://localhost:4317</c>, for example a local Jaeger) or <c>none</c>.
     /// </summary>
     /// <param name="builder">The web application builder.</param>
     /// <param name="serviceName">Service name; also the name of the custom ActivitySource and Meter.</param>
@@ -32,6 +32,8 @@ public static class ObservabilityExtensions
 
         var exporter = builder.Configuration["Telemetry:Exporter"] ?? "console";
         var useConsole = string.Equals(exporter, "console", StringComparison.OrdinalIgnoreCase);
+        var useOtlp = string.Equals(exporter, "otlp", StringComparison.OrdinalIgnoreCase);
+        var otlpEndpoint = new Uri(builder.Configuration["Telemetry:OtlpEndpoint"] ?? "http://localhost:4317");
 
         builder.Services.AddOpenTelemetry()
             .ConfigureResource(r => r.AddService(serviceName))
@@ -46,6 +48,7 @@ public static class ObservabilityExtensions
                 if (includeSql) t.AddSqlClientInstrumentation();
                 t.AddSource(serviceName);
                 if (useConsole) t.AddConsoleExporter();
+                if (useOtlp) t.AddOtlpExporter(o => o.Endpoint = otlpEndpoint);
             })
             .WithMetrics(m =>
             {

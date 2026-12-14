@@ -21,11 +21,7 @@ public sealed class DemoDataProvisioner
     private const int SeedVersion = 1;
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
-    public async Task<DemoDataProvisioningResult> ProvisionAsync(
-        string dataDirectory,
-        string initialPassword,
-        CancellationToken cancellationToken = default,
-        int transactionCount = 40)
+    private static string ValidateArguments(string dataDirectory, string initialPassword, int transactionCount)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dataDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(initialPassword);
@@ -41,6 +37,17 @@ public sealed class DemoDataProvisioner
         }
         if (transactionCount is < 0 or > 10_000)
             throw new ArgumentOutOfRangeException(nameof(transactionCount), "The demo transaction count must be between 0 and 10,000.");
+
+        return directory;
+    }
+
+    public async Task<DemoDataProvisioningResult> ProvisionAsync(
+        string dataDirectory,
+        string initialPassword,
+        CancellationToken cancellationToken = default,
+        int transactionCount = 40)
+    {
+        var directory = ValidateArguments(dataDirectory, initialPassword, transactionCount);
 
         var markerPath = Path.Combine(directory, MarkerFileName);
         if (File.Exists(markerPath))

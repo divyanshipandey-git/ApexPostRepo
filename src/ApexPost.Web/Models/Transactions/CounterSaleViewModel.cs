@@ -15,6 +15,7 @@ public sealed class CounterSaleViewModel
 
     public List<CounterSaleProductLineViewModel> Products { get; set; } = [];
 
+    [System.Text.Json.Serialization.JsonRequired]
     public bool IncludeShipping { get; set; }
 
     public string? ItemType { get; set; }
@@ -31,6 +32,7 @@ public sealed class CounterSaleViewModel
 
     public string? ShippingServiceLevel { get; set; }
 
+    [System.Text.Json.Serialization.JsonRequired]
     public bool IncludeMoneyOrder { get; set; }
 
     public decimal? MoneyOrderAmount { get; set; }
@@ -43,6 +45,7 @@ public sealed class CounterSaleViewModel
 
     public string? IdentityMaskedDocumentNumber { get; set; }
 
+    [System.Text.Json.Serialization.JsonRequired]
     public bool IdentityVerified { get; set; }
 
     public string? Message { get; set; }

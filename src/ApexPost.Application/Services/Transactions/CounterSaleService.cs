@@ -147,38 +147,7 @@ public sealed class CounterSaleService
         try
         {
             var result = await _unitOfWork.ExecuteInTransactionAsync(
-                async token =>
-                {
-                    if (request.Shipping is not null)
-                    {
-                        var shipping = request.Shipping;
-                        await _shippingService.CreateShipmentAsync(
-                            shipmentId!,
-                            shipping.ItemType,
-                            shipping.WeightKg,
-                            shipping.Dimensions,
-                            shipping.DestinationZone,
-                            shipping.ServiceLevel,
-                            token,
-                            branchCode,
-                            transactionId);
-                    }
-
-                    if (moneyOrder is not null)
-                    {
-                        await _moneyOrderService.StagePreparedAsync(moneyOrder, token);
-                    }
-
-                    await _transactionRepository.AddAsync(transaction!, token);
-
-                    // Commit the stock reservation (makes the stock decrease permanent)
-                    if (inventoryReservation is not null)
-                    {
-                        await _inventoryRepository.CommitReservationAsync(inventoryReservation, token);
-                    }
-
-                    return CounterSaleStatus.Completed;
-                },
+                token => PersistSaleAsync(request, branchCode, transactionId, shipmentId, moneyOrder, transaction!, inventoryReservation, token),
                 cancellationToken);
 
             if (result == CounterSaleStatus.InsufficientStock)
@@ -200,6 +169,48 @@ public sealed class CounterSaleService
 
         await SendPostSaleNotificationsAsync(branchCode, moneyOrder, quantities);
         return new CounterSaleResult(CounterSaleStatus.Completed, transaction, shipmentId);
+    }
+
+    /// <summary>The writes of one sale, run inside the single database transaction: shipment, money order, transaction, stock commit.</summary>
+    private async Task<CounterSaleStatus> PersistSaleAsync(
+        CounterSaleRequest request,
+        BranchCode branchCode,
+        string transactionId,
+        string? shipmentId,
+        MoneyOrder? moneyOrder,
+        CounterTransaction transaction,
+        InventoryReservation? inventoryReservation,
+        CancellationToken token)
+    {
+        if (request.Shipping is not null)
+        {
+            var shipping = request.Shipping;
+            await _shippingService.CreateShipmentAsync(
+                shipmentId!,
+                shipping.ItemType,
+                shipping.WeightKg,
+                shipping.Dimensions,
+                shipping.DestinationZone,
+                shipping.ServiceLevel,
+                token,
+                branchCode,
+                transactionId);
+        }
+
+        if (moneyOrder is not null)
+        {
+            await _moneyOrderService.StagePreparedAsync(moneyOrder, token);
+        }
+
+        await _transactionRepository.AddAsync(transaction, token);
+
+        // Commit the stock reservation (makes the stock decrease permanent)
+        if (inventoryReservation is not null)
+        {
+            await _inventoryRepository.CommitReservationAsync(inventoryReservation, token);
+        }
+
+        return CounterSaleStatus.Completed;
     }
 
     private sealed record SaleCaller(StaffEntity Staff, BranchCode BranchCode, Counter Counter);

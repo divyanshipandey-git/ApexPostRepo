@@ -27,6 +27,7 @@ public sealed class MoneyOrderCreateViewModel
     [StringLength(32)]
     public string? MaskedDocumentNumber { get; set; }
 
+    [System.Text.Json.Serialization.JsonRequired]
     public bool IdentityVerified { get; set; }
 
     [BindNever] public decimal Fee { get; set; }

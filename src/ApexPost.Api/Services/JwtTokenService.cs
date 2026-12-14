@@ -6,13 +6,13 @@ using Microsoft.IdentityModel.Tokens;
 namespace ApexPost.Api.Services;
 
 /// <summary>
-/// Development-only token service that issues JWT tokens for testing.
+/// Issues signed JWT access tokens (8 hours). Used by the staff login and by the Development-only token helper.
 /// </summary>
-public sealed class DevelopmentTokenService : ITokenService
+public sealed class JwtTokenService : ITokenService
 {
     private readonly IConfiguration _configuration;
 
-    public DevelopmentTokenService(IConfiguration configuration)
+    public JwtTokenService(IConfiguration configuration)
     {
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
     }

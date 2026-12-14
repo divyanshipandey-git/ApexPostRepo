@@ -62,7 +62,7 @@ public sealed class AdminApi(IApexPostClient client, ILogger<AdminApi> log)
     /// <summary>Reads RFC 7807 bodies without assuming the exact type; falls back to a generic message for empty bodies.</summary>
     public static ApiProblem ParseProblem(int status, string? body)
     {
-        string title = DefaultTitle(status);
+        var title = DefaultTitle(status);
         string? detail = null;
         var errors = new Dictionary<string, string[]>();
 
@@ -74,22 +74,31 @@ public sealed class AdminApi(IApexPostClient client, ILogger<AdminApi> log)
                 var root = doc.RootElement;
                 if (root.ValueKind == JsonValueKind.Object)
                 {
-                    if (root.TryGetProperty("title", out var t) && t.ValueKind == JsonValueKind.String) title = t.GetString()!;
-                    if (root.TryGetProperty("detail", out var d) && d.ValueKind == JsonValueKind.String) detail = d.GetString();
-                    if (root.TryGetProperty("errors", out var e) && e.ValueKind == JsonValueKind.Object)
-                    {
-                        foreach (var p in e.EnumerateObject())
-                        {
-                            errors[p.Name] = p.Value.ValueKind == JsonValueKind.Array
-                                ? p.Value.EnumerateArray().Select(x => x.GetString() ?? string.Empty).ToArray()
-                                : [p.Value.ToString()];
-                        }
-                    }
+                    title = StringProperty(root, "title") ?? title;
+                    detail = StringProperty(root, "detail");
+                    errors = ReadErrors(root);
                 }
             }
             catch (JsonException) { /* non-JSON body (proxy error page): keep the default title */ }
         }
         return new ApiProblem(status, title, detail, errors);
+    }
+
+    private static string? StringProperty(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static Dictionary<string, string[]> ReadErrors(JsonElement root)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (!root.TryGetProperty("errors", out var e) || e.ValueKind != JsonValueKind.Object) return errors;
+
+        foreach (var p in e.EnumerateObject())
+        {
+            errors[p.Name] = p.Value.ValueKind == JsonValueKind.Array
+                ? p.Value.EnumerateArray().Select(x => x.GetString() ?? string.Empty).ToArray()
+                : [p.Value.ToString()];
+        }
+        return errors;
     }
 
     private static string DefaultTitle(int status) => status switch

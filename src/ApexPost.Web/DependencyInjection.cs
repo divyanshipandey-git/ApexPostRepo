@@ -26,23 +26,8 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        if (!decimal.TryParse(
-                configuration["MoneyOrder:Fee"],
-                NumberStyles.Number,
-                CultureInfo.InvariantCulture,
-                out var moneyOrderFee))
-        {
-            moneyOrderFee = 10m;
-        }
-
-        if (!decimal.TryParse(
-                configuration["MoneyOrder:VerificationThreshold"],
-                NumberStyles.Number,
-                CultureInfo.InvariantCulture,
-                out var verificationThreshold))
-        {
-            verificationThreshold = 10_000m;
-        }
+        var moneyOrderFee = ReadDecimal(configuration, "MoneyOrder:Fee", 10m);
+        var verificationThreshold = ReadDecimal(configuration, "MoneyOrder:VerificationThreshold", 10_000m);
 
         var moneyOrderSettings = new MoneyOrderSettings(
             new Money(moneyOrderFee),
@@ -52,31 +37,15 @@ public static class DependencyInjection
         services.TryAddSingleton(moneyOrderSettings);
         services.TryAddSingleton(new MoneyOrderPolicy(moneyOrderSettings.VerificationThreshold));
 
-        var shippingRules = new List<ShippingPricingRule>();
         var priceMultiplier = configuration.GetValue<decimal?>("Shipping:PriceMultiplier") ?? 1m;
         if (priceMultiplier <= 0)
         {
             throw new InvalidOperationException("The configured shipping price multiplier must be positive.");
         }
 
-        foreach (var section in configuration.GetSection("Shipping:PricingRules").GetChildren())
-        {
-            if (!Enum.TryParse<ShippingServiceLevel>(section["ServiceLevel"], out var level) ||
-                !Enum.IsDefined(level) ||
-                !decimal.TryParse(section["PricePerKilogram"], NumberStyles.Number, CultureInfo.InvariantCulture, out var perKilogram) ||
-                !decimal.TryParse(section["BasePrice"], NumberStyles.Number, CultureInfo.InvariantCulture, out var basePrice) ||
-                string.IsNullOrWhiteSpace(section["DestinationZone"]))
-            {
-                throw new InvalidOperationException("A configured shipping pricing rule is invalid.");
-            }
-
-            shippingRules.Add(new ShippingPricingRule(
-                section["DestinationZone"]!,
-                level,
-                perKilogram,
-                new Money(basePrice),
-                priceMultiplier: priceMultiplier));
-        }
+        var shippingRules = configuration.GetSection("Shipping:PricingRules").GetChildren()
+            .Select(section => ReadPricingRule(section, priceMultiplier))
+            .ToList();
 
         var maximumWeight = configuration.GetValue<decimal?>("Shipping:MaximumWeightKg") ?? 30m;
         if (maximumWeight <= 0)
@@ -84,28 +53,7 @@ public static class DependencyInjection
             throw new InvalidOperationException("The configured maximum shipping weight must be positive.");
         }
 
-        var maximumWeightsByServiceLevel = new Dictionary<ShippingServiceLevel, decimal>();
-        foreach (var section in configuration.GetSection("Shipping:MaximumWeightKgByServiceLevel").GetChildren())
-        {
-            if (!Enum.TryParse<ShippingServiceLevel>(section.Key, ignoreCase: true, out var level) ||
-                !Enum.IsDefined(level) ||
-                !decimal.TryParse(section.Value, NumberStyles.Number, CultureInfo.InvariantCulture, out var limit) ||
-                limit <= 0 ||
-                !maximumWeightsByServiceLevel.TryAdd(level, limit))
-            {
-                throw new InvalidOperationException("A configured service-level shipping weight limit is invalid.");
-            }
-        }
-
-        if (maximumWeightsByServiceLevel.Count == 0)
-        {
-            maximumWeightsByServiceLevel = Enum.GetValues<ShippingServiceLevel>()
-                .ToDictionary(level => level, _ => maximumWeight);
-        }
-        else if (maximumWeightsByServiceLevel.Count != Enum.GetValues<ShippingServiceLevel>().Length)
-        {
-            throw new InvalidOperationException("A maximum weight must be configured for every shipping service level.");
-        }
+        var maximumWeightsByServiceLevel = ReadWeightLimits(configuration, maximumWeight);
 
         services.RemoveAll<ShippingService>();
         services.AddScoped<ShippingService>(provider => new ShippingService(
@@ -276,5 +224,50 @@ public static class DependencyInjection
         }
 
         return $"untrusted:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+    }
+
+    private static decimal ReadDecimal(IConfiguration configuration, string key, decimal fallback) =>
+        decimal.TryParse(configuration[key], NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : fallback;
+
+    private static ShippingPricingRule ReadPricingRule(IConfigurationSection section, decimal priceMultiplier)
+    {
+        if (!Enum.TryParse<ShippingServiceLevel>(section["ServiceLevel"], out var level) ||
+            !Enum.IsDefined(level) ||
+            !decimal.TryParse(section["PricePerKilogram"], NumberStyles.Number, CultureInfo.InvariantCulture, out var perKilogram) ||
+            !decimal.TryParse(section["BasePrice"], NumberStyles.Number, CultureInfo.InvariantCulture, out var basePrice) ||
+            string.IsNullOrWhiteSpace(section["DestinationZone"]))
+        {
+            throw new InvalidOperationException("A configured shipping pricing rule is invalid.");
+        }
+
+        return new ShippingPricingRule(section["DestinationZone"]!, level, perKilogram, new Money(basePrice), priceMultiplier: priceMultiplier);
+    }
+
+    private static Dictionary<ShippingServiceLevel, decimal> ReadWeightLimits(IConfiguration configuration, decimal defaultLimit)
+    {
+        var limits = new Dictionary<ShippingServiceLevel, decimal>();
+        foreach (var section in configuration.GetSection("Shipping:MaximumWeightKgByServiceLevel").GetChildren())
+        {
+            if (!Enum.TryParse<ShippingServiceLevel>(section.Key, ignoreCase: true, out var level) ||
+                !Enum.IsDefined(level) ||
+                !decimal.TryParse(section.Value, NumberStyles.Number, CultureInfo.InvariantCulture, out var limit) ||
+                limit <= 0 ||
+                !limits.TryAdd(level, limit))
+            {
+                throw new InvalidOperationException("A configured service-level shipping weight limit is invalid.");
+            }
+        }
+
+        if (limits.Count == 0)
+        {
+            return Enum.GetValues<ShippingServiceLevel>().ToDictionary(level => level, _ => defaultLimit);
+        }
+
+        if (limits.Count != Enum.GetValues<ShippingServiceLevel>().Length)
+        {
+            throw new InvalidOperationException("A maximum weight must be configured for every shipping service level.");
+        }
+
+        return limits;
     }
 }
