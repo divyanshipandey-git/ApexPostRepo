@@ -17,9 +17,9 @@
 - Chose the approach and the scope, and reviewed and ran the code and tests.
 - Took the Visual Studio debugger screenshots (conditional breakpoint, tracepoint, Diagnostic Tools) and the Admin login screenshot of the new e-mail and password form (`docs/week6/admin/admin-login.png`).
 - Took the Burp Suite screenshots `docs/week6/burp/burp-12-tampered-exp.png`, `docs/week6/burp/burp-13-decoder.png`, `docs/week6/burp/burp-14-web-cookie-flags.png` and
-  `docs/week6/burp/burp-16-web-injection.png` myself: I edited the token in Decoder and sent it from Repeater, loaded the demo data into my
+  `docs/week6/burp/burp-16-web-injection.png`, and the login re-tests `burp-17-login-401.png` (wrong password gives the same generic 401) and `burp-18-login-429.png` (rate limit gives 429) myself: I edited the token in Decoder and sent it from Repeater, loaded the demo data into my
   local database, logged in to the counter web app through Burp's browser, and checked that a `<script>` payload comes back
-  HTML-encoded. Claude Code gave me the steps and checked the screenshots for visible secrets.
+  HTML-encoded. For the login re-tests I sent the requests from Repeater and triggered the rate limit. Claude Code gave me the steps and checked the screenshots for visible secrets.
 - Ran the tools on my own machine. Claude Code started the SonarQube container and scans, produced the Sonar and console-output
   images, and sent the requests for `burp-01` to `burp-11` through the proxy; I supplied the machine and reviewed the results.
 

@@ -72,8 +72,8 @@ Not done in Burp: a DELETE request through the proxy hung twice (the proxy never
 | 5 | `GET /api/v2/partner/shipments/{id}` without `X-Api-Key` | 401 | 401 | n/a |
 | 6 | same with wrong key | 401 | 401 | n/a |
 | 7 | `POST /dev/token` asking `Admin` for `COURIER-001` | 403 | 403 | n/a |
-| 7a | `POST /auth/login`: wrong password, unknown e-mail, and a valid **non-administrator** (counter clerk) login | 401, identical body | 401 `Invalid e-mail or password.` for all three | n/a (F-14); sent with curl straight to the local API, not through Burp |
-| 7b | `POST /auth/login` six times within a minute | 429 on the sixth | attempts 1-5: 401, attempts 6 and 7: **429** | rate limit policy `login` (F-14) |
+| 7a | `POST /auth/login`: wrong password, unknown e-mail, and a valid **non-administrator** (counter clerk) login | 401, identical body | 401 `Invalid e-mail or password.` for all three (`burp-17`) | n/a (F-14); first sent with curl, then repeated through Burp Repeater (`burp-17`) |
+| 7b | `POST /auth/login` six times within a minute | 429 on the sixth | attempts 1-5: 401, attempts 6 and 7: **429** `Too Many Requests` (`burp-18`, Repeater) | rate limit policy `login` (F-14) |
 | 8 | Correctly signed token whose `exp` is one hour in the past | 401 | 401 (automated test) | `ShipmentApiEndpointTests.PostShipment_WithExpiredToken_Returns401` |
 | 9 | Valid token with `exp` edited to a past time in Decoder, sent from Repeater | 401 | 401 (`burp-12`, `burp-13`) | n/a; the edit also breaks the signature, so this shows tampering is rejected, not natural expiry (that is row 8) |
 
