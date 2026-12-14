@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ApexPost Admin</title>
     <base href="/" />
-    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="@StylesheetUrl" />
     <HeadOutlet />
 </head>
 <body>
@@ -14,3 +14,10 @@
     <script src="_framework/blazor.web.js"></script>
 </body>
 </html>
+
+@code {
+    [Inject] private IWebHostEnvironment Env { get; set; } = default!;
+
+    // app.css is not fingerprinted, so add its last-write time to the URL: a changed file is never served from a stale browser cache.
+    private string StylesheetUrl => "app.css?v=" + Env.WebRootFileProvider.GetFileInfo("app.css").LastModified.UtcTicks;
+}
