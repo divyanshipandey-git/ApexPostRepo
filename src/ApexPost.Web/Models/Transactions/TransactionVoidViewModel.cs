@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.ComponentModel.DataAnnotations;
 
 namespace ApexPost.Web.Models.Transactions;
@@ -10,7 +11,7 @@ public sealed class TransactionVoidViewModel
 
     public string BranchCode { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
-    public decimal Total { get; set; }
+    [BindNever] public decimal Total { get; set; }
     public string? ExistingReason { get; set; }
 
     [Required(ErrorMessage = "Enter a reason for voiding this transaction.")]

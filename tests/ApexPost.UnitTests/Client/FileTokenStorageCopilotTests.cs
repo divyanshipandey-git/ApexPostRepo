@@ -191,6 +191,7 @@ public class FileTokenStorageCopilotTests : IDisposable
 
     public void Dispose()
     {
+        GC.SuppressFinalize(this);
         foreach (var filePath in _tempFiles.Distinct())
         {
             if (File.Exists(filePath))

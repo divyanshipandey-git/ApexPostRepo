@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.ComponentModel.DataAnnotations;
 
 namespace ApexPost.Web.Models.Inventory;
@@ -36,4 +37,4 @@ public sealed record InventoryInquiryDisplayModel(
     string BranchName,
     string Sku,
     string ProductName,
-    int Quantity);
+    [property: BindNever] int Quantity);

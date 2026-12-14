@@ -30,9 +30,9 @@ Input 100 scans -> 100 scans in 1 batch(es).
 3. Use a **tracepoint** (breakpoint with *Actions*: "Log a message", tick *Continue execution*): `batchCount={batchCount} items={items.Count}`.
 4. Set the program arguments to `batch 101` (Project > Debug properties) and run.
 
-**Evidence.** The console output above is real, and the Visual Studio run was captured too. With a conditional breakpoint `b == 0 && items.Count == 101` on the `batches.Add` line (`debug-1-conditional-breakpoint.png`) and a tracepoint (message `batchCount={batchCount} items={items.Count}`, *Continue execution* ticked) the Output window printed `batchCount=1 items=101` (`debug-1-tracepoint-output.png`): 101 scans give one batch, so the 101st scan has nowhere to go. A correct answer needs 2 batches. The program then exited with code 0, which is why the bug is silent.
+**Evidence.** The console output above is real, and the Visual Studio run was captured too. With a conditional breakpoint `b == 0 && items.Count == 101` on the `batches.Add` line (`docs/week6/debugger/debug-1-conditional-breakpoint.png`) and a tracepoint (message `batchCount={batchCount} items={items.Count}`, *Continue execution* ticked) the Output window printed `batchCount=1 items=101` (`docs/week6/debugger/debug-1-tracepoint-output.png`): 101 scans give one batch, so the 101st scan has nowhere to go. A correct answer needs 2 batches. The program then exited with code 0, which is why the bug is silent.
 The conditional breakpoint was set in the debugger only; `Scenarios.cs` was not edited for the capture.
-Screenshots: `docs/week6/debug-1-conditional-breakpoint.png` (breakpoint settings dialog) and `docs/week6/debug-1-tracepoint-output.png` (Output window).
+Screenshots: `docs/week6/debugger/debug-1-conditional-breakpoint.png` (breakpoint settings dialog) and `docs/week6/debugger/debug-1-tracepoint-output.png` (Output window).
 
 **Root cause.** `items.Count / BatchSize` is integer division: 101 / 100 = 1, so the loop never creates the partial last batch.
 
@@ -62,7 +62,7 @@ StringBuilder: 20000 lines, 620,000 chars,    1 ms,      2.4 MB allocated
 3. In the *CPU Usage* tab note `String.Concat` as the hot path.
 
 **Evidence.** The program itself counted 11.8 GB allocated for 0.6 MB of text (about 19,000 times the output size) in 3.7 s (`GC.GetTotalAllocatedBytes`, console output above). In Visual Studio Diagnostic Tools the process-memory graph shows the garbage collector running continuously, and a snapshot taken after the loop with *Show dead objects* ticked lists `System.String` first: 21,720 objects, 7.29 MB of the 7.77 MB managed heap. A snapshot only sees what is still on the heap, so the 11.8 GB figure comes from the program's own counter, not from this screenshot. Part of those 21,720 strings are the 20,000 input tracking numbers.
-Screenshot: `docs/week6/debug-2-diagnostic-tools.png` (memory snapshots, `System.String` on top).
+Screenshot: `docs/week6/debugger/debug-2-diagnostic-tools.png` (memory snapshots, `System.String` on top).
 
 **Root cause.** `text += line` in a loop creates a new string and copies everything so far on each iteration: O(n²) time and allocation.
 
@@ -107,7 +107,7 @@ Found 1 unique roots.
 
 **Evidence.** 100,000 `ScanListener` objects (each with a 2 KB payload, hence 207 MB of `byte[]`) are alive although every request is over.
 `gcroot` shows the only root is the invocation list of the static event `ScanEvents.ScanReceived`.
-Screenshot: `docs/week6/debug-3-dumpheap-stat.png` and `debug-3-gcroot.png` (terminal). In Visual Studio you can open the same `.dmp`
+Screenshot: `docs/week6/debugger/debug-3-dumpheap-stat.png` and `docs/week6/debugger/debug-3-gcroot.png` (terminal). In Visual Studio you can open the same `.dmp`
 (*File > Open*, then *Debug Managed Memory*) and follow *Referenced By*; do not commit the file.
 
 **Root cause.** Each listener subscribes to a static event in its constructor and never unsubscribes. The static event holds a strong reference to every handler, and so to every listener and its payload.

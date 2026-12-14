@@ -27,7 +27,7 @@ Coverage input: the Week 5 suite via `coverlet.collector`, converted to OpenCove
 
 | Condition | Why |
 |-----------|-----|
-| Coverage on new code >= 70 % | Week 5 established the suite; new code must come with tests. 70 % is reachable without testing trivial wiring. |
+| Coverage on new code >= 80 % | Week 5 established the suite; new code must come with tests. 80 % is the Sonar way default; it was first set to 70 % and raised to 80 % on 2026-12-14. |
 | No new Blocker or Critical issues | Those are the issues that cause defects or vulnerabilities. |
 | Security hotspots reviewed = 100 % | A hotspot is "needs a human decision"; unreviewed means undecided. |
 | Duplicated lines on new code <= 3 % | Copy-paste is where fixes get missed. |
@@ -100,9 +100,8 @@ Notes for honesty:
 
 ## 8. Screenshots (docs/week6/)
 
-`sonar-dashboard.png` (summary, gate Failed on new-code coverage), `sonar-overall-code.png` (overall ratings and coverage),
-`sonar-activity-history.png` (the analyses over time). A screenshot of the baseline dashboard was not taken at the time; the
-baseline values are in section 7 from the server.
+`docs/week6/sonar/sonar-dashboard.png` (summary, gate Failed on new-code coverage), `docs/week6/sonar/sonar-overall-code.png` (overall ratings and coverage),
+`docs/week6/sonar/sonar-activity-history.png` (the analyses over time). Before and after, final set (section 12): `sonar-before-dashboard.png`, `sonar-before-overall-code.png`, `sonar-after-dashboard.png`, `sonar-after-overall-code.png`, `sonar-quality-gate-definition.png`.
 
 ## 9. Follow-up scan after the coverage tests (2026-12-13)
 
@@ -126,19 +125,38 @@ Read the 88.1 % correctly: SonarQube's new-code period here is "previous version
 
 ## 11. Technical debt, history and gate definition (2026-12-13)
 
-* `docs/week6/sonar-baseline-vs-now-history.png` is a table built from the server's own measure history
+* `docs/week6/sonar/sonar-baseline-vs-now-history.png` is a table built from the server's own measure history
   (`/api/measures/search_history`): the first row is the baseline analysis (24 bugs, 2 vulnerabilities, 101 smells,
   coverage 56.2 %, technical debt 75 min), the last row is the latest analysis. It replaces the baseline dashboard
   screenshot that was not taken at the time; it is a rendering of the server data, not a screenshot of the Sonar UI.
 * Technical debt (sqale index): 75 min at the baseline, 80 min after the first fixes (the analyzer found more smells in
   the new tests and code), 45 min now. Debt ratio is 0.0 % in every analysis, rating A.
 * The gate used in the early analyses was the built-in "Sonar way". The `ApexPost Gate` described in section 2 was
-  created on the server afterwards (new coverage < 70 %, new Blocker/High issues, hotspots reviewed < 100 %,
+  created on the server afterwards (new coverage < 80 %, new Blocker/High issues, hotspots reviewed < 100 %,
   new duplication > 3 %, reliability/security/maintainability rating worse than A on new code) and assigned to the
   project; later analyses are evaluated against it. The section 9 figures (new-code coverage 83.5 %) were measured
   against the built-in gate, whose coverage threshold is 80 %.
 
 The latest analysis (run after the Web app got Serilog and tracing) was evaluated against `ApexPost Gate` and **passed**:
-new-code coverage 88.4 % (required >= 70 %), 0 new issues. Overall: 0 bugs, 0 vulnerabilities, 107 smells,
-coverage 60.5 %, technical debt 45 min. Screenshots: `docs/week6/sonar-quality-gate-definition.png` (the gate
-conditions) and `docs/week6/sonar-dashboard-gate-ok.png` (Passed under that gate).
+new-code coverage 88.4 % (required >= 70 % at that time), 0 new issues. Overall: 0 bugs, 0 vulnerabilities, 107 smells,
+coverage 60.5 %, technical debt 45 min. Screenshots: `docs/week6/sonar/sonar-quality-gate-definition.png` (the gate
+conditions) and `docs/week6/sonar/sonar-dashboard-gate-ok.png` (Passed under that gate).
+
+## 12. Final before and after (2026-12-14)
+
+The baseline dashboard was not screenshotted in the first analysis. To get a real "before" picture the original commit `160cc1b` was analysed again from a clean copy (no git history) as a **separate SonarQube project, `ApexPost-Baseline`**, with the same scanner and rules. It reproduced the recorded baseline exactly. The "after" is the current code, analysed with the SQL Server integration tests enabled (`APEXPOST_SQL_TEST_CONNECTION`), so all 27 tests that are skipped without a database run.
+
+| Metric | Before (commit `160cc1b`) | After (current code) |
+|---|---|---|
+| Bugs | 24 | **0** |
+| Vulnerabilities | 2 (security B) | **0** (security A) |
+| Security hotspots | 0 | 0 |
+| Code smells | 101 | 83 |
+| Technical debt | 75 min | 20 min |
+| Coverage (overall) | 56.2 % | 71.7 % |
+| Duplications | 1.9 % | 1.7 % |
+| Quality gate | first analysis, no new code to judge | **Passed** under `ApexPost Gate` (new-code coverage 82.1 %, required >= 80 %) |
+
+What changed since the previous section: the smells fixed in the Counter web app, domain and notification code (model binding on output-only properties, argument guards, switch defaults, `GC.SuppressFinalize` in test `Dispose`, generic `Enum.IsDefined`), and tests for the new Admin dashboard chart components (`ChartComponentTests`), which lifted new-code coverage from 65.0 % to 82.1 %.
+
+Still open, and not hidden: the Overall Code tab shows reliability **C** (4 issues, all S6964 on checkbox properties, where `[BindRequired]` broke six form tests so it was reverted), and 79 maintainability issues (before the last one-line fix of an unawaited stream write), almost all Info-level analyzer notes (CA1873, CA1859). Overall coverage is 71.7 %, below the 80 % the gate requires only of **new** code. The "before" project is a re-analysis, not a screenshot taken in the past, and the dashboard for it is labelled `ApexPost-Baseline`.

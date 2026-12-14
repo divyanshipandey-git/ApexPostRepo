@@ -49,7 +49,7 @@ public sealed class CourierIntegrationController(CourierStatusService courierSta
             CourierStatusUpdateStatus.InvalidStatus => Problem(
                 title: "Courier status must contain 1 to 100 printable characters.",
                 statusCode: StatusCodes.Status400BadRequest),
-            _ => throw new ArgumentOutOfRangeException(nameof(result))
+            _ => throw new InvalidOperationException("Unexpected result status.")
         };
     }
 

@@ -100,11 +100,11 @@ Environment overrides use the usual form, e.g. `Serilog__MinimumLevel__Default=D
 
 | File | Shows |
 |------|-------|
-| `obs-console-log.png` | Structured request log lines in the console, with `TraceId` and `CorrelationId` |
-| `obs-trace-same-id.png` | The same trace id in the Admin log line and the API log line |
-| `obs-json-log-file.png` | The JSON log file written to `logs/` |
-| `obs-metric-uploaded.png` | Console exporter output of the custom counter `apexpost.scans.uploaded` after one upload of two scans to a real shipment: `outcome: accepted` 1 (the Delivered scan without a signature was rejected; earlier test uploads that failed validation are in the same counter: `rejected` 5) |
-| `obs-metric-output.png` | Console exporter output of the custom histogram `apexpost.scans.batch_size` (Sum 2, Count 1 after one upload of two scans) |
+| `docs/week6/observability/obs-console-log.png` | Structured request log lines in the console, with `TraceId` and `CorrelationId` |
+| `docs/week6/observability/obs-trace-same-id.png` | The same trace id in the Admin log line and the API log line |
+| `docs/week6/observability/obs-json-log-file.png` | The JSON log file written to `logs/` |
+| `docs/week6/observability/obs-metric-uploaded.png` | Console exporter output of the custom counter `apexpost.scans.uploaded` after one upload of two scans to a real shipment: `outcome: accepted` 1 (the Delivered scan without a signature was rejected; earlier test uploads that failed validation are in the same counter: `rejected` 5) |
+| `docs/week6/observability/obs-metric-output.png` | Console exporter output of the custom histogram `apexpost.scans.batch_size` (Sum 2, Count 1 after one upload of two scans) |
 
 ## Which applications log and trace
 

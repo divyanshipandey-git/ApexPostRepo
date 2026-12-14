@@ -44,18 +44,18 @@ The requests below were sent through Burp Suite Community 2026.12.2 (proxy `127.
 
 | Screenshot | Shows |
 |---|---|
-| `burp-01-no-token-401.png` | no token, 401 ProblemDetails |
-| `burp-02-tampered-jwt-401.png` | altered payload, 401 `invalid_token` |
-| `burp-03-alg-none-401.png` | `alg: none` token, 401 |
-| `burp-04-courier-create-403.png` | courier creating a shipment, 403 |
-| `burp-05-idor-courier2-no-foreign-scans.png` | COURIER-002 token on another courier's shipment, empty list (after the fix) |
-| `burp-06-sqli-city.png`, `burp-07-xss-city.png` | injection payloads in `city`, 200 with no extra rows |
-| `burp-08-xss-body-400.png` | script tag as tracking number, 400 validation |
-| `burp-09-security-headers.png` | nosniff, X-Frame-Options, Referrer-Policy, CSP |
-| `burp-10-admin-login.png`, `burp-11-admin-cookie-flags.png` | admin login response; `Set-Cookie` with `secure; samesite=strict; httponly` |
-| `burp-12-tampered-exp.png`, `burp-13-decoder.png` | Decoder: the token payload with `exp` changed; Repeater: the API answers 401 "invalid or has expired" (taken by the student) |
-| `burp-16-web-injection.png` | counter web app (logged in as a counter clerk): `<script>alert(1)</script>` in `branchCode`, 400; the response contains it HTML-encoded (`&lt;script&gt;`), never raw. The HTTP history in the same screenshot also lists the receipt requests (200, 404, 403) used for the cross-branch check (taken by the student) |
-| `burp-14-web-cookie-flags.png` | counter web app login (`POST /Account/Login`, 302): `Set-Cookie: __Host-ApexPost.Auth=...; path=/; secure; samesite=strict; httponly` (taken by the student) |
+| `docs/week6/burp/burp-01-no-token-401.png` | no token, 401 ProblemDetails |
+| `docs/week6/burp/burp-02-tampered-jwt-401.png` | altered payload, 401 `invalid_token` |
+| `docs/week6/burp/burp-03-alg-none-401.png` | `alg: none` token, 401 |
+| `docs/week6/burp/burp-04-courier-create-403.png` | courier creating a shipment, 403 |
+| `docs/week6/burp/burp-05-idor-courier2-no-foreign-scans.png` | COURIER-002 token on another courier's shipment, empty list (after the fix) |
+| `docs/week6/burp/burp-06-sqli-city.png`, `docs/week6/burp/burp-07-xss-city.png` | injection payloads in `city`, 200 with no extra rows |
+| `docs/week6/burp/burp-08-xss-body-400.png` | script tag as tracking number, 400 validation |
+| `docs/week6/burp/burp-09-security-headers.png` | nosniff, X-Frame-Options, Referrer-Policy, CSP |
+| `docs/week6/burp/burp-10-admin-login.png`, `docs/week6/burp/burp-11-admin-cookie-flags.png` | admin login response; `Set-Cookie` with `secure; samesite=strict; httponly` |
+| `docs/week6/burp/burp-12-tampered-exp.png`, `docs/week6/burp/burp-13-decoder.png` | Decoder: the token payload with `exp` changed; Repeater: the API answers 401 "invalid or has expired" (taken by the student) |
+| `docs/week6/burp/burp-16-web-injection.png` | counter web app (logged in as a counter clerk): `<script>alert(1)</script>` in `branchCode`, 400; the response contains it HTML-encoded (`&lt;script&gt;`), never raw. The HTTP history in the same screenshot also lists the receipt requests (200, 404, 403) used for the cross-branch check (taken by the student) |
+| `docs/week6/burp/burp-14-web-cookie-flags.png` | counter web app login (`POST /Account/Login`, 302): `Set-Cookie: __Host-ApexPost.Auth=...; path=/; secure; samesite=strict; httponly` (taken by the student) |
 
 Not done in Burp: a DELETE request through the proxy hung twice (the proxy never forwarded it), so role escalation was tested with POST and PUT, which are guarded by the same policy. The "before the fix" IDOR response was not captured in Burp; the before state is proven by the five integration tests that fail on the old code (F-07). No Burp scanner or Intruder run was done (not available in Community for scanning).
 

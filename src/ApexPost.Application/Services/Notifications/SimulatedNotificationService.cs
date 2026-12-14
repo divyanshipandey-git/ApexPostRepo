@@ -24,11 +24,9 @@ public sealed class SimulatedNotificationService : INotificationService
         ValidateRequired(branchCode, nameof(branchCode));
         ValidateRequired(sku, nameof(sku));
 
-        if (currentQuantity < 0)
-            throw new ArgumentOutOfRangeException(nameof(currentQuantity));
+        ArgumentOutOfRangeException.ThrowIfNegative(currentQuantity);
 
-        if (reorderLevel < 0)
-            throw new ArgumentOutOfRangeException(nameof(reorderLevel));
+        ArgumentOutOfRangeException.ThrowIfNegative(reorderLevel);
 
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -55,11 +53,9 @@ public sealed class SimulatedNotificationService : INotificationService
         ValidateRequired(branchCode, nameof(branchCode));
         ValidateRequired(moneyOrderId, nameof(moneyOrderId));
 
-        if (amount < 0)
-            throw new ArgumentOutOfRangeException(nameof(amount));
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
 
-        if (verificationThreshold < 0)
-            throw new ArgumentOutOfRangeException(nameof(verificationThreshold));
+        ArgumentOutOfRangeException.ThrowIfNegative(verificationThreshold);
 
         cancellationToken.ThrowIfCancellationRequested();
 

@@ -153,7 +153,7 @@ public sealed class JsonDataImporter(IDbContextFactory<ApexPostDbContext> contex
         foreach (var file in SourceFiles)
         {
             var path = Path.Combine(directory, file);
-            fingerprintData.Write(Encoding.UTF8.GetBytes(file));
+            await fingerprintData.WriteAsync(Encoding.UTF8.GetBytes(file), cancellationToken);
             fingerprintData.WriteByte(0);
             if (File.Exists(path))
                 await using (var stream = File.OpenRead(path)) await stream.CopyToAsync(fingerprintData, cancellationToken);

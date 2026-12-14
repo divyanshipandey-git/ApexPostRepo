@@ -280,7 +280,7 @@ public sealed class TransactionsController(
             TransactionVoidStatus.NotFound => NotFound(),
             TransactionVoidStatus.Forbidden => StatusCode(StatusCodes.Status403Forbidden),
             TransactionVoidStatus.InvalidTransactionId => BadRequest(),
-            _ => throw new ArgumentOutOfRangeException(nameof(result))
+            _ => throw new InvalidOperationException("Unexpected result status.")
         };
     }
 
@@ -336,7 +336,7 @@ public sealed class TransactionsController(
                 WithVoidReason(result.Transaction!, model.VoidReason)),
             TransactionVoidStatus.InvalidState => InvalidStateView(
                 WithVoidReason(result.Transaction!, model.VoidReason)),
-            _ => throw new ArgumentOutOfRangeException(nameof(result))
+            _ => throw new InvalidOperationException("Unexpected result status.")
         };
     }
 

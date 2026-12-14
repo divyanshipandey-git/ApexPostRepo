@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.ComponentModel.DataAnnotations;
 using ApexPost.Web.Models.Transactions;
 
@@ -28,8 +29,8 @@ public sealed class MoneyOrderCreateViewModel
 
     public bool IdentityVerified { get; set; }
 
-    public decimal Fee { get; set; }
-    public decimal VerificationThreshold { get; set; }
+    [BindNever] public decimal Fee { get; set; }
+    [BindNever] public decimal VerificationThreshold { get; set; }
     public IReadOnlyList<CounterSaleOptionViewModel> CounterOptions { get; set; } = [];
     public string? Message { get; set; }
 }

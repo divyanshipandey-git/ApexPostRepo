@@ -44,9 +44,9 @@ public class SyncStatusTests
     [Fact]
     public void IsDefined_ValidValues_ShouldReturnTrue()
     {
-        Assert.True(Enum.IsDefined(typeof(SyncStatus), SyncStatus.Pending));
-        Assert.True(Enum.IsDefined(typeof(SyncStatus), SyncStatus.Synced));
-        Assert.True(Enum.IsDefined(typeof(SyncStatus), SyncStatus.Failed));
+        Assert.True(Enum.IsDefined(SyncStatus.Pending));
+        Assert.True(Enum.IsDefined(SyncStatus.Synced));
+        Assert.True(Enum.IsDefined(SyncStatus.Failed));
     }
 
     [Fact]
