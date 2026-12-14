@@ -26,10 +26,7 @@ public sealed class TaxRate
 
     public decimal CalculateTax(decimal taxableAmount)
     {
-        if (taxableAmount < 0m)
-        {
-            throw new ArgumentOutOfRangeException(nameof(taxableAmount));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(taxableAmount, 0m);
 
         return decimal.Round(
             taxableAmount * Rate,

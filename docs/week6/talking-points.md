@@ -31,7 +31,7 @@ Short answers to the questions the brief lists. Each points to where the evidenc
 
 * **Logs / metrics / traces**: what happened / how much / where time went across services.
 * **Structured logging**: named properties (`{CourierId}`), not formatted strings, so they can be queried. Masking enricher removes tokens and personal data before any sink.
-* **Correlation vs trace id**: `X-Correlation-ID` is our own header; the W3C `traceparent` carries the trace and parent span across Admin to API to SQL. Same trace id appears in all three (evidence: `obs-trace-same-id.png`).
+* **Correlation vs trace id**: `X-Correlation-ID` is our own header; the W3C `traceparent` carries the trace and parent span across Admin to API to SQL. Same trace id appears in all three (evidence: `observability/obs-trace-same-id.png`).
 
 ## Admin panel
 

@@ -42,10 +42,7 @@ public sealed class ShippingPricingRule
                 "Base price cannot be negative.");
         }
 
-        if (priceMultiplier <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(priceMultiplier));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(priceMultiplier);
 
         DestinationZone = destinationZone.Trim();
         ServiceLevel = serviceLevel;

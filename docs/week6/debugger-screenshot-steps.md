@@ -5,9 +5,9 @@ Save every PNG in **`docs/week6/`** (the folder next to this file) with exactly 
 
 | # | File name | Which window to capture | Investigation |
 |---|---|---|---|
-| 1 | `debug-1-conditional-breakpoint.png` | the **Breakpoint Settings** panel with the condition typed in | 1 |
-| 2 | `debug-1-tracepoint-output.png` | the **Output** window showing the tracepoint message | 1 |
-| 3 | `debug-2-diagnostic-tools.png` | the **Diagnostic Tools** window with the memory snapshot (System.String on top) | 2 |
+| 1 | `debugger/debug-1-conditional-breakpoint.png` | the **Breakpoint Settings** panel with the condition typed in | 1 |
+| 2 | `debugger/debug-1-tracepoint-output.png` | the **Output** window showing the tracepoint message | 1 |
+| 3 | `debugger/debug-2-diagnostic-tools.png` | the **Diagnostic Tools** window with the memory snapshot (System.String on top) | 2 |
 
 How to take a screenshot: press **Win + Shift + S**, drag a rectangle around the window, then paste into Paint
 (**Win + V** or Ctrl + V) and **File > Save as > PNG** into `docs/week6/` with the name above. Capture the whole
@@ -31,7 +31,7 @@ Before you start: open `ApexPost.sln` in Visual Studio, in Solution Explorer ope
 3. Right-click the red dot > **Conditions...** (or hover it and click the gear icon). A **Breakpoint Settings** panel opens.
 4. Tick **Conditions**, leave *Conditional Expression* and *Is true*, and type: `b == 0 && items.Count == 101`
 5. **Take screenshot 1 now:** the Breakpoint Settings panel with the condition visible and the code line behind it.
-   Save as `docs/week6/debug-1-conditional-breakpoint.png`.
+   Save as `docs/week6/debugger/debug-1-conditional-breakpoint.png`.
 6. Press **F5**. The program stops on line 17 only because the condition is true. (Optional: a second screenshot of the stopped
    line is welcome but not required.) Press **Shift + F5** to stop debugging.
 
@@ -43,7 +43,7 @@ Before you start: open `ApexPost.sln` in Visual Studio, in Solution Explorer ope
 4. Open the Output window: **View > Output**, and in the *Show output from* drop-down pick **Debug**.
 5. Press **F5**. When the program ends, the Output window shows a line like `batchCount=1 items=101`.
 6. **Take screenshot 2 now:** the Output window with that line visible (include the red diamond in the code if you can).
-   Save as `docs/week6/debug-1-tracepoint-output.png`.
+   Save as `docs/week6/debugger/debug-1-tracepoint-output.png`.
 
 What the numbers mean (for the viva): 101 items / 100 per batch = 1 with integer division, so the loop creates one batch
 and the 101st scan is lost. The fix is `(items.Count + BatchSize - 1) / BatchSize`.
@@ -62,7 +62,7 @@ and the 101st scan is lost. The fix is `(items.Count + BatchSize - 1) / BatchSiz
 6. Click the **Objects** number (blue link) of the newest snapshot. A table opens. Sort by **Size** (click the column header):
    `System.String` should be on top with a very large size.
 7. **Take screenshot 3 now:** the whole Visual Studio window with the Diagnostic Tools pane (timeline and snapshots) visible.
-   If the snapshot table is open in the main area, include it. Save as `docs/week6/debug-2-diagnostic-tools.png`.
+   If the snapshot table is open in the main area, include it. Save as `docs/week6/debugger/debug-2-diagnostic-tools.png`.
 9. Press **Shift + F5** to stop.
 
 ---

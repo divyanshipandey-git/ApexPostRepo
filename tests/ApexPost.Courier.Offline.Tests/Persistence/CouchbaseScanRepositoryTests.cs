@@ -23,6 +23,7 @@ public class CouchbaseScanRepositoryTests : IDisposable
 
     public void Dispose()
     {
+        GC.SuppressFinalize(this);
         _database.RemoveChangeListener();
         _database.Dispose();
     }

@@ -14,6 +14,7 @@ public class FieldProtectionTests : IDisposable
 
     public void Dispose()
     {
+        GC.SuppressFinalize(this);
         try { Directory.Delete(_dir, true); } catch (IOException) { /* database may still be released */ }
     }
 

@@ -62,7 +62,7 @@ Then *Project Settings -> Quality Gate* -> select `ApexPost Gate`. Re-run the sc
 
 ## 6. Screenshots to take into docs/week6/
 
-`sonar-before-dashboard.png`, `sonar-quality-gate-definition.png`, `sonar-before-issues.png`, `sonar-after-dashboard.png`, `sonar-after-gate-passed.png`.
+All in `docs/week6/sonar/`: `sonar-before-dashboard.png`, `sonar-before-overall-code.png`, `sonar-after-dashboard.png`, `sonar-after-overall-code.png`, `sonar-quality-gate-definition.png`.
 Take the "before" screenshots **before** committing any fix on branch `week6/sonar-fixes`.
 
 ## Stop and start later

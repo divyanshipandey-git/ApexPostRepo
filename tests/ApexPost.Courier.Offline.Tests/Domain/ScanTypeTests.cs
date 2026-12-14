@@ -58,10 +58,10 @@ public class ScanTypeTests
     [Fact]
     public void IsDefined_ValidValues_ShouldReturnTrue()
     {
-        Assert.True(Enum.IsDefined(typeof(ScanType), ScanType.Pickup));
-        Assert.True(Enum.IsDefined(typeof(ScanType), ScanType.InTransit));
-        Assert.True(Enum.IsDefined(typeof(ScanType), ScanType.Delivered));
-        Assert.True(Enum.IsDefined(typeof(ScanType), ScanType.Failed));
+        Assert.True(Enum.IsDefined(ScanType.Pickup));
+        Assert.True(Enum.IsDefined(ScanType.InTransit));
+        Assert.True(Enum.IsDefined(ScanType.Delivered));
+        Assert.True(Enum.IsDefined(ScanType.Failed));
     }
 
     [Fact]

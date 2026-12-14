@@ -9,26 +9,28 @@
 | Courier client security | `MOBILE-SECURITY.md` |
 | Admin panel | `ADMIN-PANEL.md`, `src/ApexPost.Admin` |
 
-## Captured evidence (real runs, 2026-12-13)
+## Captured evidence (real runs, 2026-12-13 and 2026-12-14)
+
+Images are grouped by topic: `admin/` (admin panel), `burp/` (Burp Suite), `debugger/` (Visual Studio debugger and dump analysis), `observability/` (logs, traces, metrics) and `sonar/` (SonarQube).
 
 The Admin panel images are headless-browser captures of the running panel. The `obs-*` and `debug-*` images are the real console output, log file and `dotnet-dump` output rendered to PNG (host name redacted, no tokens). The `burp-*` images and the three `debug-*` Visual Studio images are screenshots of the real Burp Suite and Visual Studio windows.
 
 | File | What it shows |
 |---|---|
-| `admin-login.png`, `admin-home.png`, `admin-shipments.png` | login, dashboard (KPI cards and charts), shipment list |
-| `admin-create-validation.png` | 400 field errors (ProblemDetails) |
-| `admin-created.png`, `admin-deleted.png` | create and delete (the test record was removed afterwards) |
-| `admin-409-duplicate.png` | 409 conflict message |
-| `admin-404-not-found.png` | 404 page |
-| `admin-403-courier-rejected.png` | a non-admin ID is refused |
-| `admin-session-expired.png` | expired-session redirect |
-| `obs-console-log.png`, `obs-json-log-file.png`, `obs-trace-same-id.png` | request log, JSON file log, one trace id in the Admin log, API log and SQL spans |
-| `obs-metric-uploaded.png`, `obs-metric-output.png` | console exporter output of the custom metric `apexpost.scans.batch_size` |
-| `sonar-quality-gate-definition.png`, `sonar-dashboard-gate-ok.png`, `sonar-baseline-vs-now-history.png` | the `ApexPost Gate` conditions, Passed under it, and the baseline-to-now measure history (technical debt included) |
-| `debug-1-console-output.png`, `debug-2-allocation-output.png` | the defects reproduced (101 scans become 100; 11.8 GB vs 2.4 MB allocated) |
-| `debug-3-dumpheap-stat.png`, `debug-3-gcroot.png` | `dumpheap -stat` and `gcroot` on a real dump (deleted afterwards) |
-| `debug-1-conditional-breakpoint.png`, `debug-1-tracepoint-output.png`, `debug-2-diagnostic-tools.png` | Visual Studio: breakpoint condition panel, tracepoint output (`batchCount=1 items=101`), Diagnostic Tools memory snapshot with `System.String` on top |
-| `burp-01` to `burp-14`, `burp-16` | Burp Suite proxy history (see SECURITY-FINDINGS.md section 3); tokens and cookie values blacked out |
+| `admin/admin-login.png`, `admin/admin-home.png`, `admin/admin-shipments.png` | login, dashboard (KPI cards and charts), shipment list |
+| `admin/admin-create-validation.png` | 400 field errors (ProblemDetails) |
+| `admin/admin-created.png`, `admin/admin-deleted.png` | create and delete (the test record was removed afterwards) |
+| `admin/admin-409-duplicate.png` | 409 conflict message |
+| `admin/admin-404-not-found.png` | 404 page |
+| `admin/admin-403-courier-rejected.png` | a non-admin ID is refused |
+| `admin/admin-session-expired.png` | expired-session redirect |
+| `observability/obs-console-log.png`, `observability/obs-json-log-file.png`, `observability/obs-trace-same-id.png` | request log, JSON file log, one trace id in the Admin log, API log and SQL spans |
+| `observability/obs-metric-uploaded.png`, `observability/obs-metric-output.png` | console exporter output of the custom metric `apexpost.scans.batch_size` |
+| `sonar/sonar-quality-gate-definition.png`, `sonar/sonar-dashboard-gate-ok.png`, `sonar/sonar-baseline-vs-now-history.png` | the `ApexPost Gate` conditions, Passed under it, and the baseline-to-now measure history (technical debt included) |
+| `debugger/debug-1-console-output.png`, `debugger/debug-2-allocation-output.png` | the defects reproduced (101 scans become 100; 11.8 GB vs 2.4 MB allocated) |
+| `debugger/debug-3-dumpheap-stat.png`, `debugger/debug-3-gcroot.png` | `dumpheap -stat` and `gcroot` on a real dump (deleted afterwards) |
+| `debugger/debug-1-conditional-breakpoint.png`, `debugger/debug-1-tracepoint-output.png`, `debugger/debug-2-diagnostic-tools.png` | Visual Studio: breakpoint condition panel, tracepoint output (`batchCount=1 items=101`), Diagnostic Tools memory snapshot with `System.String` on top |
+| `burp/burp-01` to `burp/burp-14`, `burp/burp-16` | Burp Suite proxy history (see SECURITY-FINDINGS.md section 3); tokens and cookie values blacked out |
 
 ## Before committing screenshots
 
