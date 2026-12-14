@@ -15,7 +15,7 @@
 
 ## What I did myself
 - Chose the approach and the scope, and reviewed and ran the code and tests.
-- Took the Visual Studio debugger screenshots (conditional breakpoint, tracepoint, Diagnostic Tools).
+- Took the Visual Studio debugger screenshots (conditional breakpoint, tracepoint, Diagnostic Tools) and the Admin login screenshot of the new e-mail and password form (`docs/week6/admin/admin-login.png`).
 - Took the Burp Suite screenshots `docs/week6/burp/burp-12-tampered-exp.png`, `docs/week6/burp/burp-13-decoder.png`, `docs/week6/burp/burp-14-web-cookie-flags.png` and
   `docs/week6/burp/burp-16-web-injection.png` myself: I edited the token in Decoder and sent it from Repeater, loaded the demo data into my
   local database, logged in to the counter web app through Burp's browser, and checked that a `<script>` payload comes back
