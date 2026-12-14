@@ -41,7 +41,7 @@ The API address is `Api:BaseUrl` in `src/ApexPost.Admin/appsettings.json` (overr
 | Area | Pages | API calls |
 |------|-------|-----------|
 | Login / logout | `/login`, `POST /auth/login`, `POST /auth/logout` | `POST /dev/token` |
-| Dashboard | `/` (count per status, latest 5) | `GET /api/v2/shipments` |
+| Dashboard | `/` (six KPI cards, four SVG charts: status donut, created per day, top cities, status breakdown; latest 5) | `GET /api/v2/shipments` (one call per status for exact totals, three pages of 50 for the recent-shipment figures) |
 | Shipments list | `/shipments` with status and city filter, page size, paging | `GET /api/v2/shipments` |
 | Shipment details | `/shipments/{tracking}` with recipient, parcel and scan history | `GET /api/v2/shipments/{id}` |
 | Create | `/shipments/create` | `POST /api/v2/shipments` |
@@ -69,3 +69,12 @@ Redirect to login when unauthenticated (returnUrl kept); login; list with filter
 errors (400); create valid; delete; 404 for an unknown tracking number; token invalidated by changing the API signing key
 gives the "session expired" login page and returns to the original page.
 Screenshots belong in `docs/week6/` (not yet captured).
+
+## Dashboard charts (decision 11)
+
+The dashboard shows KPI cards and four charts drawn as **inline SVG** by small components in `Components/Charts`
+(`DonutChart`, `ColumnChart`, `HorizontalBars`). Reasons: the panel's Content-Security-Policy is `default-src 'self'`, so there
+is no inline style, no external script and no CDN; SVG attributes and CSS classes are enough, and no JavaScript charting library
+is needed. The figures are computed in `Services/DashboardStats.cs` (unit-tested in `DashboardStatsTests`) from the API only:
+exact totals per status (one `GET` per status) and the 150 most recent shipments for the per-day, city and weight figures. The
+page says which figures use the recent sample.

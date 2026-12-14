@@ -5,18 +5,41 @@
 <PageTitle>Dashboard - ApexPost Admin</PageTitle>
 
 <div class="page">
-    <h1>Dashboard</h1>
+    <div class="row-between">
+        <div>
+            <h1>Operations overview</h1>
+            <p class="muted">Live figures from the ApexPost API. Updated @updated.ToString("yyyy-MM-dd HH:mm") UTC.</p>
+        </div>
+        <div class="btn-row">
+            <a class="btn btn-primary" href="/shipments/create">New shipment</a>
+            <a class="btn" href="/shipments">All shipments</a>
+            <a class="btn" href="/scans">Scans</a>
+        </div>
+    </div>
     <ProblemAlert Problem="problem" />
 
-    <div class="cards">
-        @foreach (var (status, count) in counts)
-        {
-            <a class="card stat" href="/shipments?status=@status">
-                <span class="num">@count</span>
-                <span class="lbl">@status</span>
-            </a>
-        }
-    </div>
+    @if (stats is not null)
+    {
+        <div class="kpis">
+            <div class="kpi"><span class="kpi-num">@stats.Total</span><span class="lbl">Total shipments</span></div>
+            <div class="kpi c-InTransit"><span class="kpi-num">@stats.InProgress</span><span class="lbl">In progress</span></div>
+            <div class="kpi c-Delivered"><span class="kpi-num">@stats.Delivered</span><span class="lbl">Delivered</span></div>
+            <div class="kpi c-Failed"><span class="kpi-num">@stats.Failed</span><span class="lbl">Failed</span></div>
+            <div class="kpi">
+                <span class="kpi-num">@(stats.DeliverySuccessPercent is { } p ? p.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%" : "n/a")</span>
+                <span class="lbl">Delivery success (delivered / finished)</span>
+            </div>
+            <div class="kpi"><span class="kpi-num">@stats.AverageWeightKg.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) kg</span><span class="lbl">Average weight (recent)</span></div>
+        </div>
+
+        <div class="charts">
+            <div class="card"><DonutChart Title="Shipments by status" Slices="statusSlices" /></div>
+            <div class="card"><ColumnChart Title="Created in the last 7 days" Items="stats.PerDay" /></div>
+            <div class="card"><HorizontalBars Title="Top destination cities" Items="stats.TopCities" /></div>
+            <div class="card"><HorizontalBars Title="Status breakdown" Items="statusSlices" /></div>
+        </div>
+        <p class="muted hint">Totals per status are exact. The daily, city and weight figures use the @stats.SampleSize most recent shipments.</p>
+    }
 
     <h2>Latest shipments</h2>
     @if (latest.Count == 0 && problem is null)
@@ -26,7 +49,7 @@
     else
     {
         <table>
-            <thead><tr><th>Tracking</th><th>Status</th><th>Recipient</th><th>City</th><th>Created (UTC)</th></tr></thead>
+            <thead><tr><th>Tracking</th><th>Status</th><th>Recipient</th><th>City</th><th>Scans</th><th>Created (UTC)</th></tr></thead>
             <tbody>
             @foreach (var s in latest)
             {
@@ -35,6 +58,7 @@
                     <td><span class="badge b-@s.Status">@s.Status</span></td>
                     <td>@s.Recipient.Name</td>
                     <td>@s.Recipient.City</td>
+                    <td>@s.ScanCount</td>
                     <td>@s.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm")</td>
                 </tr>
             }
@@ -44,22 +68,41 @@
 </div>
 
 @code {
+    private const int SamplePages = 3;
+    private const int SamplePageSize = 50;
+
     private ApiProblem? problem;
-    private readonly List<(ShipmentStatus Status, int Count)> counts = [];
+    private DashboardStats? stats;
     private List<V2ShipmentSummary> latest = [];
+    private List<ChartItem> statusSlices = [];
+    private DateTime updated = DateTime.UtcNow;
 
     protected override async Task OnInitializedAsync()
     {
-        var recent = await Api.ListAsync(1, 5, null, null);
-        if (RedirectIfUnauthorized(recent.Problem)) return;
-        if (!recent.IsSuccess) { problem = recent.Problem; return; }
-        latest = recent.Value!.Items.ToList();
-
+        // Exact totals per status.
+        var counts = new Dictionary<ShipmentStatus, int>();
         foreach (var status in Enum.GetValues<ShipmentStatus>())
         {
             var r = await Api.ListAsync(1, 1, status, null);
             if (RedirectIfUnauthorized(r.Problem)) return;
-            counts.Add((status, r.IsSuccess ? r.Value!.TotalCount : 0));
+            if (!r.IsSuccess) { problem = r.Problem; return; }
+            counts[status] = r.Value!.TotalCount;
         }
+
+        // The most recent shipments: the table, plus the per-day, city and weight figures.
+        var sample = new List<V2ShipmentSummary>();
+        for (var page = 1; page <= SamplePages; page++)
+        {
+            var r = await Api.ListAsync(page, SamplePageSize, null, null);
+            if (RedirectIfUnauthorized(r.Problem)) return;
+            if (!r.IsSuccess) { problem = r.Problem; return; }
+            sample.AddRange(r.Value!.Items);
+            if (sample.Count >= r.Value.TotalCount) break;
+        }
+
+        latest = sample.Take(5).ToList();
+        statusSlices = counts.Select(c => new ChartItem(c.Key.ToString(), c.Value, "c-" + c.Key)).ToList();
+        stats = DashboardStats.Compute(counts, sample, DateOnly.FromDateTime(DateTime.UtcNow));
+        updated = DateTime.UtcNow;
     }
 }

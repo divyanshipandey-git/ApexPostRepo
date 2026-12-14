@@ -1,0 +1,31 @@
+@using System.Globalization
+<figure class="chart">
+    <figcaption>@Title</figcaption>
+    <svg class="columns" width="420" viewBox="0 0 420 190" role="img" aria-label="@Title">
+        <title>@Title</title>
+        <line class="axis" x1="30" y1="150" x2="410" y2="150" />
+        @for (var i = 0; i < Items.Count; i++)
+        {
+            var item = Items[i];
+            var slot = 380.0 / Math.Max(1, Items.Count);
+            var width = slot * 0.6;
+            var x = 30 + (slot * i) + ((slot - width) / 2);
+            var height = max == 0 ? 0 : 120.0 * item.Value / max;
+            <g class="@item.CssClass">
+                <rect class="bar" x="@Fmt(x)" y="@Fmt(150 - height)" width="@Fmt(width)" height="@Fmt(height)" rx="3">
+                    <title>@item.Label: @item.Value</title>
+                </rect>
+                <text class="val" x="@Fmt(x + (width / 2))" y="@Fmt(144 - height)" text-anchor="middle">@item.Value</text>
+                <text class="lab" x="@Fmt(x + (width / 2))" y="168" text-anchor="middle">@item.Label</text>
+            </g>
+        }
+    </svg>
+</figure>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public IReadOnlyList<ApexPost.Admin.Services.ChartItem> Items { get; set; } = [];
+
+    private int max => Items.Count == 0 ? 0 : Items.Max(i => i.Value);
+    private static string Fmt(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

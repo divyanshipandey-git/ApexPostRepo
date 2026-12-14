@@ -1,0 +1,35 @@
+@using System.Globalization
+<figure class="chart">
+    <figcaption>@Title</figcaption>
+    @if (Items.Count == 0)
+    {
+        <p class="muted">No data yet.</p>
+    }
+    else
+    {
+        <svg class="hbars" width="420" viewBox="0 0 420 @(Items.Count * 34 + 6)" role="img" aria-label="@Title">
+            <title>@Title</title>
+            @for (var i = 0; i < Items.Count; i++)
+            {
+                var item = Items[i];
+                var y = 6 + (i * 34);
+                var width = max == 0 ? 0 : 230.0 * item.Value / max;
+                <g class="@item.CssClass">
+                    <text class="lab" x="0" y="@Fmt(y + 17)">@item.Label</text>
+                    <rect class="bar" x="120" y="@Fmt(y + 4)" width="@Fmt(width)" height="18" rx="3">
+                        <title>@item.Label: @item.Value</title>
+                    </rect>
+                    <text class="val" x="@Fmt(126 + width)" y="@Fmt(y + 18)">@item.Value</text>
+                </g>
+            }
+        </svg>
+    }
+</figure>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public IReadOnlyList<ApexPost.Admin.Services.ChartItem> Items { get; set; } = [];
+
+    private int max => Items.Count == 0 ? 0 : Items.Max(i => i.Value);
+    private static string Fmt(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

@@ -1,0 +1,38 @@
+@using System.Globalization
+@* Donut chart in plain SVG: no script and no inline style, so it works under the panel's strict Content-Security-Policy. *@
+<figure class="chart">
+    <figcaption>@Title</figcaption>
+    <div class="donut-wrap">
+        <svg class="donut" width="190" height="190" viewBox="0 0 42 42" role="img" aria-label="@Title">
+            <title>@Title</title>
+            <circle class="ring" cx="21" cy="21" r="15.9155" stroke-width="5" fill="none" stroke="#eef0f4" />
+            @{ var offset = 0.0; }
+            @foreach (var s in Slices.Where(x => x.Value > 0))
+            {
+                var share = 100.0 * s.Value / total;
+                <circle class="seg @s.CssClass" cx="21" cy="21" r="15.9155" stroke-width="5" fill="none"
+                        stroke-dasharray="@Fmt(share) @Fmt(100 - share)" stroke-dashoffset="@Fmt(25 - offset)">
+                    <title>@s.Label: @s.Value</title>
+                </circle>
+                offset += share;
+            }
+            <text x="21" y="21.5" class="donut-total" font-size="8" font-weight="700" text-anchor="middle">@total</text>
+            <text x="21" y="26" class="donut-sub" font-size="3" text-anchor="middle">@CenterLabel</text>
+        </svg>
+        <ul class="legend">
+            @foreach (var s in Slices)
+            {
+                <li><span class="dot @s.CssClass"></span>@s.Label <strong>@s.Value</strong></li>
+            }
+        </ul>
+    </div>
+</figure>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string CenterLabel { get; set; } = "shipments";
+    [Parameter] public IReadOnlyList<ApexPost.Admin.Services.ChartItem> Slices { get; set; } = [];
+
+    private int total => Math.Max(1, Slices.Sum(s => s.Value));
+    private static string Fmt(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+}
