@@ -16,9 +16,10 @@
 ## What I did myself
 - Chose the approach and the scope, and reviewed and ran the code and tests.
 - Took the Visual Studio debugger screenshots (conditional breakpoint, tracepoint, Diagnostic Tools).
-- Took the Burp Suite screenshots `burp-12-tampered-exp.png`, `burp-13-decoder.png` and `burp-14-web-cookie-flags.png` myself:
-  I edited the token in Decoder, sent it from Repeater, loaded the demo data into my local database and logged in to the
-  counter web app through Burp's browser. Claude Code gave me the steps and checked the screenshots for visible secrets.
+- Took the Burp Suite screenshots `burp-12-tampered-exp.png`, `burp-13-decoder.png`, `burp-14-web-cookie-flags.png` and
+  `burp-16-web-injection.png` myself: I edited the token in Decoder and sent it from Repeater, loaded the demo data into my
+  local database, logged in to the counter web app through Burp's browser, and checked that a `<script>` payload comes back
+  HTML-encoded. Claude Code gave me the steps and checked the screenshots for visible secrets.
 - Ran the tools on my own machine. Claude Code started the SonarQube container and scans, produced the Sonar and console-output
   images, and sent the requests for `burp-01` to `burp-11` through the proxy; I supplied the machine and reviewed the results.
 
