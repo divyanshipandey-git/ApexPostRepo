@@ -2,7 +2,7 @@
 
 ## Tools used
 - **Claude Code** (Anthropic's AI coding assistant, run in the Claude desktop app) during Week 6.
-- **GitHub Copilot** during Week 5 (see `COPILOT-LOG.md` and `SUBMISSION-NOTE.md`).
+- **GitHub Copilot** during Week 5 (see `COPILOT-LOG.md` and `SUBMISSION-NOTE.md`) and, as the commit trailers below show, in Week 3.
 
 ## What Claude Code was used for in Week 6
 - Writing and refactoring code: the Blazor admin panel, logging and telemetry setup,
@@ -22,6 +22,27 @@
   HTML-encoded. For the login re-tests I sent the requests from Repeater and triggered the rate limit. Claude Code gave me the steps and checked the screenshots for visible secrets.
 - Ran the tools on my own machine. Claude Code started the SonarQube container and scans, produced the Sonar and console-output
   images, and sent the requests for `burp-01` to `burp-11` through the proxy; I supplied the machine and reviewed the results.
+
+## Earlier weeks: commits that credit Copilot as co-author
+Seven commits from 1 to 3 November 2026 (the Week 3 SQL Server work) end with the line
+`Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`. The trailer is part of the commit message, so it is public.
+
+| Commit | Date | Subject | Size |
+|---|---|---|---|
+| `fcc2c71` | 2026-11-01 | Complete Week 3 SQL Server implementation | 78 files, +16330 / -216 |
+| `34cda78` | 2026-11-02 | Complete Week 3 SQL persistence and submission documentation | 26 files, +1745 / -45 |
+| `fc4d65d` | 2026-11-02 | Complete Week 3 SQL gap remediation | 77 files, +3214 / -153 |
+| `eb7dd2c` | 2026-11-03 | Complete Week 3 SQL remediation and trainer verification | 75 files, +2812 / -271 |
+| `125c1db` | 2026-11-03 | Merge feature/week3-sql-gap-remediation (merge commit) | 117 files, +5901 / -299 |
+| `9e93aef` | 2026-11-03 | Close targeted Week 3 audit gaps | 33 files, +610 / -108 |
+| `9818656` | 2026-11-03 | Clarify persisted audit boundary | 3 files, +29 / -13 |
+
+What these commits contain (from `git show --stat`): EF Core migrations and SQL repositories, SQL scripts and report queries
+(`sql/`, `database/queries/`), report views and controllers, architecture decision records and other documents (`docs/`, `docs/adr/`),
+and tests. What the repository cannot show: which lines or files Copilot suggested, because no prompt log or per-file marker was kept for
+Week 3 (the Week 5 drafts, by contrast, are marked `AI-ASSISTED` and logged in `COPILOT-LOG.md`). For that reason this declaration gives the
+scope of the commits, not a claim about how much of each was written by the tool. This is the full list of commits with this trailer
+(`git log --grep="Co-authored-by: Copilot"`).
 
 ## Checking
 I read and ran the generated code and can explain it. Every claim in the

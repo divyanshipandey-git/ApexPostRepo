@@ -110,6 +110,17 @@ Found 1 unique roots.
 Screenshot: `docs/week6/debugger/debug-3-dumpheap-stat.png` and `docs/week6/debugger/debug-3-gcroot.png` (terminal). In Visual Studio you can open the same `.dmp`
 (*File > Open*, then *Debug Managed Memory*) and follow *Referenced By*; do not commit the file.
 
+**Thread evidence (`clrthreads`, `clrstack`).** The first dump was deleted before this was captured, so the lab was run again, a new dump taken
+(`dotnet-dump collect -p 20588 --type Full`, 321 MB, kept in a temp folder and deleted afterwards) and analysed; the output is in
+`docs/week6/debugger/debug-3-clrstack.txt` (text only: no screenshot was taken of this second run, and PID and addresses differ from the first run, the counts are the same:
+100,000 `ScanListener`, 100,001 `Action<String>`, 100,002 `byte[]`, 207,203,632 bytes).
+
+* `clrthreads`: 3 managed threads (finalizer, main, timer), 0 dead, 0 unstarted. The process is not hung: the main thread is waiting on purpose (next line).
+* `clrstack` on the main thread: `Program.<Main>` -> `Task.InternalWait` -> `Monitor.Wait`. It is only waiting for the lab's 2-minute `Task.Delay`
+  (the pause that leaves time to take the dump). `clrstack` on the timer thread shows `TimerQueue.TimerThread` waiting.
+* What this shows: the two stacks captured contain no application code except `Program.<Main>` waiting on the delay, and `gcroot` reports exactly one root, a **strong handle** (`HandleTable`), which is the static event's delegate. So the objects are kept alive by
+  the heap (static event -> invocation list -> handler -> listener), not by a running thread. The finalizer thread's stack was not captured.
+
 **Root cause.** Each listener subscribes to a static event in its constructor and never unsubscribes. The static event holds a strong reference to every handler, and so to every listener and its payload.
 
 **Fix.** `ScanListener.Dispose()` unsubscribes (`ScanEvents.ScanReceived -= _handler`) and callers dispose it.

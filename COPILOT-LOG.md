@@ -1,5 +1,7 @@
 # AI-assisted test drafting log
 
+> **Scope of this log.** It covers the Week 5 test drafts only. Seven Week 3 commits (1 to 3 November 2026) also carry a `Co-authored-by: Copilot` trailer; they are listed in `AI-USAGE.md`, section "Earlier weeks", together with what the repository can and cannot show about them. No prompt log exists for those commits, so none is invented here.
+
 ## Honest note about the tool
 
 The lab asks for **GitHub Copilot**. The first drafts below were made with **another AI coding assistant** (not GitHub Copilot) as a **declared substitute**. This is stated openly and the drafts are not presented as Copilot output: Copilot output cannot be produced or invented here. The lab process is followed in full with the substitute tool: saved prompt, AI draft, human review (keep / change / reject with reasons), and proof by deliberate breakage that the tests can fail. The prompts are tool-neutral, so they can be pasted into Copilot Chat later if the instructor requires Copilot specifically; the "Copilot raw output" placeholders below are for that case only. **Tell the instructor about the substitution before the viva.**

@@ -31,7 +31,9 @@ The Admin panel images are headless-browser captures of the running panel. The `
 | `sonar/sonar-quality-gate-definition.png`, `sonar/sonar-dashboard-gate-ok.png`, `sonar/sonar-baseline-vs-now-history.png` | the `ApexPost Gate` conditions, Passed under it, and the baseline-to-now measure history (technical debt included) |
 | `debugger/debug-1-console-output.png`, `debugger/debug-2-allocation-output.png` | the defects reproduced (101 scans become 100; 11.8 GB vs 2.4 MB allocated) |
 | `debugger/debug-3-dumpheap-stat.png`, `debugger/debug-3-gcroot.png` | `dumpheap -stat` and `gcroot` on a real dump (deleted afterwards) |
+| `debugger/debug-3-clrstack.txt` | `clrthreads`, `clrstack` on two threads, `dumpheap -stat` and `gcroot` from a second dump of the same lab (text output, no screenshot; the dump was deleted) |
 | `debugger/debug-1-conditional-breakpoint.png`, `debugger/debug-1-tracepoint-output.png`, `debugger/debug-2-diagnostic-tools.png` | Visual Studio: breakpoint condition panel, tracepoint output (`batchCount=1 items=101`), Diagnostic Tools memory snapshot with `System.String` on top |
+| `burp/idor-before-after-test-run.txt` | IDOR (F-07): the five fix tests fail on the code before the fix and pass now (text output; no vulnerable code was brought back into the project) |
 | `burp/burp-01` to `burp/burp-14`, `burp/burp-16` to `burp/burp-18` | Burp Suite proxy history (see SECURITY-FINDINGS.md section 3); tokens and cookie values blacked out |
 
 ## Before committing screenshots

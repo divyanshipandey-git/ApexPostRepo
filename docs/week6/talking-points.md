@@ -42,6 +42,12 @@ Short answers to the questions the brief lists. Each points to where the evidenc
 
 ## Honest limits to mention
 
-* The gate failed once on new-code coverage and passed after the coverage tests; the 88.1 % figure covers only changes since the previous scan, overall coverage is about 60 % (see QUALITY-REPORT.md sections 7 and 9).
+* The gate failed once on new-code coverage and passed after the coverage tests. The current gate passes with 80.4 % coverage on new code (only changes since the previous scan count); overall coverage is 72.2 % (see QUALITY-REPORT.md sections 12 and 13).
+* **Cognitive complexity:** 5 S3776 findings are still open. Four are in code this work did not touch: `tools/ApexPost.Courier.Offline.Console/Program.cs` (43), `tools/ApexPost.DemoSeed/Program.cs` (35, and 30 in one local function) and `Web/Controllers/TransactionsController.cs` (46 on one method). The fifth is `src/ApexPost.Api/Program.cs` (17, down from 24), reduced but still over 15. They are not new code, so the gate does not fail on them.
+* **Admin login is basic:** there is a per-address rate limit (5 attempts per minute, then 429), but **no account lockout, no multi-factor sign-in and no password reset** are implemented. A production system would use an identity provider.
+* **Telemetry is OpenTelemetry, not Application Insights:** the API and Admin export traces and metrics to the console, and optionally by OTLP to a trace viewer (Jaeger was used for the screenshot). No Application Insights connection string or portal is used; the brief allows choosing one of the two.
+* **IDOR "before" evidence is a test, not a Burp screenshot:** the vulnerable code was deliberately not brought back. The five fix tests fail on the pre-fix code and pass now (`docs/week6/burp/idor-before-after-test-run.txt`); `burp-05` shows the fixed behaviour.
+* **Dump investigation:** the leak is a lab program written to reproduce the defect, and the dump was taken from it, not from the production API. `clrstack` shows an idle main thread; the root is a strong handle (static event).
+* **Skipped tests:** 27 tests need SQL Server (LocalDB) and are skipped when `APEXPOST_SQL_TEST_CONNECTION` is not set. They are environment-dependent, not failures (see README, "Build and test").
 * Burp: proxy history from curl, no scanner (Community); the DELETE request hung through the proxy.
 * The three Visual Studio debugger screenshots (conditional breakpoint, tracepoint, Diagnostic Tools) are real. The Diagnostic Tools snapshot shows live and dead objects, not total allocation; the 11.8 GB figure comes from the program's own counter (see DEBUGGING-LOG.md).

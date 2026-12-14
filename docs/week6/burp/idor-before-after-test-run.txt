@@ -1,0 +1,16 @@
+IDOR (F-07) before and after, shown by the five integration tests added in the fix commit c65d916.
+Run on 2026-12-14. Nothing was changed in the project: the "before" run used a throw-away copy in the temp folder
+(git archive of c65d916^, the commit before the fix, plus the test file from c65d916). The fixed code was not touched.
+
+BEFORE the fix (code of c65d916^ + the new tests):
+> dotnet test tests/ApexPost.IntegrationTests --filter "FullyQualifiedName~AsAnotherCourier|FullyQualifiedName~FailsClosed"
+  Failed ...GetShipment_AsAnotherCourier_DoesNotEmbedScansOfOtherCouriers(url: "/api/v2/shipments/APX-20250101")
+  Failed ...GetShipment_AsAnotherCourier_DoesNotEmbedScansOfOtherCouriers(url: "/api/v1/shipments/APX-20250101")
+  Failed ...GetScanHistory_AsAnotherCourier_DoesNotRevealScansOfOtherCouriers(url: "/api/v2/shipments/APX-20250101/scans")
+  Failed ...GetScanHistory_AsAnotherCourier_DoesNotRevealScansOfOtherCouriers(url: "/api/v1/shipments/APX-20250101/scans")
+  Failed ...GetScanHistory_WithACourierTokenWithoutCourierIdClaim_FailsClosed
+Failed!  - Failed:     5, Passed:     0, Skipped:     0, Total:     5
+
+AFTER the fix (current master):
+> dotnet test tests/ApexPost.IntegrationTests --filter "FullyQualifiedName~AsAnotherCourier|FullyQualifiedName~FailsClosed"
+Passed!  - Failed:     0, Passed:     5, Skipped:     0, Total:     5

@@ -1,0 +1,53 @@
+Command output from a second run of the same leak lab (2026-12-14). Commands: dotnet-dump collect -p <pid> --type Full, then dotnet-dump analyze.
+PID 20588, dump 321 MB (temp folder, deleted afterwards, never committed). Addresses differ from the first run; the counts are the same.
+
+> clrthreads
+ThreadCount:      3
+UnstartedThread:  0
+BackgroundThread: 2
+PendingThread:    0
+DeadThread:       0
+Hosted Runtime:   no
+                                                                                                            Lock  
+ DBG   ID     OSID ThreadOBJ           State GC Mode     GC Alloc Context                  Domain           Count Apt Exception
+   6    1     5740 000001EAE5DF4140    21220 Preemptive  0000000000000000:0000000000000000 000001EAE5DCA7B0 -00001 MTA (Finalizer) 
+   0    2     56ec 000001EAE798E080  202a020 Preemptive  000001EAFA003960:000001EAFA005010 000001EAE5DCA7B0 -00001 Ukn 
+   7    5     1f54 000001FAE7C8A230  202b220 Preemptive  000001EAFA0050B8:000001EAFA007030 000001EAE5DCA7B0 -00001 MTA 
+> setthread 0 ; clrstack      (the main thread)
+OS Thread Id: 0x56ec (0)
+        Child SP               IP Call Site
+0000002EC757E070 00007ffbe2424844 [InlinedCallFrame: 0000002ec757e070] 
+0000002EC757E070 00007ffb395640cb [InlinedCallFrame: 0000002ec757e070] 
+0000002EC757E040 00007FFB395640CB System.Threading.Monitor.Wait(System.Object, Int32)
+0000002EC757E110 00007FFB39571464 System.Threading.ManualResetEventSlim.Wait(Int32, System.Threading.CancellationToken)
+0000002EC757E1A0 00007FFB3958C72F System.Threading.Tasks.Task.SpinThenBlockingWait(Int32, System.Threading.CancellationToken)
+0000002EC757E210 00007FFB3958C477 System.Threading.Tasks.Task.InternalWaitCore(Int32, System.Threading.CancellationToken)
+0000002EC757E290 00007FFB3958C3B6 System.Threading.Tasks.Task.InternalWait(Int32, System.Threading.CancellationToken)
+0000002EC757E2C0 00007FFB395EDC35 System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(System.Threading.Tasks.Task, System.Threading.Tasks.ConfigureAwaitOptions)
+0000002EC757E300 00007FFAE0E74767 Program.<Main>(System.String[])
+> setthread 7 ; clrstack      (timer thread)
+OS Thread Id: 0x1f54 (7)
+        Child SP               IP Call Site
+0000002EC82FF4D8 00007ffbe2424844 [InlinedCallFrame: 0000002ec82ff4d8] 
+0000002EC82FF4D8 00007ffb39567e43 [InlinedCallFrame: 0000002ec82ff4d8] 
+0000002EC82FF4A0 00007FFB39567E43 System.Threading.WaitHandle.WaitOneNoCheck(Int32, Boolean, System.Object, WaitHandleWaitSourceMap)
+0000002EC82FF580 00007FFB3957D120 System.Threading.TimerQueue.TimerThread()
+0000002EC82FF620 00007FFB3956489B System.Threading.Thread.StartCallback()
+0000002EC82FF870 00007ffb40aa3743 [DebuggerU2MCatchHandlerFrame: 0000002ec82ff870] 
+> dumpheap -stat      (only the lines that matter)
+7ffae106ce60       1          24 ApexPost.DebugLab.ScanListener[]
+7ffae1063978       1          32 System.Collections.Generic.List<ApexPost.DebugLab.ScanListener>
+7ffae10638b8 100,000   4,000,000 ApexPost.DebugLab.ScanListener
+7ffae106d280 100,001   6,400,064 System.Action<System.String>
+7ffae0f635f8 100,002 207,203,632 System.Byte[]
+Total 412,935 objects, 225,876,090 bytes
+> gcroot 01eae9c00028      (one ScanListener)
+HandleTable:
+    000001eae5fa13e8 (strong handle)
+          -> 01eae7c00028     System.Object[] 
+          -> 01eaf97092f8     System.Action<System.String> 
+          -> 01eaea8e00f0     System.Object[] 
+          -> 01eae9c00868     System.Action<System.String> 
+          -> 01eae9c00028     ApexPost.DebugLab.ScanListener 
+
+Found 1 unique roots.

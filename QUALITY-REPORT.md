@@ -15,7 +15,7 @@ generated code (`ApexPost.Client.cs`, EF migrations) excluded.
 |--------|-------|--------|
 | Analyzer findings (Sonar rules `S****`) | **104** | measured (SonarAnalyzer.CSharp) |
 | Most frequent rules | S927 (22), S8949 (20), S6964 (10), S3358 (6), S6667 (5) | measured |
-| Cognitive-complexity findings (S3776, default threshold 15) | 0 | measured |
+| Cognitive-complexity findings (S3776, threshold 15) | **0 under the default profile** (rule S3776 is not active there, so nothing was measured); **10 after enabling S3776** in the `ApexPost way` profile (section 13) | measured |
 | Highest cyclomatic complexity | `CounterSaleRequestValidator.IsValidRequest` = **28** (then `CompleteAsync` 47 as a whole method, see "Not fixed") | measured (CA1502) |
 | Server baseline | see section 7 | SonarQube |
 
@@ -163,30 +163,32 @@ Still open, and not hidden: the Overall Code tab shows reliability **C** (4 issu
 
 ## 13. Cognitive complexity (rule S3776) and the final gate (2026-12-14)
 
-Section 3 reported 0 findings for rule S3776 because that rule is **not active** in SonarQube's built-in C# profile, so the
-refactor in section 3 (a cyclomatic-28 method) was never measured as cognitive complexity. To measure it, a copy of the default
+Section 1 reports 0 findings for rule S3776 under the default profile because that rule is **not active** in SonarQube's built-in C# profile, so
+the refactor in section 3 (a cyclomatic-28 method) was never measured as cognitive complexity. To measure it, a copy of the default
 profile named **`ApexPost way`** was created with S3776 activated (threshold 15, severity Critical) and assigned to both
 projects. Both the original commit (`ApexPost-Baseline`) and the current code were analysed again with it.
 
 | | Before (commit `160cc1b`) | After |
 |---|---|---|
 | Methods or files over cognitive complexity 15 | **10** | **5** |
-| `CounterSaleService` (the request-validation method) | **75** | below 15 (moved into `CounterSaleRequestValidator`, section 3) |
+| `CounterSaleService.cs` (file-level finding) | **75** | below 15 (`PersistSaleAsync` extracted) |
 | `SyncService.SyncPendingScansAsync` | **50** | below 15 (split into `CheckSyncAllowed`, `BuildBatches`, `UploadAllAsync`, `UploadBatchAsync`, `ApplyResponseAsync`, `CompleteSync`) |
 | `TrackedShipment.UpdateDetails` | 16 | below 15 (`KeepOrTrim`, `ValidatedWeight`, `ValidatedDeclaredValue`) |
 | `Web/DependencyInjection.AddCounterSaleConfiguration` | 22 | below 15 (`ReadDecimal`, `ReadPricingRule`, `ReadWeightLimits`) |
 | `DemoDataProvisioner.ProvisionAsync` | 17 | below 15 (`ValidateArguments`) |
-| `Api/Program.cs` (top-level) | 24 | below 15 (`JwtBearerProblemDetailsEvents`) |
+| `Api/Program.cs` (top-level) | 24 | **17, still over the limit** (the JWT events moved to `JwtBearerProblemDetailsEvents`; not reduced further) |
 | Reliability issues (S6964, S6966) | 39 (reliability E, 24 bugs) | **0** |
 
 The refactors keep behaviour: every test suite is green (Domain 330, Offline 60, Api 49, Unit 283, Integration 44, Application
-217, Specs 71, Admin 36, Observability 15, Web 82; 0 skipped with the SQL tests enabled). Also fixed: `SensitiveDataEnricher.Clean`
-(20 to below 15) and `AdminApi.ParseProblem` (26 to below 15).
+217, Specs 71, Admin 36, Observability 15, Web 82; 0 skipped with the SQL tests enabled). `SensitiveDataEnricher.Clean` and `AdminApi.ParseProblem` were also split into helpers
+(Sonar did not list them among the 10 at the baseline).
 
 Screenshots: `docs/week6/sonar/sonar-s3776-before.png` and `sonar-s3776-after.png` (the S3776 issue lists), `sonar-after-dashboard.png`.
 
-**Still open, not hidden:** 5 S3776 findings that are not new code and were left alone: three top-level console programs under `tools/`
-(`Courier.Offline.Console/Program.cs`, `DemoSeed/Program.cs` twice) and `Web/Controllers/TransactionsController.cs` (a 46 on one method).
+**Still open, not hidden:** 5 S3776 findings remain (measured by the last scan, 2026-12-14). Four are in code this work did not touch:
+`tools/ApexPost.Courier.Offline.Console/Program.cs` (43), `tools/ApexPost.DemoSeed/Program.cs` (35, and 30 in one local function) and
+`src/ApexPost.Web/Controllers/TransactionsController.cs` (46 on one method). The fifth is `src/ApexPost.Api/Program.cs` (17, down from 24),
+which was reduced but is still over the limit of 15. None of the five is new code, so the quality gate does not fail on them.
 
 **Gate:** `ApexPost Gate` (coverage on new code >= 80 %) is **OK**: new-code coverage 80.4 %, 0 Blocker, 0 High, 0 duplication on new
 code, ratings A. The first run with the rule on failed (one new High issue in `SyncService`, which an earlier Week 6 fix had touched,

@@ -47,19 +47,27 @@ In Visual Studio / VS Code every test shows up in **Test Explorer** (xUnit). To 
 
 ### Last full run
 
+Measured on 2026-12-14 with `dotnet test ApexPost.sln` and **no** SQL Server connection configured:
+
 | Project | Level | Passed | Skipped | Failed |
 |---|---|---:|---:|---:|
-| `ApexPost.UnitTests` (new) | unit, Moq, fake `HttpMessageHandler`, TDD | 207 | 0 | 0 |
-| `ApexPost.IntegrationTests` (new) | SQLite repositories, API through `WebApplicationFactory` | 39 | 0 | 0 |
-| `ApexPost.Specs` (new) | Reqnroll BDD: 8 features (API level: shipments; service level: scan sync, money orders, inventory, staff sign-in) | 71 | 0 | 0 |
+| `ApexPost.UnitTests` | unit, Moq, fake `HttpMessageHandler`, TDD | 283 | 0 | 0 |
+| `ApexPost.IntegrationTests` | SQLite repositories, API through `WebApplicationFactory` | 44 | 0 | 0 |
+| `ApexPost.Specs` | Reqnroll BDD: 8 features (API level: shipments; service level: scan sync, money orders, inventory, staff sign-in) | 71 | 0 | 0 |
 | `ApexPost.Domain.Tests` | unit | 330 | 0 | 0 |
-| `ApexPost.Application.Tests` | unit + file persistence + opt-in SQL Server | 168 | 22 | 0 |
-| `ApexPost.Api.Tests` | unit | 39 | 0 | 0 |
-| `ApexPost.Courier.Offline.Tests` | real Couchbase Lite on a temp folder | 53 | 0 | 0 |
-| `ApexPost.Web.IntegrationTests` | MVC pipeline + opt-in SQL Server | 76 | 5 | 0 |
-| **Total** | | **983** | **27** | **0** |
+| `ApexPost.Application.Tests` | unit + file persistence + opt-in SQL Server | 195 | 22 | 0 |
+| `ApexPost.Api.Tests` | unit | 49 | 0 | 0 |
+| `ApexPost.Courier.Offline.Tests` | real Couchbase Lite on a temp folder | 60 | 0 | 0 |
+| `ApexPost.Web.IntegrationTests` | MVC pipeline + opt-in SQL Server | 77 | 5 | 0 |
+| `ApexPost.Admin.Tests` | Admin panel (typed client wrapper, login endpoint, dashboard stats, chart components) | 36 | 0 | 0 |
+| `ApexPost.Observability.Tests` | log masking, telemetry setup | 15 | 0 | 0 |
+| **Total** | | **1160** | **27** | **0** |
 
-The 27 skipped tests are the opt-in SQL Server tests (they need `APEXPOST_SQL_TEST_CONNECTION`, see above). With LocalDB enabled the whole solution gives **1010 passed, 0 skipped, 0 failed** ([docs/evidence/test-run-with-sqlserver.txt](docs/evidence/test-run-with-sqlserver.txt)); the default run is [docs/evidence/test-run.txt](docs/evidence/test-run.txt).
+**About the 27 skipped tests.** They are *environment-dependent*, not failures. 22 are in `ApexPost.Application.Tests` and 5 in `ApexPost.Web.IntegrationTests`;
+all of them need a real SQL Server (LocalDB) and are marked with the skip reason "Set APEXPOST_SQL_TEST_CONNECTION to run ...". When SQL Server is
+not available, or the variable is not set, xUnit reports them as *Skipped* and the run still ends with **0 failed**. Setting the variable
+(see "Build and test" above) runs them: the whole solution then gives **1187 passed, 0 skipped, 0 failed** (measured 2026-12-14).
+The two older evidence files are [docs/evidence/test-run-with-sqlserver.txt](docs/evidence/test-run-with-sqlserver.txt) and [docs/evidence/test-run.txt](docs/evidence/test-run.txt) (Week 5; they predate the Week 6 projects, so their totals are lower).
 
 ### Code coverage (evidence, not a target)
 
@@ -264,6 +272,13 @@ dotnet run --project src/ApexPost.Admin                                # termina
 
 Sign in with the e-mail and password of an Administrator from the staff table (for example the imported demo administrator `administrator04@example.test` and the demo password you set). The API base address is `Api:BaseUrl` (`Api__BaseUrl` as an environment variable).
 Tests: `dotnet test tests/ApexPost.Admin.Tests`.
+
+### Week 6: known limitations (stated openly)
+
+* **Cognitive complexity:** 5 S3776 findings are still open: `tools/ApexPost.Courier.Offline.Console/Program.cs` (43), `tools/ApexPost.DemoSeed/Program.cs` (35 and 30), `Web/Controllers/TransactionsController.cs` (46), all untouched, and `src/ApexPost.Api/Program.cs` (17, reduced from 24, still over 15). See QUALITY-REPORT.md section 13.
+* **Admin sign-in:** rate-limited (5 attempts per minute per address) but **no account lockout, no multi-factor sign-in and no password reset** (ADMIN-PANEL.md, "Limitations").
+* **Telemetry:** OpenTelemetry (console exporter, optional OTLP), **not Application Insights**.
+* **Tests:** the 27 SQL Server tests are skipped unless `APEXPOST_SQL_TEST_CONNECTION` is set (see "Last full run").
 
 ### Week 6: logging, tracing and the evidence documents
 
