@@ -51,6 +51,14 @@ Week 3 (the Week 5 drafts, by contrast, are marked `AI-ASSISTED` and logged in `
 scope of the commits, not a claim about how much of each was written by the tool. This is the full list of commits with this trailer
 (`git log --grep="Co-authored-by: Copilot"`).
 
+## Commit authorship
+
+79 commits from 3 to 16 November 2026 (Weeks 3 and 4) show the author `User <user@example.com>`. They are my own work, made on my
+machine before I had set my git name and e-mail, so git used its default identity. Nothing was rewritten: the history and the
+commit hashes are unchanged, and a `.mailmap` file in the repository root maps that identity to my name, so `git log` and
+`git shortlog` show all commits under my name (GitHub's web page does not read `.mailmap` and still shows "User" for them).
+Where an AI tool helped in those weeks (GitHub Copilot) it is disclosed above, including the commits with a co-author trailer.
+
 ## Checking
 I read and ran the generated code and can explain it. Every claim in the
 reports comes from a real run on my machine; where something could not be
