@@ -36,7 +36,7 @@ The Admin panel images are headless-browser captures of the running panel. The `
 | `debugger/debug-3-clrstack.txt` | `clrthreads`, `clrstack` on two threads, `dumpheap -stat` and `gcroot` from a second dump of the same lab (text output, no screenshot; the dump was deleted) |
 | `debugger/debug-1-conditional-breakpoint.png`, `debugger/debug-1-tracepoint-output.png`, `debugger/debug-2-diagnostic-tools.png` | Visual Studio: breakpoint condition panel, tracepoint output (`batchCount=1 items=101`), Diagnostic Tools memory snapshot with `System.String` on top |
 | `burp/idor-before-after-test-run.txt` | IDOR (F-07): the five fix tests fail on the code before the fix and pass now (text output; no vulnerable code was brought back into the project) |
-| `burp/burp-01` to `burp/burp-14`, `burp/burp-16` to `burp/burp-19` | Burp Suite proxy history (see SECURITY-FINDINGS.md section 3); tokens and cookie values blacked out |
+| `burp/burp-01` to `burp/burp-14`, `burp/burp-16` to `burp/burp-20` | Burp Suite proxy history (see SECURITY-FINDINGS.md section 3); tokens and cookie values blacked out |
 
 ## Before committing screenshots
 
