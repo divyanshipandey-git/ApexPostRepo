@@ -54,7 +54,7 @@ public sealed class ShipmentsController : ControllerBase
         [FromQuery] ShipmentFilter filter, CancellationToken cancellationToken)
         => await _shipments.GetShipmentsAsync(filter, cancellationToken);
 
-    /// <summary>Get a paged list of shipments with nested recipient and latest scan (v2).</summary>
+    /// <summary>Get a paged list of shipments with nested recipient and latest scan (v2). For non-admin callers the recipient phone is masked; open one shipment to read it in full.</summary>
     /// <param name="filter">Paging and filter parameters. Default page size is 20, maximum 50.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpGet(Name = nameof(GetShipmentsV2))]
@@ -64,7 +64,7 @@ public sealed class ShipmentsController : ControllerBase
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<V2PagedResponse<V2ShipmentSummary>>> GetShipmentsV2(
         [FromQuery] ShipmentFilter filter, CancellationToken cancellationToken)
-        => await _shipments.GetShipmentsV2Async(filter, cancellationToken);
+        => await _shipments.GetShipmentsV2Async(filter, cancellationToken, maskRecipientPhone: !User.IsInRole("Admin"));
 
     // ------------------------------------------------------------------- get
 

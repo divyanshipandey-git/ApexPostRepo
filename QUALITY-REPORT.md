@@ -186,7 +186,7 @@ projects. Both the original commit (`ApexPost-Baseline`) and the current code we
 | `Api/Program.cs` (top-level) | 24 | below 15 (JWT events moved to `JwtBearerProblemDetailsEvents`, security headers to `SecurityHeadersExtensions`, Swagger UI set-up to `SwaggerUiExtensions`; 4 new integration tests, `SecurityHeadersAndSwaggerTests`) |
 | Reliability issues (S6964, S6966) | 39 (reliability E, 24 bugs) | **0** |
 
-The refactors keep behaviour: every test suite is green (Domain 330, Offline 60, Api 55, Unit 283, Integration 48, Application
+The refactors keep behaviour: every test suite is green (Domain 330, Offline 60, Api 63, Unit 283, Integration 51, Application
 217, Specs 71, Admin 36, Observability 15, Web 92; 0 skipped with the SQL tests enabled). `SensitiveDataEnricher.Clean` and `AdminApi.ParseProblem` were also split into helpers
 (Sonar did not list them among the 10 at the baseline).
 

@@ -266,6 +266,40 @@ public sealed class ShipmentApiEndpointTests : IDisposable
         Assert.Equal(3, body.GetProperty("totalCount").GetInt32());
     }
 
+    // ------------------------------------------------------------------ data minimisation (F-12)
+
+    [Fact]
+    public async Task GetShipments_ListAsCourier_MasksTheRecipientPhone()
+    {
+        await CreateShipmentAsAdminAsync();
+
+        var body = await JsonOf(await ClientFor(TestJwt.Courier()).GetAsync("/api/v2/shipments"));
+
+        var phone = body.GetProperty("items")[0].GetProperty("recipient").GetProperty("phone").GetString();
+        Assert.Equal("+******00", phone);
+        Assert.DoesNotContain("55501", phone);
+    }
+
+    [Fact]
+    public async Task GetShipments_ListAsAdmin_ShowsTheFullRecipientPhone()
+    {
+        await CreateShipmentAsAdminAsync();
+
+        var body = await JsonOf(await ClientFor(TestJwt.Admin()).GetAsync("/api/v2/shipments"));
+
+        Assert.Equal("+15550100", body.GetProperty("items")[0].GetProperty("recipient").GetProperty("phone").GetString());
+    }
+
+    [Fact]
+    public async Task GetShipment_DetailAsCourier_StillShowsTheFullPhoneSoTheParcelCanBeDelivered()
+    {
+        await CreateShipmentAsAdminAsync();
+
+        var body = await JsonOf(await ClientFor(TestJwt.Courier()).GetAsync($"/api/v2/shipments/{Tracking}"));
+
+        Assert.Equal("+15550100", body.GetProperty("recipient").GetProperty("phone").GetString());
+    }
+
     // ------------------------------------------------------------------ status changes (R1)
 
     [Fact]

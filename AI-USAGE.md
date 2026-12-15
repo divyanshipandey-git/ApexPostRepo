@@ -17,7 +17,8 @@
   tests; the account lockout for administrator sign-in (`LoginLockout`) with tests; the tracking-number search box in the admin
   panel; the IDOR "before the fix" evidence (the code from just before the fix was built in a temp folder and run on localhost
   beside the fixed code, requests sent with curl); the dump of the running API and the reading of all its thread stacks
-  (`dotnet-dump`); and the matching updates to the reports. These were AI-written, not done by me by hand.
+  (`dotnet-dump`); the removal of the `Server` header and the masking of the recipient phone in courier list responses (F-12
+  mitigation, `ContactMasking`) with tests; and the matching updates to the reports. These were AI-written, not done by me by hand.
 
 ## What I did myself
 - Chose the approach and the scope, and reviewed and ran the code and tests.

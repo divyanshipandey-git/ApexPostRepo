@@ -27,7 +27,7 @@ public interface IShipmentApiService
     Task DeleteShipmentAsync(string trackingNumber, CancellationToken cancellationToken = default);
 
     // v2 (nested recipient + latestScan)
-    Task<V2DTOs.V2PagedResponse<V2DTOs.V2ShipmentSummary>> GetShipmentsV2Async(ShipmentFilter filter, CancellationToken cancellationToken = default);
+    Task<V2DTOs.V2PagedResponse<V2DTOs.V2ShipmentSummary>> GetShipmentsV2Async(ShipmentFilter filter, CancellationToken cancellationToken = default, bool maskRecipientPhone = false);
     Task<V2DTOs.V2ShipmentDetail> GetShipmentV2Async(string trackingNumber, CancellationToken cancellationToken = default, string? onlyScansOfCourier = null);
     Task<IReadOnlyList<V2DTOs.V2ScanSummary>> GetScanHistoryV2Async(string trackingNumber, CancellationToken cancellationToken = default, string? onlyScansOfCourier = null);
     Task<V2DTOs.V2ShipmentDetail> CreateShipmentV2Async(CreateShipmentRequest request, CancellationToken cancellationToken = default);
@@ -161,7 +161,7 @@ public sealed class ShipmentApiService : IShipmentApiService
     // v2 Methods
     // =========================================================================
 
-    public async Task<V2DTOs.V2PagedResponse<V2DTOs.V2ShipmentSummary>> GetShipmentsV2Async(ShipmentFilter filter, CancellationToken cancellationToken = default)
+    public async Task<V2DTOs.V2PagedResponse<V2DTOs.V2ShipmentSummary>> GetShipmentsV2Async(ShipmentFilter filter, CancellationToken cancellationToken = default, bool maskRecipientPhone = false)
     {
         var page = Math.Max(1, filter.Page);
         var pageSize = Math.Clamp(filter.PageSize, 1, ShipmentFilter.MaxPageSize);
@@ -178,7 +178,7 @@ public sealed class ShipmentApiService : IShipmentApiService
 
         return new V2DTOs.V2PagedResponse<V2DTOs.V2ShipmentSummary>
         {
-            Items = shipments.Select(MapToV2Summary).ToList(),
+            Items = shipments.Select(s => MapToV2Summary(s, maskRecipientPhone)).ToList(),
             Page = page,
             PageSize = pageSize,
             TotalCount = totalCount
@@ -383,7 +383,7 @@ public sealed class ShipmentApiService : IShipmentApiService
     // v2 Mapping helpers
     // =========================================================================
 
-    private static V2DTOs.V2ShipmentSummary MapToV2Summary(TrackedShipment s)
+    private static V2DTOs.V2ShipmentSummary MapToV2Summary(TrackedShipment s, bool maskRecipientPhone)
     {
         var latestScan = s.Scans.OrderByDescending(scan => scan.ScannedAtUtc).FirstOrDefault();
         
@@ -394,7 +394,7 @@ public sealed class ShipmentApiService : IShipmentApiService
             Recipient = new V2DTOs.V2RecipientInfo
             {
                 Name = s.RecipientName,
-                Phone = s.RecipientPhone,
+                Phone = maskRecipientPhone ? ContactMasking.MaskPhone(s.RecipientPhone) : s.RecipientPhone,
                 Address = s.RecipientAddress,
                 City = s.RecipientCity,
                 PostalCode = s.RecipientPostalCode,

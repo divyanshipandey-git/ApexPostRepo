@@ -52,21 +52,21 @@ Measured on 2026-12-14 with `dotnet test ApexPost.sln` and **no** SQL Server con
 | Project | Level | Passed | Skipped | Failed |
 |---|---|---:|---:|---:|
 | `ApexPost.UnitTests` | unit, Moq, fake `HttpMessageHandler`, TDD | 283 | 0 | 0 |
-| `ApexPost.IntegrationTests` | SQLite repositories, API through `WebApplicationFactory` | 48 | 0 | 0 |
+| `ApexPost.IntegrationTests` | SQLite repositories, API through `WebApplicationFactory` | 51 | 0 | 0 |
 | `ApexPost.Specs` | Reqnroll BDD: 8 features (API level: shipments; service level: scan sync, money orders, inventory, staff sign-in) | 71 | 0 | 0 |
 | `ApexPost.Domain.Tests` | unit | 330 | 0 | 0 |
 | `ApexPost.Application.Tests` | unit + file persistence + opt-in SQL Server | 195 | 22 | 0 |
-| `ApexPost.Api.Tests` | unit (incl. administrator sign-in and the account lockout) | 55 | 0 | 0 |
+| `ApexPost.Api.Tests` | unit (incl. administrator sign-in, the account lockout and phone masking) | 63 | 0 | 0 |
 | `ApexPost.Courier.Offline.Tests` | real Couchbase Lite on a temp folder | 60 | 0 | 0 |
 | `ApexPost.Web.IntegrationTests` | MVC pipeline + opt-in SQL Server | 87 | 5 | 0 |
 | `ApexPost.Admin.Tests` | Admin panel (typed client wrapper, login endpoint, dashboard stats, chart components) | 36 | 0 | 0 |
 | `ApexPost.Observability.Tests` | log masking, telemetry setup | 15 | 0 | 0 |
-| **Total** | | **1180** | **27** | **0** |
+| **Total** | | **1191** | **27** | **0** |
 
 **About the 27 skipped tests.** They are *environment-dependent*, not failures. 22 are in `ApexPost.Application.Tests` and 5 in `ApexPost.Web.IntegrationTests`;
 all of them need a real SQL Server (LocalDB) and are marked with the skip reason "Set APEXPOST_SQL_TEST_CONNECTION to run ...". When SQL Server is
 not available, or the variable is not set, xUnit reports them as *Skipped* and the run still ends with **0 failed**. Setting the variable
-(see "Build and test" above) runs them: the whole solution then gives **1207 passed, 0 skipped, 0 failed** (measured 2026-12-14).
+(see "Build and test" above) runs them: the whole solution then gives **1218 passed, 0 skipped, 0 failed** (measured 2026-12-15).
 The two older evidence files are [docs/evidence/test-run-with-sqlserver.txt](docs/evidence/test-run-with-sqlserver.txt) and [docs/evidence/test-run.txt](docs/evidence/test-run.txt) (Week 5; they predate the Week 6 projects, so their totals are lower).
 
 ### Code coverage (evidence, not a target)
