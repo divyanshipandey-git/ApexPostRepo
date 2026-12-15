@@ -22,6 +22,8 @@ generated code (`ApexPost.Client.cs`, EF migrations) excluded.
 
 Coverage input: the Week 5 suite via `coverlet.collector`, converted to OpenCover by `scripts/sonar-scan.ps1`.
 
+The script runs the test projects one after another. In the final scan rounds the unit-test project once waited forever for a key press when started from a real console window (found with `dotnet-dump`; the cause, `ConsoleMenu.WaitForKey`, is fixed with an injectable `PressAnyKey`). The sequential loop in the script was added afterwards as a second safeguard and has the same effect on the coverage files; the final numbers in this report come from a scan run that way.
+
 ## 2. Quality gate
 
 `ApexPost Gate` (conditions on **new code**, because gating legacy code blocks every pull request):

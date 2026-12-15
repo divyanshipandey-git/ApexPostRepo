@@ -25,7 +25,10 @@ dotnet sonarscanner begin `
     "/d:sonar.exclusions=$exclusions" "/d:sonar.coverage.exclusions=$coverageExclusions"
 
 dotnet build ApexPost.sln --no-incremental
-dotnet test ApexPost.sln --no-build --collect:"XPlat Code Coverage" --results-directory cov -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+# One test project at a time: running them in parallel from a real console window once left the unit-test run waiting forever.
+foreach ($project in (Get-ChildItem tests -Directory)) {
+    dotnet test $project.FullName --no-build --collect:"XPlat Code Coverage" --results-directory cov -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+}
 
 dotnet sonarscanner end "/d:sonar.token=$env:SONAR_TOKEN"
 Write-Host "Done. Open $HostUrl/dashboard?id=$ProjectKey"
