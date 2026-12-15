@@ -16,6 +16,9 @@ using ApexPost.Observability;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Do not announce the web server product and version in a Server header (reduces fingerprinting).
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
+
 // Structured logging (Serilog) + OpenTelemetry tracing/metrics. Configuration: "Serilog" and "Telemetry" sections.
 builder.AddApexPostObservability("ApexPost.Api", includeSql: true);
 
