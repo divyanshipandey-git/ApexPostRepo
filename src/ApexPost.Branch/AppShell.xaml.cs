@@ -17,6 +17,8 @@ public partial class AppShell : Shell
         var list = new ShipmentListViewModel(services.Data, services.Changes);
         var dashboard = new DashboardViewModel(services.Data, services.Session, list, services.Changes);
 
+        Helpers.ThemeManager.UpdateShellIconColor(Helpers.ThemeManager.IsDark, this);
+
         BindingContext = new ShellViewModel(services.Data, services.Session);
 
         DashboardContent.Content = new DashboardPage(dashboard);

@@ -30,7 +30,26 @@ public static class ThemeManager
 
         merged.Add(dark ? new DarkTheme() : new LightTheme());
 
+        UpdateShellIconColor(dark);
+
         // Also tell the OS-drawn parts (status bar, system dialogs) which theme the app uses.
         app.UserAppTheme = dark ? AppTheme.Dark : AppTheme.Light;
+    }
+
+    /// <summary>
+    /// On Windows the flyout (hamburger) icon is drawn in the window title bar, which follows the system colour, not the navy
+    /// app bar; on Android it sits on the navy bar. So the icon is white on Android and follows the theme text colour on Windows.
+    /// </summary>
+    public static void UpdateShellIconColor(bool dark, Shell? target = null)
+    {
+        var color = DeviceInfo.Platform == DevicePlatform.WinUI
+            ? (dark ? Colors.White : Color.FromArgb("#0F172A"))
+            : Colors.White;
+
+        var shell = target ?? Shell.Current;
+        if (shell is not null)
+        {
+            Shell.SetForegroundColor(shell, color);
+        }
     }
 }

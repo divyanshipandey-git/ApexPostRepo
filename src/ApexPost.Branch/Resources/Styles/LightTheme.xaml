@@ -21,4 +21,11 @@
     <Color x:Key="DangerBackground">#FEE2E2</Color>
     <Color x:Key="Disabled">#94A3B8</Color>
 
+    <Color x:Key="HeroStart">#1E3A8A</Color>
+    <Color x:Key="HeroEnd">#2563EB</Color>
+    <Color x:Key="HeroText">#FFFFFF</Color>
+    <Color x:Key="HeroSubText">#DBEAFE</Color>
+
+    <Color x:Key="OnDanger">#FFFFFF</Color>
+
 </ResourceDictionary>

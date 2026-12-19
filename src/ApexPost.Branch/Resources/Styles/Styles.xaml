@@ -20,16 +20,17 @@
         <Setter Property="TextColor" Value="{DynamicResource TextPrimary}" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="{OnPlatform Android=15, WinUI=14, Default=14}" />
+        <Setter Property="LineBreakMode" Value="WordWrap" />
     </Style>
     <Style TargetType="Label" BasedOn="{StaticResource BaseLabel}" />
 
     <Style x:Key="HeadlineLabel" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
-        <Setter Property="FontSize" Value="{OnPlatform Android=26, WinUI=30, Default=26}" />
+        <Setter Property="FontSize" Value="{OnPlatform Android=22, WinUI=24, Default=22}" />
     </Style>
     <Style x:Key="TitleLabel" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
-        <Setter Property="FontSize" Value="{OnPlatform Android=18, WinUI=18, Default=18}" />
+        <Setter Property="FontSize" Value="{OnPlatform Android=16, WinUI=16, Default=16}" />
     </Style>
     <Style x:Key="CaptionLabel" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
         <Setter Property="TextColor" Value="{DynamicResource TextSecondary}" />
@@ -39,7 +40,20 @@
         <Setter Property="TextColor" Value="{DynamicResource Danger}" />
     </Style>
     <Style x:Key="StatValueLabel" TargetType="Label" BasedOn="{StaticResource HeadlineLabel}">
-        <Setter Property="FontSize" Value="{OnPlatform Android=32, WinUI=36, Default=32}" />
+        <Setter Property="FontSize" Value="{OnPlatform Android=28, WinUI=30, Default=28}" />
+    </Style>
+
+    <Style x:Key="SectionLabel" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="FontSize" Value="{OnPlatform Android=13, WinUI=12, Default=12}" />
+        <Setter Property="TextColor" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="CharacterSpacing" Value="1" />
+    </Style>
+    <Style x:Key="HeroTitleLabel" TargetType="Label" BasedOn="{StaticResource HeadlineLabel}">
+        <Setter Property="TextColor" Value="{DynamicResource HeroText}" />
+    </Style>
+    <Style x:Key="HeroSubLabel" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
+        <Setter Property="TextColor" Value="{DynamicResource HeroSubText}" />
     </Style>
 
     <!-- ===== Input controls ===== -->
@@ -107,7 +121,7 @@
     </Style>
     <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
         <Setter Property="BackgroundColor" Value="{DynamicResource Danger}" />
-        <Setter Property="TextColor" Value="White" />
+        <Setter Property="TextColor" Value="{DynamicResource OnDanger}" />
     </Style>
     <Style x:Key="TextButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
         <Setter Property="BackgroundColor" Value="Transparent" />

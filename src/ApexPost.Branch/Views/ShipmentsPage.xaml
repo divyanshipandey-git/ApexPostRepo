@@ -108,7 +108,7 @@
             </Grid>
         </Grid>
 
-        <Button AbsoluteLayout.LayoutBounds="0.97,0.865,56,56"
+        <Button AbsoluteLayout.LayoutBounds="0.97,0.79,56,56"
                 AbsoluteLayout.LayoutFlags="PositionProportional"
                 ImageSource="icon_add.png"
                 BackgroundColor="{DynamicResource Accent}"

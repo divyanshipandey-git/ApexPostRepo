@@ -50,11 +50,11 @@ A cross-platform control such as `Entry` has no drawing code. At run time MAUI c
 Handler customisations (`HandlerCustomizations.cs`, registered in `MauiProgram`):
 1. **Entry**: Android removes the underline tint of the `EditText`; Windows removes the `TextBox` border (the surrounding `Border` draws the frame).
 2. **Picker**: the same flat look on both platforms.
-3. **Button**: Android removes the raised shadow animation and the ALL-CAPS text; Windows removes the hover border.
+3. **Button**: Android removes the raised shadow animation and the ALL-CAPS text; Windows turns off the system focus rectangle.
 
 Visible differences between Android and Windows (all through `OnPlatform`/`OnIdiom` in `Styles.xaml` and the pages): larger fonts, taller buttons and fully rounded (pill) buttons and cards on Android versus smaller fonts, 40 px buttons and 6-8 px corners on Windows; phone layout with a full-width floating bar versus a fixed-width centred bar on desktop; the 2x2 versus 4x1 dashboard grid.
 
-Reusable ContentViews with `BindableProperty`: `StatusBadge` (Status), `StatCard` (Title, Value, Accent), `FormField` (Caption, Text, ErrorText, Placeholder, InputKeyboard, IsEditable), `ErrorBanner` (Message, ShowRetry, RetryCommand), `FloatingBottomBar` (ActiveRoute).
+Reusable ContentViews with `BindableProperty`: `StatusBadge` (Status), `StatCard` (Title, Value, Accent), `ActionTile` (Title, Subtitle, Command), `FormField` (Caption, Text, ErrorText, Placeholder, InputKeyboard, IsEditable), `ErrorBanner` (Message, ShowRetry, RetryCommand), `FloatingBottomBar` (ActiveRoute).
 
 ## 5. MVVM
 

@@ -7,9 +7,15 @@
        FlyoutBehavior="Flyout"
        Shell.BackgroundColor="{DynamicResource ChromeBackground}"
        Shell.TitleColor="{DynamicResource ChromeText}"
-       Shell.ForegroundColor="{DynamicResource ChromeText}"
        Shell.FlyoutBackgroundColor="{DynamicResource ChromeBackground}"
        Title="ApexPost Branch">
+
+    <Shell.TitleView>
+        <Grid HeightRequest="48" VerticalOptions="Fill">
+            <Label Text="ApexPost Branch" TextColor="{DynamicResource ChromeText}" FontFamily="OpenSansSemibold" FontSize="18"
+                   VerticalOptions="Center" Margin="4,0,0,0" />
+        </Grid>
+    </Shell.TitleView>
 
     <Shell.FlyoutHeader>
         <Grid BackgroundColor="{DynamicResource ChromeBackground}" Padding="20,28,20,20" RowDefinitions="Auto,Auto,Auto" RowSpacing="2">
