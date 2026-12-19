@@ -19,7 +19,6 @@ public static class HandlerCustomizations
             handler.PlatformView.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
 #elif WINDOWS
             handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
-            handler.PlatformView.Resources["TextControlBorderThemeThicknessFocused"] = new Microsoft.UI.Xaml.Thickness(0);
 #endif
         });
 
@@ -40,7 +39,7 @@ public static class HandlerCustomizations
             handler.PlatformView.StateListAnimator = null;
             handler.PlatformView.SetAllCaps(false);
 #elif WINDOWS
-            handler.PlatformView.Resources["ButtonBorderBrushPointerOver"] = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            handler.PlatformView.UseSystemFocusVisuals = false;
 #endif
         });
     }
