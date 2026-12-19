@@ -1,0 +1,106 @@
+# ApexPost Branch App: design (Weeks 7 and 8)
+
+The ApexPost Branch App is a .NET MAUI app (Android and Windows) for branch staff. It lists shipments, shows one shipment with its scan history, and creates, edits and deletes shipments. Week 7 built it on in-memory sample data; Week 8 connected it to the real API by changing one line in `App.xaml.cs`.
+
+## 1. Project structure
+
+One MAUI project, `src/ApexPost.Branch`, in the existing solution. It references only `ApexPost.Client` (the NSwag typed client from Week 4). The target frameworks are `net10.0-android` and `net10.0-windows10.0.19041.0` (Windows is added only when building on Windows).
+
+| Folder | What is in it |
+|---|---|
+| `Platforms/Android`, `Platforms/Windows` | Entry points, manifests, and the per-platform API address (`ApiAddress.Android.cs`, `ApiAddress.Windows.cs`) |
+| `Resources` | App icon, splash, images, fonts (Open Sans, SIL OFL licence in `Resources/Fonts/OFL.txt`) and `Styles/` (Colors, Styles, LightTheme, DarkTheme) |
+| `Models` | `Shipment`, `ScanEvent`, `ShipmentStatus`, paging and draft records |
+| `Helpers` | Own MVVM code: `ObservableObject`, `RelayCommand`, `AsyncRelayCommand`; also `ThemeManager`, the markup extension `AppText`, a page-appearing behaviour |
+| `Services` | `IShipmentDataService` with `InMemoryShipmentDataService` and `ApiShipmentDataService`, `SessionState`, `Navigator`, error mapping |
+| `ViewModels` | One per screen (`LoginViewModel`, `DashboardViewModel`, `ShipmentListViewModel`, `ShipmentDetailsViewModel`, `ShipmentEditViewModel`, `SettingsViewModel`) plus `ShellViewModel` and `ViewModelBase` |
+| `Views`, `Controls`, `Converters` | Pages and ContentViews; reusable controls; value converters |
+
+No MVVM NuGet package is used (no CommunityToolkit.Mvvm) and there is no dependency-injection container. `App` creates the session and the data service once and passes them down through constructors.
+
+### Platform abstraction
+The API base address differs per platform, so it lives in one partial class: `ApiAddress` (shared) with `PlatformBaseAddress()` implemented in `Platforms/Android` (`http://10.0.2.2:54403/`, the emulator's name for the PC) and `Platforms/Windows` (`https://localhost:54402/`). Nothing else in the app knows the address.
+
+### How a MAUI control becomes a native control (handlers)
+A cross-platform control such as `Entry` has no drawing code. At run time MAUI creates a **handler** for it (`EntryHandler`), and the handler creates the native control: an `EditText` on Android and a `TextBox` on Windows. The handler has a **mapper**: a table from each property (`Text`, `TextColor`, ...) to code that applies it to the native view. `HandlerCustomizations.cs` adds to those mappers with `Mapper.AppendToMapping`, so my code runs after MAUI's own mapping and can reach the native view (`handler.PlatformView`) where the cross-platform API has no property.
+
+## 2. XAML decisions
+
+* **Hierarchy and namespaces.** Every page declares `x:Class` (its code-behind partial class), the default MAUI namespace, `xmlns:x`, and `xmlns:` prefixes for my own namespaces (`helpers`, `controls`, `converters`). `x:Name` is used where code or another element must refer to an element (for example `x:Reference Root` inside reusable controls, the Shell content hosts).
+* **Property elements and attached properties.** Property-element syntax for things that are not a string (`Border.StrokeShape`, `CollectionView.EmptyView`, `Shell.FlyoutHeader`); attached properties for layout (`Grid.Row`, `AbsoluteLayout.LayoutBounds`, `BindableLayout.ItemsSource`, `Shell.BackgroundColor`).
+* **XAML compilation (XamlC).** Every XAML file has `<?xaml-comp compile="true" ?>`. XamlC turns the XAML into IL at build time instead of parsing text at run time, so a wrong property name, an unknown type or a bad value is a **build error** (I met one: a `Style` BasedOn written in a form XamlC rejected), and start-up is faster.
+* **Markup extensions.** `{StaticResource}` for things that never change (brand colours, explicit styles), `{DynamicResource}` for everything that changes with the theme, `{Binding}` with a converter (`StatusToColorConverter`, `LocalDateTimeConverter`, ...) or `StringFormat` (`'{0:F2} kg'` gives "2.50 kg"), `{x:Static}`/`{x:Type}` where needed, `{OnPlatform}` and `{OnIdiom}` for values that differ per platform or device (font sizes, corner radius, grid columns, paddings).
+* **Custom markup extension.** `{helpers:AppText SignInTitle}` (`AppTextExtension`) reads screen wording from one table (`UiText`). A missing key shows as `[Key]`, so a typo is visible at once.
+* **Styles.** `Resources/Styles/Styles.xaml`: implicit styles for `Label`, `Entry`, `Picker`, `Button`, `ContentPage`; explicit styles (`HeadlineLabel`, `CaptionLabel`, `ErrorLabel`, `CardBorder`, `ChipBorder`, `SecondaryButton`, `DangerButton`); `BasedOn` chains (`BaseButton` -> `SecondaryButton`, `BaseLabel` -> `HeadlineLabel` -> `StatValueLabel`).
+* **Light and dark themes at run time.** `LightTheme.xaml` and `DarkTheme.xaml` (each a `ResourceDictionary` with its own code-behind class) define the same keys (`PageBackground`, `CardBackground`, `TextPrimary`, ...). Styles use `{DynamicResource}`, and `ThemeManager.Apply` swaps the dictionary and sets `Application.UserAppTheme`, so all open screens change at once. The choice is saved with `Preferences` (only a bool).
+
+## 3. Layout choice per screen
+
+| Screen | Layouts, and why |
+|---|---|
+| Sign in | `ScrollView` > `VerticalStackLayout` (simple form that must scroll with the keyboard open); `HorizontalStackLayout` for button + spinner. Desktop gets wide side padding. |
+| Dashboard | `AbsoluteLayout` (floating bottom bar over the content) > `ScrollView` > `Grid` of four stat cards (2x2 on a phone, 4x1 on desktop via `OnIdiom`) and a `FlexLayout` of quick-action buttons that wraps. |
+| Shipments | `Grid` with rows search / chips / banner / list (`*`) / pager; `FlexLayout` wrapping status chips; `CollectionView` for the list; `AbsoluteLayout` for the floating "+" button and the bottom bar. |
+| Shipment details | `Grid` (header, switch buttons, banner, content `*`, action row). Content area holds two ContentViews: `OverviewView` (`ScrollView` > `Grid` label/value table) and `ScanHistoryView` (`CollectionView`). |
+| New / edit shipment | `ScrollView` > `VerticalStackLayout` of `FormField` controls; on desktop city / postal code / country share one `Grid` row. |
+| Settings | `AbsoluteLayout` > `ScrollView` > `VerticalStackLayout` of cards. |
+
+## 4. Handler customisations and Android / Windows differences
+
+Handler customisations (`HandlerCustomizations.cs`, registered in `MauiProgram`):
+1. **Entry**: Android removes the underline tint of the `EditText`; Windows removes the `TextBox` border (the surrounding `Border` draws the frame).
+2. **Picker**: the same flat look on both platforms.
+3. **Button**: Android removes the raised shadow animation and the ALL-CAPS text; Windows removes the hover border.
+
+Visible differences between Android and Windows (all through `OnPlatform`/`OnIdiom` in `Styles.xaml` and the pages): larger fonts, taller buttons and fully rounded (pill) buttons and cards on Android versus smaller fonts, 40 px buttons and 6-8 px corners on Windows; phone layout with a full-width floating bar versus a fixed-width centred bar on desktop; the 2x2 versus 4x1 dashboard grid.
+
+Reusable ContentViews with `BindableProperty`: `StatusBadge` (Status), `StatCard` (Title, Value, Accent), `FormField` (Caption, Text, ErrorText, Placeholder, InputKeyboard, IsEditable), `ErrorBanner` (Message, ShowRetry, RetryCommand), `FloatingBottomBar` (ActiveRoute).
+
+## 5. MVVM
+
+```
+View (XAML page)  ->  ViewModel  ->  IShipmentDataService  ->  ApiShipmentDataService  ->  ApexPostClient (NSwag typed client)  ->  ApexPost API
+                                       \-> InMemoryShipmentDataService (sample data, same shapes)
+```
+
+* `ObservableObject` (own `SetProperty` with `[CallerMemberName]`), `RelayCommand`, `AsyncRelayCommand` (blocks a second run while one is running, so a double tap sends one request).
+* One ViewModel per screen; lists are `ObservableCollection<T>`; `ViewModelBase` has `IsBusy`, `ErrorMessage`, `CanRetry`, `RetryCommand`.
+* `CanExecute` of **Save** comes from the form validation; **Sign in** is disabled until both fields have text.
+* Taps are commands: the list uses `SelectionChangedCommand`; the floating bar uses its own command; chips use a `TapGestureRecognizer` command.
+* Code-behind holds only `InitializeComponent`, the `BindingContext` and purely visual code (the bottom-bar highlight).
+* The data service is created once in `App` and passed through constructors; no container, no navigation service class beyond the small static `Navigator`.
+
+**The one-line switch** (`App.xaml.cs`): `new ApiShipmentDataService(ApiAddress.BaseUri, session)` or `new InMemoryShipmentDataService(session)`.
+
+## 6. Navigation map
+
+* Start: `LoginPage` is the window's root. After a successful sign-in the root becomes `AppShell`. Sign out (flyout item, Settings button) or any 401 puts `LoginPage` back (a 401 shows "Session expired. Please sign in again.").
+* `AppShell` flyout with a header (signed-in user and role) and four `FlyoutItem`s with routes `dashboard`, `shipments`, `newshipment`, `settings`; a Sign out `MenuItem`. `GoToAsync("//shipments")` style absolute routes match them. Shell is never wrapped in a `NavigationPage`.
+* List -> details and details -> edit: `Navigation.PushAsync` with the ViewModel passed through the page constructor. After a save, delete or cancel: `PopAsync` / `PopToRootAsync`, and the list and dashboard reload through `ShipmentChangeNotifier`.
+* Details: "Overview" / "Scan history" switch two ContentViews.
+* The floating bottom bar (a `ContentView` with an `ActiveRoute` property, not a Shell TabBar) goes to `//dashboard`, `//shipments`, `//settings` and does nothing for the active tab.
+
+## 7. Screens and API endpoints
+
+| Screen | Endpoint(s) |
+|---|---|
+| Sign in | `POST /auth/login` |
+| Dashboard | `GET /v2/shipments` (counts by status, page size 1) |
+| Shipments (search = city, status chips, paging) | `GET /v2/shipments?page=&pageSize=&status=&city=` |
+| Details | `GET /v2/shipments/{trackingNumber}`, `GET /v2/shipments/{trackingNumber}/scans` |
+| New | `POST /v2/shipments` |
+| Edit | `PUT /v2/shipments/{trackingNumber}`, `PATCH /v2/shipments/{trackingNumber}/status` |
+| Delete | `DELETE /v2/shipments/{trackingNumber}` |
+| Settings | none (local) |
+
+Error handling (`ApiErrorMapper`): 400 -> the message under the field named in the validation problem; 401 -> back to sign-in with "Session expired"; 403 -> "You don't have permission"; 404 -> "Shipment not found"; 409 -> the ProblemDetails message; 429 -> "Too many attempts"; network failure or 15 s timeout -> "Can't reach the server" with a Retry button.
+
+## 8. API limitations (stated openly)
+
+* **Sign-in is outside the typed client.** The OpenAPI contract has no auth endpoint, so `POST /auth/login` is sent with a plain `HttpClient` in `ApiShipmentDataService`; everything else uses the typed client. The token is kept **in memory only** (secure storage is out of scope).
+* **Only active Administrators get a token.** Sign-in as a courier is refused by the API.
+* **No "branch" concept in the API.** The pickers use Country and Status instead.
+* **No free-text search.** The search box filters by city.
+* **Status change is courier-only.** An Administrator saving a changed status receives a real 403, which the app shows as "You don't have permission" (used as the 403 demonstration).
+* **HTTPS redirection.** The API always redirects http to https. The Android emulator does not trust the development certificate, so for Android the API is started http-only (see README).
+* Out of scope by the brief: compiled bindings, DI container, offline database, device features, animations, automated tests for the app, publishing.
