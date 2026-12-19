@@ -1,9 +1,10 @@
 namespace ApexPost.Branch.Helpers;
 
 /// <summary>
-/// Switches the light and dark themes at runtime. The two theme dictionaries (LightTheme.xaml, DarkTheme.xaml) have the
-/// same keys; styles refer to them with {DynamicResource}, so swapping the dictionary updates every open screen at once.
-/// Only the on/off choice is stored (in Preferences); nothing sensitive.
+/// Switches the light and dark themes at runtime. LightTheme.xaml and DarkTheme.xaml hold the same keys; styles use
+/// {DynamicResource}. Apply copies the chosen theme's values into Application.Resources key by key: setting an existing
+/// key raises a change for exactly that key, so every open screen (also the ones that are not visible, and controls
+/// inside lists) repaints. Only the on/off choice is stored (in Preferences); nothing sensitive.
 /// </summary>
 public static class ThemeManager
 {
@@ -21,14 +22,11 @@ public static class ThemeManager
             return;
         }
 
-        var merged = app.Resources.MergedDictionaries;
-        var current = merged.FirstOrDefault(dictionary => dictionary is LightTheme or DarkTheme);
-        if (current is not null)
+        ResourceDictionary source = dark ? new DarkTheme() : new LightTheme();
+        foreach (var entry in source)
         {
-            merged.Remove(current);
+            app.Resources[entry.Key] = entry.Value;
         }
-
-        merged.Add(dark ? new DarkTheme() : new LightTheme());
 
         UpdateShellIconColor(dark);
 

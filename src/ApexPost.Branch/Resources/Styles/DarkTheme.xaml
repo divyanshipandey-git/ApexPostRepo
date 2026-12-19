@@ -11,7 +11,7 @@
     <Color x:Key="TextSecondary">#9FB0CC</Color>
     <Color x:Key="InputBackground">#1B2740</Color>
     <Color x:Key="InputStroke">#34445F</Color>
-    <Color x:Key="ChromeBackground">#0F1B33</Color>
+    <Color x:Key="ChromeBackground">#1E3A8A</Color>
     <Color x:Key="ChromeText">#E5EDF9</Color>
     <Color x:Key="Primary">#60A5FA</Color>
     <Color x:Key="OnPrimary">#0B1220</Color>

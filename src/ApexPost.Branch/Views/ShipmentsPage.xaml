@@ -100,7 +100,7 @@
             </CollectionView>
 
             <!-- Paging: previous / next with the current page in the middle. -->
-            <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,0,80,0">
                 <Button Grid.Column="0" Text="Previous" Style="{StaticResource SecondaryButton}" Command="{Binding PreviousPageCommand}" />
                 <Label Grid.Column="1" Style="{StaticResource CaptionLabel}" HorizontalTextAlignment="Center" VerticalOptions="Center"
                        Text="{Binding PageText}" />
@@ -108,7 +108,7 @@
             </Grid>
         </Grid>
 
-        <Button AbsoluteLayout.LayoutBounds="0.97,0.79,56,56"
+        <Button AbsoluteLayout.LayoutBounds="0.97,0.865,56,56"
                 AbsoluteLayout.LayoutFlags="PositionProportional"
                 ImageSource="icon_add.png"
                 BackgroundColor="{DynamicResource Accent}"

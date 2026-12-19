@@ -34,7 +34,7 @@ public partial class App : Application
     {
         _window = new Window(new LoginPage(new LoginViewModel(_services.Data)))
         {
-            Title = "ApexPost Branch",
+            Title = " ", // the navy app bar already shows the name; a blank caption avoids a second, tiny one
         };
         return _window;
     }
