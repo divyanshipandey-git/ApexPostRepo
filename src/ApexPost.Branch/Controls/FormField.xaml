@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             x:Class="ApexPost.Branch.Controls.FormField"
+             x:Name="Root">
+
+    <ContentView.Resources>
+        <conv:StringNotEmptyConverter x:Key="NotEmpty" />
+    </ContentView.Resources>
+
+    <!-- Caption, the input, and the API's validation message for this field underneath (red border while there is one). -->
+    <VerticalStackLayout Spacing="4">
+        <Label Style="{StaticResource CaptionLabel}"
+               Text="{Binding Source={x:Reference Root}, Path=Caption}" />
+        <Border Style="{StaticResource InputBorder}">
+            <Border.Triggers>
+                <DataTrigger TargetType="Border"
+                             Binding="{Binding Source={x:Reference Root}, Path=ErrorText, Converter={StaticResource NotEmpty}}"
+                             Value="True">
+                    <Setter Property="Stroke" Value="{DynamicResource Danger}" />
+                    <Setter Property="StrokeThickness" Value="2" />
+                </DataTrigger>
+            </Border.Triggers>
+            <Entry Text="{Binding Source={x:Reference Root}, Path=Text, Mode=TwoWay}"
+                   Placeholder="{Binding Source={x:Reference Root}, Path=Placeholder}"
+                   Keyboard="{Binding Source={x:Reference Root}, Path=InputKeyboard}"
+                   IsEnabled="{Binding Source={x:Reference Root}, Path=IsEditable}"
+                   ReturnType="Next" />
+        </Border>
+        <Label Style="{StaticResource ErrorLabel}"
+               Text="{Binding Source={x:Reference Root}, Path=ErrorText}"
+               IsVisible="{Binding Source={x:Reference Root}, Path=ErrorText, Converter={StaticResource NotEmpty}}" />
+    </VerticalStackLayout>
+</ContentView>

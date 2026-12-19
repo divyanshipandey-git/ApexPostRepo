@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<?xaml-comp compile="true" ?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- Brand colours that look right in BOTH themes. Theme-dependent colours live in LightTheme.xaml / DarkTheme.xaml. -->
+    <Color x:Key="BrandBlue">#1E3A8A</Color>
+    <Color x:Key="BrandAmber">#F59E0B</Color>
+    <Color x:Key="White">#FFFFFF</Color>
+
+    <!-- Status badge colours (white text on each is readable in light and dark). Keys are "Status" + the enum name. -->
+    <Color x:Key="StatusCreated">#64748B</Color>
+    <Color x:Key="StatusPickedUp">#2563EB</Color>
+    <Color x:Key="StatusInTransit">#7C3AED</Color>
+    <Color x:Key="StatusOutForDelivery">#B45309</Color>
+    <Color x:Key="StatusDelivered">#15803D</Color>
+    <Color x:Key="StatusFailed">#B91C1C</Color>
+
+</ResourceDictionary>
