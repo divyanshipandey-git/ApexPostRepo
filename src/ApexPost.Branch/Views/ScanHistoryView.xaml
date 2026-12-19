@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
+             x:Class="ApexPost.Branch.Views.ScanHistoryView">
+
+    <ContentView.Resources>
+        <conv:LocalDateTimeConverter x:Key="LocalDate" />
+        <conv:StringNotEmptyConverter x:Key="NotEmpty" />
+    </ContentView.Resources>
+
+    <!-- The second CollectionView of the details page (not inside a ScrollView): the scan history, newest first. -->
+    <CollectionView ItemsSource="{Binding Scans}" SelectionMode="None">
+        <CollectionView.EmptyView>
+            <VerticalStackLayout Padding="24" HorizontalOptions="Center">
+                <Label Style="{StaticResource CaptionLabel}" HorizontalTextAlignment="Center" Text="{helpers:AppText NoScans}" />
+            </VerticalStackLayout>
+        </CollectionView.EmptyView>
+        <CollectionView.ItemTemplate>
+            <DataTemplate>
+                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Style="{StaticResource TitleLabel}" Text="{Binding Headline}" />
+                        <Label Style="{StaticResource CaptionLabel}"
+                               Text="{Binding ScannedAtUtc, Converter={StaticResource LocalDate}}" />
+                        <Label Style="{StaticResource CaptionLabel}" Text="{Binding CourierId, StringFormat='Courier {0}'}" />
+                        <Label Text="{Binding Notes}" IsVisible="{Binding Notes, Converter={StaticResource NotEmpty}}" />
+                        <Label Style="{StaticResource CaptionLabel}"
+                               Text="{Binding RecipientSignature, StringFormat='Signed by {0}'}"
+                               IsVisible="{Binding RecipientSignature, Converter={StaticResource NotEmpty}}" />
+                    </VerticalStackLayout>
+                </Border>
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+    </CollectionView>
+</ContentView>

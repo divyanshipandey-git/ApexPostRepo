@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             x:Class="ApexPost.Branch.Views.LoginPage"
+             Title="Sign in">
+
+    <!-- Layout choice: ScrollView (small phones with the keyboard open) around a VerticalStackLayout (a simple top-to-bottom form). -->
+    <ScrollView>
+        <VerticalStackLayout Padding="{OnIdiom Phone='24,48,24,24', Desktop='180,72,180,24'}"
+                             Spacing="14">
+
+            <Label Style="{StaticResource HeadlineLabel}" Text="{helpers:AppText AppName}" />
+            <Label Style="{StaticResource CaptionLabel}" Text="{helpers:AppText Tagline}" />
+
+            <Label Style="{StaticResource TitleLabel}" Margin="0,16,0,0" Text="{helpers:AppText SignInTitle}" />
+
+            <controls:ErrorBanner Message="{Binding ErrorMessage}"
+                                  ShowRetry="{Binding CanRetry}"
+                                  RetryCommand="{Binding RetryCommand}" />
+
+            <VerticalStackLayout Spacing="4">
+                <Label Style="{StaticResource CaptionLabel}" Text="{helpers:AppText EmailLabel}" />
+                <Border Style="{StaticResource InputBorder}">
+                    <Entry Text="{Binding Email, Mode=TwoWay}"
+                           Placeholder="{helpers:AppText EmailPlaceholder}"
+                           Keyboard="Email"
+                           ReturnType="Next"
+                           AutomationId="EmailEntry" />
+                </Border>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="4">
+                <Label Style="{StaticResource CaptionLabel}" Text="{helpers:AppText PasswordLabel}" />
+                <Border Style="{StaticResource InputBorder}">
+                    <Entry Text="{Binding Password, Mode=TwoWay}"
+                           Placeholder="{helpers:AppText PasswordPlaceholder}"
+                           IsPassword="True"
+                           Keyboard="Default"
+                           ReturnType="Done"
+                           ReturnCommand="{Binding SignInCommand}"
+                           AutomationId="PasswordEntry" />
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- Button row: HorizontalStackLayout. The button stays disabled until both fields are filled (CanExecute). -->
+            <HorizontalStackLayout Spacing="12" Margin="0,8,0,0">
+                <Button Text="{helpers:AppText SignInButton}"
+                        Command="{Binding SignInCommand}"
+                        WidthRequest="{OnIdiom Phone=160, Desktop=180}"
+                        AutomationId="SignInButton" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+
+            <Label Style="{StaticResource CaptionLabel}"
+                   Margin="0,16,0,0"
+                   Text="{Binding ApiAddress, StringFormat='Server: {0}'}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

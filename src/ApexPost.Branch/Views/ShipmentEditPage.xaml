@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             x:Class="ApexPost.Branch.Views.ShipmentEditPage"
+             Title="{Binding Title}">
+
+    <ContentPage.Resources>
+        <conv:StringNotEmptyConverter x:Key="NotEmpty" />
+    </ContentPage.Resources>
+
+    <!-- ScrollView + VerticalStackLayout: a long form. Save and Cancel sit in a Grid at the end. -->
+    <ScrollView>
+        <VerticalStackLayout Padding="{OnIdiom Phone='16,12,16,24', Desktop='120,16,120,32'}" Spacing="12">
+
+            <Label Style="{StaticResource HeadlineLabel}" Text="{Binding Title}" />
+
+            <controls:ErrorBanner Message="{Binding ErrorMessage}"
+                                  ShowRetry="{Binding CanRetry}"
+                                  RetryCommand="{Binding RetryCommand}" />
+
+            <controls:FormField Caption="Tracking number (APX-12345678)" Text="{Binding TrackingNumber, Mode=TwoWay}"
+                                ErrorText="{Binding TrackingNumberError}" Placeholder="APX-00000000"
+                                IsEditable="{Binding IsCreateMode}" />
+            <controls:FormField Caption="Weight (kg)" Text="{Binding Weight, Mode=TwoWay}"
+                                ErrorText="{Binding WeightError}" Placeholder="2.50" InputKeyboard="Numeric" />
+            <controls:FormField Caption="Recipient name" Text="{Binding RecipientName, Mode=TwoWay}"
+                                ErrorText="{Binding RecipientNameError}" />
+            <controls:FormField Caption="Recipient phone" Text="{Binding RecipientPhone, Mode=TwoWay}"
+                                ErrorText="{Binding RecipientPhoneError}" InputKeyboard="Telephone" />
+            <controls:FormField Caption="Address" Text="{Binding RecipientAddress, Mode=TwoWay}"
+                                ErrorText="{Binding RecipientAddressError}" />
+
+            <!-- Desktop: city, postal code and country share one row; phone: they stack. -->
+            <Grid ColumnDefinitions="{OnIdiom Phone='*', Desktop='*,*,*'}" ColumnSpacing="12" RowSpacing="12">
+                <controls:FormField Grid.Column="0" Grid.Row="0" Caption="City" Text="{Binding RecipientCity, Mode=TwoWay}"
+                                    ErrorText="{Binding RecipientCityError}" />
+                <controls:FormField Grid.Column="{OnIdiom Phone=0, Desktop=1}" Grid.Row="{OnIdiom Phone=1, Desktop=0}" Caption="Postal code"
+                                    Text="{Binding RecipientPostalCode, Mode=TwoWay}" ErrorText="{Binding RecipientPostalCodeError}" />
+                <VerticalStackLayout Grid.Column="{OnIdiom Phone=0, Desktop=2}" Grid.Row="{OnIdiom Phone=2, Desktop=0}" Spacing="4">
+                    <Label Style="{StaticResource CaptionLabel}" Text="Country" />
+                    <Border Style="{StaticResource InputBorder}">
+                        <Picker ItemsSource="{Binding Countries}" SelectedItem="{Binding Country, Mode=TwoWay}" Title="Country" />
+                    </Border>
+                    <Label Style="{StaticResource ErrorLabel}" Text="{Binding CountryError}"
+                           IsVisible="{Binding CountryError, Converter={StaticResource NotEmpty}}" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <controls:FormField Caption="Special instructions (optional)" Text="{Binding SpecialInstructions, Mode=TwoWay}"
+                                ErrorText="{Binding SpecialInstructionsError}" />
+            <controls:FormField Caption="Declared value (optional)" Text="{Binding DeclaredValue, Mode=TwoWay}"
+                                ErrorText="{Binding DeclaredValueError}" InputKeyboard="Numeric" />
+
+            <VerticalStackLayout Spacing="4" IsVisible="{Binding IsEditMode}">
+                <Label Style="{StaticResource CaptionLabel}" Text="Status" />
+                <Border Style="{StaticResource InputBorder}">
+                    <Picker ItemsSource="{Binding StatusOptions}" ItemDisplayBinding="{Binding Text}"
+                            SelectedItem="{Binding SelectedStatus, Mode=TwoWay}" Title="Status" />
+                </Border>
+            </VerticalStackLayout>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,8,0,0">
+                <Button Grid.Column="0" Text="{helpers:AppText Cancel}" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding CancelCommand}" AutomationId="CancelButton" />
+                <Button Grid.Column="1" Text="{helpers:AppText Save}" Command="{Binding SaveCommand}" AutomationId="SaveButton" />
+            </Grid>
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HorizontalOptions="Center" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

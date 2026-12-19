@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             x:Class="ApexPost.Branch.Views.OverviewView">
+
+    <ContentView.Resources>
+        <conv:LocalDateTimeConverter x:Key="LocalDate" />
+        <conv:DashIfEmptyConverter x:Key="DashIfEmpty" />
+        <conv:StatusToTextConverter x:Key="StatusText" />
+    </ContentView.Resources>
+
+    <!-- ScrollView: long content. Grid: a label/value table (two columns; the label column is wider on desktop). -->
+    <ScrollView>
+        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8">
+            <Grid ColumnDefinitions="{OnIdiom Phone='120,*', Desktop='200,*'}"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                  ColumnSpacing="12"
+                  RowSpacing="10">
+
+                <Label Grid.Row="0" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Status" />
+                <Label Grid.Row="0" Grid.Column="1" Text="{Binding Shipment.Status, Converter={StaticResource StatusText}}" />
+
+                <Label Grid.Row="1" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Weight" />
+                <Label Grid.Row="1" Grid.Column="1" Text="{Binding Shipment.WeightKg, StringFormat='{0:F2} kg'}" />
+
+                <Label Grid.Row="2" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Recipient" />
+                <Label Grid.Row="2" Grid.Column="1" Text="{Binding Shipment.RecipientName}" />
+
+                <Label Grid.Row="3" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Phone" />
+                <Label Grid.Row="3" Grid.Column="1" Text="{Binding Shipment.RecipientPhone}" />
+
+                <Label Grid.Row="4" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Address" />
+                <Label Grid.Row="4" Grid.Column="1" Text="{Binding Shipment.RecipientAddress}" />
+
+                <Label Grid.Row="5" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="City" />
+                <Label Grid.Row="5" Grid.Column="1" Text="{Binding Shipment.CityLine}" />
+
+                <Label Grid.Row="6" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Postal code" />
+                <Label Grid.Row="6" Grid.Column="1" Text="{Binding Shipment.RecipientPostalCode, Converter={StaticResource DashIfEmpty}}" />
+
+                <Label Grid.Row="7" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Instructions" />
+                <Label Grid.Row="7" Grid.Column="1" Text="{Binding Shipment.SpecialInstructions, Converter={StaticResource DashIfEmpty}}" />
+
+                <Label Grid.Row="8" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Declared value" />
+                <Label Grid.Row="8" Grid.Column="1" Text="{Binding Shipment.DeclaredValue, StringFormat='{0:F2}', TargetNullValue='-'}" />
+
+                <Label Grid.Row="9" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Surcharge" />
+                <Label Grid.Row="9" Grid.Column="1" Text="{Binding Shipment.SurchargeAmount, StringFormat='{0:F2}'}" />
+
+                <Label Grid.Row="10" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Created" />
+                <Label Grid.Row="10" Grid.Column="1" Text="{Binding Shipment.CreatedAtUtc, Converter={StaticResource LocalDate}}" />
+
+                <Label Grid.Row="11" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Updated" />
+                <Label Grid.Row="11" Grid.Column="1" Text="{Binding Shipment.UpdatedAtUtc, Converter={StaticResource LocalDate}}" />
+            </Grid>
+        </Border>
+    </ScrollView>
+</ContentView>

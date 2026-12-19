@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.ShipmentsPage"
+             Title="Shipments">
+
+    <ContentPage.Behaviors>
+        <helpers:AppearingCommandBehavior Command="{Binding LoadCommand}" />
+    </ContentPage.Behaviors>
+
+    <!-- AbsoluteLayout: the floating "New shipment" button and the bottom bar are drawn over the list. -->
+    <AbsoluteLayout>
+
+        <!-- Grid: search row, filter chips, banner, the list (takes the rest of the height), and the pager. -->
+        <Grid AbsoluteLayout.LayoutBounds="0,0,1,1" AbsoluteLayout.LayoutFlags="All"
+              RowDefinitions="Auto,Auto,Auto,*,Auto"
+              RowSpacing="8"
+              Padding="{OnIdiom Phone='16,12,16,96', Desktop='40,16,40,100'}">
+
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Border Grid.Column="0" Style="{StaticResource InputBorder}">
+                    <Entry Text="{Binding SearchText, Mode=TwoWay}"
+                           Placeholder="{helpers:AppText SearchPlaceholder}"
+                           ReturnType="Search"
+                           ReturnCommand="{Binding SearchCommand}"
+                           AutomationId="SearchEntry" />
+                </Border>
+                <Button Grid.Column="1" Text="Search" Command="{Binding SearchCommand}" />
+            </Grid>
+
+            <!-- FlexLayout: status filter chips wrap to the next line on a narrow screen. -->
+            <FlexLayout Grid.Row="1" Wrap="Wrap" Direction="Row" JustifyContent="Start"
+                        BindableLayout.ItemsSource="{Binding Filters}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource ChipBorder}">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="{DynamicResource Primary}" />
+                                    <Setter Property="Stroke" Value="{DynamicResource Primary}" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ShipmentListViewModel}}, Path=SelectStatusCommand}"
+                                    CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Label Text="{Binding Label}" FontSize="13">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                        <Setter Property="TextColor" Value="{DynamicResource OnPrimary}" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </FlexLayout>
+
+            <VerticalStackLayout Grid.Row="2" Spacing="6">
+                <controls:ErrorBanner Message="{Binding ErrorMessage}"
+                                      ShowRetry="{Binding CanRetry}"
+                                      RetryCommand="{Binding RetryCommand}" />
+                <HorizontalStackLayout Spacing="10">
+                    <Label Style="{StaticResource CaptionLabel}" VerticalOptions="Center" Text="{Binding CountText}" />
+                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HeightRequest="20" WidthRequest="20" />
+                </HorizontalStackLayout>
+            </VerticalStackLayout>
+
+            <!-- The row tap is a command (SelectionChangedCommand), not a code-behind event. -->
+            <CollectionView Grid.Row="3"
+                            ItemsSource="{Binding Shipments}"
+                            SelectionMode="Single"
+                            SelectedItem="{Binding SelectedShipment, Mode=TwoWay}"
+                            SelectionChangedCommand="{Binding OpenCommand}"
+                            SelectionChangedCommandParameter="{Binding Source={RelativeSource Self}, Path=SelectedItem}">
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="24" HorizontalOptions="Center">
+                        <Label Style="{StaticResource CaptionLabel}" HorizontalTextAlignment="Center" Text="{helpers:AppText NoShipments}" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="2">
+                                <Label Grid.Row="0" Grid.Column="0" Style="{StaticResource TitleLabel}" Text="{Binding TrackingNumber}" />
+                                <controls:StatusBadge Grid.Row="0" Grid.Column="1" Status="{Binding Status}" />
+                                <Label Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Text="{Binding RecipientName}" />
+                                <Label Grid.Row="2" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="{Binding CityLine}" />
+                                <Label Grid.Row="2" Grid.Column="1" Style="{StaticResource CaptionLabel}" HorizontalTextAlignment="End"
+                                       Text="{Binding WeightKg, StringFormat='{0:F2} kg'}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <!-- Paging: previous / next with the current page in the middle. -->
+            <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <Button Grid.Column="0" Text="Previous" Style="{StaticResource SecondaryButton}" Command="{Binding PreviousPageCommand}" />
+                <Label Grid.Column="1" Style="{StaticResource CaptionLabel}" HorizontalTextAlignment="Center" VerticalOptions="Center"
+                       Text="{Binding PageText}" />
+                <Button Grid.Column="2" Text="Next" Style="{StaticResource SecondaryButton}" Command="{Binding NextPageCommand}" />
+            </Grid>
+        </Grid>
+
+        <Button AbsoluteLayout.LayoutBounds="0.97,0.865,56,56"
+                AbsoluteLayout.LayoutFlags="PositionProportional"
+                ImageSource="icon_add.png"
+                BackgroundColor="{DynamicResource Accent}"
+                CornerRadius="28"
+                Padding="0"
+                HeightRequest="56"
+                WidthRequest="56"
+                Command="{Binding NewShipmentCommand}"
+                AutomationId="NewShipmentFab" />
+
+        <controls:FloatingBottomBar ActiveRoute="shipments"
+                                    AbsoluteLayout.LayoutBounds="{OnIdiom Phone='0.5,0.985,0.94,64', Desktop='0.5,0.985,460,64'}"
+                                    AbsoluteLayout.LayoutFlags="{OnIdiom Phone='PositionProportional,WidthProportional', Desktop='PositionProportional'}" />
+    </AbsoluteLayout>
+</ContentPage>

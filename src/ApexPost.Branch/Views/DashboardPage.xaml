@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             x:Class="ApexPost.Branch.Views.DashboardPage"
+             Title="Dashboard">
+
+    <ContentPage.Behaviors>
+        <helpers:AppearingCommandBehavior Command="{Binding LoadCommand}" />
+    </ContentPage.Behaviors>
+
+    <!-- AbsoluteLayout: the floating bottom bar is drawn over the page content, pinned near the bottom edge. -->
+    <AbsoluteLayout>
+
+        <!-- ScrollView: the dashboard can be taller than a phone screen. -->
+        <ScrollView AbsoluteLayout.LayoutBounds="0,0,1,1" AbsoluteLayout.LayoutFlags="All">
+            <VerticalStackLayout Padding="{OnIdiom Phone='16,16,16,110', Desktop='40,24,40,120'}" Spacing="16">
+
+                <Label Style="{StaticResource HeadlineLabel}" Text="{Binding Greeting}" />
+
+                <controls:ErrorBanner Message="{Binding ErrorMessage}"
+                                      ShowRetry="{Binding CanRetry}"
+                                      RetryCommand="{Binding RetryCommand}" />
+
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HorizontalOptions="Start" />
+
+                <!--
+                  Grid: the four statistic cards. Phone: 2 columns x 2 rows. Desktop: 4 columns x 1 row
+                  (columns, rows and positions change with OnIdiom).
+                -->
+                <Grid ColumnDefinitions="{OnIdiom Phone='*,*', Desktop='*,*,*,*'}"
+                      RowDefinitions="Auto,Auto"
+                      ColumnSpacing="12"
+                      RowSpacing="12">
+                    <controls:StatCard Grid.Row="0" Grid.Column="0"
+                                       Title="{helpers:AppText CreatedToday}"
+                                       Value="{Binding CreatedToday}"
+                                       Accent="{StaticResource StatusPickedUp}" />
+                    <controls:StatCard Grid.Row="0" Grid.Column="1"
+                                       Title="{helpers:AppText InTransit}"
+                                       Value="{Binding InTransit}"
+                                       Accent="{StaticResource StatusInTransit}" />
+                    <controls:StatCard Grid.Row="{OnIdiom Phone=1, Desktop=0}" Grid.Column="{OnIdiom Phone=0, Desktop=2}"
+                                       Title="{helpers:AppText Delivered}"
+                                       Value="{Binding Delivered}"
+                                       Accent="{StaticResource StatusDelivered}" />
+                    <controls:StatCard Grid.Row="{OnIdiom Phone=1, Desktop=0}" Grid.Column="{OnIdiom Phone=1, Desktop=3}"
+                                       Title="{helpers:AppText Failed}"
+                                       Value="{Binding Failed}"
+                                       Accent="{StaticResource StatusFailed}" />
+                </Grid>
+
+                <Label Style="{StaticResource TitleLabel}" Margin="0,8,0,0" Text="{helpers:AppText QuickActions}" />
+
+                <!-- FlexLayout: quick-action buttons wrap onto a new line when the window is narrow. -->
+                <FlexLayout Wrap="Wrap" Direction="Row" JustifyContent="Start" AlignItems="Start">
+                    <Button Text="New shipment" Command="{Binding NewShipmentCommand}" Margin="0,0,10,10" />
+                    <Button Text="All shipments" Command="{Binding ShowAllCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10" />
+                    <Button Text="In transit" Command="{Binding ShowInTransitCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10" />
+                    <Button Text="Failed deliveries" Command="{Binding ShowFailedCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10" />
+                </FlexLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <controls:FloatingBottomBar ActiveRoute="dashboard"
+                                    AbsoluteLayout.LayoutBounds="{OnIdiom Phone='0.5,0.985,0.94,64', Desktop='0.5,0.985,460,64'}"
+                                    AbsoluteLayout.LayoutFlags="{OnIdiom Phone='PositionProportional,WidthProportional', Desktop='PositionProportional'}" />
+    </AbsoluteLayout>
+</ContentPage>
