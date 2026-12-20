@@ -50,6 +50,7 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApexPost.Specs", "tests\ApexPost.Specs\ApexPost.Specs.csproj", "{401C6B53-57FA-4F3A-B280-2BFEACE4D062}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApexPost.DebugLab", "tools\ApexPost.DebugLab\ApexPost.DebugLab.csproj", "{B91741D3-0F7A-44AA-81F2-D2E2A13C9FEA}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApexPost.Admin", "src\ApexPost.Admin\ApexPost.Admin.csproj", "{1BF3FD0A-6B03-4B2A-A833-A42ECDF59F39}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApexPost.Admin.Tests", "tests\ApexPost.Admin.Tests\ApexPost.Admin.Tests.csproj", "{6B3E38DA-FE35-4621-A0BB-3FCCB705A8B1}"
@@ -57,6 +58,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApexPost.Observability", "src\ApexPost.Observability\ApexPost.Observability.csproj", "{45976A84-EBD7-4BEA-B4A8-425CB32DEE99}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApexPost.Observability.Tests", "tests\ApexPost.Observability.Tests\ApexPost.Observability.Tests.csproj", "{989EBADB-924B-44AF-99A0-7C1AD5CAB944}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApexPost.Branch", "src\ApexPost.Branch\ApexPost.Branch.csproj", "{1C68E9E8-A80F-4BB5-9B59-8C83E384D151}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -368,6 +371,18 @@ Global
 		{989EBADB-924B-44AF-99A0-7C1AD5CAB944}.Release|x64.Build.0 = Release|Any CPU
 		{989EBADB-924B-44AF-99A0-7C1AD5CAB944}.Release|x86.ActiveCfg = Release|Any CPU
 		{989EBADB-924B-44AF-99A0-7C1AD5CAB944}.Release|x86.Build.0 = Release|Any CPU
+		{1C68E9E8-A80F-4BB5-9B59-8C83E384D151}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1C68E9E8-A80F-4BB5-9B59-8C83E384D151}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1C68E9E8-A80F-4BB5-9B59-8C83E384D151}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{1C68E9E8-A80F-4BB5-9B59-8C83E384D151}.Debug|x64.Build.0 = Debug|Any CPU
+		{1C68E9E8-A80F-4BB5-9B59-8C83E384D151}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{1C68E9E8-A80F-4BB5-9B59-8C83E384D151}.Debug|x86.Build.0 = Debug|Any CPU
+		{1C68E9E8-A80F-4BB5-9B59-8C83E384D151}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1C68E9E8-A80F-4BB5-9B59-8C83E384D151}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1C68E9E8-A80F-4BB5-9B59-8C83E384D151}.Release|x64.ActiveCfg = Release|Any CPU
+		{1C68E9E8-A80F-4BB5-9B59-8C83E384D151}.Release|x64.Build.0 = Release|Any CPU
+		{1C68E9E8-A80F-4BB5-9B59-8C83E384D151}.Release|x86.ActiveCfg = Release|Any CPU
+		{1C68E9E8-A80F-4BB5-9B59-8C83E384D151}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -390,5 +405,6 @@ Global
 		{6B3E38DA-FE35-4621-A0BB-3FCCB705A8B1} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{45976A84-EBD7-4BEA-B4A8-425CB32DEE99} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{989EBADB-924B-44AF-99A0-7C1AD5CAB944} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{1C68E9E8-A80F-4BB5-9B59-8C83E384D151} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

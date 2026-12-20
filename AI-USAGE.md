@@ -59,6 +59,10 @@ commit hashes are unchanged, and a `.mailmap` file in the repository root maps t
 `git shortlog` show all commits under my name (GitHub's web page does not read `.mailmap` and still shows "User" for them).
 Where an AI tool helped in those weeks (GitHub Copilot) it is disclosed above, including the commits with a co-author trailer.
 
+## Weeks 7 and 8: ApexPost Branch App (.NET MAUI)
+
+Claude Code (Anthropic) wrote the app (`src/ApexPost.Branch`), `MAUI-DESIGN.md` and the README section, and installed the MAUI workloads and the Open Sans fonts (SIL OFL licence kept next to them) after I approved each step. It built both targets and started the Windows app to check that it opens. I signed in with the demo account and took most of the Windows screenshots in `docs/week7-8/` myself. Claude Code captured two Windows screens (the shipment details tabs, to avoid the "Activate Windows" watermark), all the Android screens and the 404 and 429 error screens, by driving the emulator with adb after I had signed in; I clicked through the Windows light-theme screens and Claude Code captured each window on my say-so, and it found and fixed two Android layout bugs on the way (overlapping City/Postal code/Country fields on the edit form, and the dark "Sign out" text in the flyout). I checked every screenshot for visible secrets and report anything that does not work. The work is on one branch, `week7-8-maui`, merged by a pull request.
+
 ## Checking
 I read and ran the generated code and can explain it. Every claim in the
 reports comes from a real run on my machine; where something could not be

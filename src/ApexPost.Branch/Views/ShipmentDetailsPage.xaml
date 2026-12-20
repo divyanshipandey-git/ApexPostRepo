@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             xmlns:views="clr-namespace:ApexPost.Branch.Views"
+             x:Class="ApexPost.Branch.Views.ShipmentDetailsPage"
+             Title="{Binding Title}">
+
+    <ContentPage.Behaviors>
+        <helpers:AppearingCommandBehavior Command="{Binding LoadCommand}" />
+    </ContentPage.Behaviors>
+
+    <!-- Grid: header, switch buttons, error banner, then the content area that takes the rest of the height. -->
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto"
+          RowSpacing="10"
+          Padding="{OnIdiom Phone='16,12,16,12', Desktop='40,16,40,16'}">
+
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <VerticalStackLayout Grid.Column="0" Spacing="4">
+                <Label Style="{StaticResource HeadlineLabel}" Text="{Binding Shipment.TrackingNumber}" />
+                <Label Text="{Binding Shipment.RecipientName}" />
+            </VerticalStackLayout>
+            <controls:StatusBadge Grid.Column="1" Status="{Binding Shipment.Status}" VerticalOptions="Start" />
+        </Grid>
+
+        <!-- Overview / Scan history: two ContentViews, only one is visible. -->
+        <HorizontalStackLayout Grid.Row="1" Spacing="8">
+            <Button Text="{helpers:AppText Overview}" Command="{Binding ShowOverviewCommand}" HeightRequest="40">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsOverview}" Value="False">
+                        <Setter Property="BackgroundColor" Value="Transparent" />
+                        <Setter Property="TextColor" Value="{DynamicResource Primary}" />
+                        <Setter Property="BorderColor" Value="{DynamicResource Primary}" />
+                        <Setter Property="BorderWidth" Value="1" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+            <Button Text="{helpers:AppText ScanHistory}" Command="{Binding ShowScanHistoryCommand}" HeightRequest="40">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsScanHistory}" Value="False">
+                        <Setter Property="BackgroundColor" Value="Transparent" />
+                        <Setter Property="TextColor" Value="{DynamicResource Primary}" />
+                        <Setter Property="BorderColor" Value="{DynamicResource Primary}" />
+                        <Setter Property="BorderWidth" Value="1" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Center" />
+        </HorizontalStackLayout>
+
+        <controls:ErrorBanner Grid.Row="2"
+                              Message="{Binding ErrorMessage}"
+                              ShowRetry="{Binding CanRetry}"
+                              RetryCommand="{Binding RetryCommand}" />
+
+        <Grid Grid.Row="3">
+            <views:OverviewView IsVisible="{Binding IsOverview}" />
+            <views:ScanHistoryView IsVisible="{Binding IsScanHistory}" />
+        </Grid>
+
+        <Grid Grid.Row="4" ColumnDefinitions="*,*,*" ColumnSpacing="8">
+            <Button Grid.Column="0" Text="Back" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}" />
+            <Button Grid.Column="1" Text="{helpers:AppText Edit}" Command="{Binding EditCommand}" AutomationId="EditButton" />
+            <Button Grid.Column="2" Text="{helpers:AppText Delete}" Style="{StaticResource DangerButton}" Command="{Binding DeleteCommand}" AutomationId="DeleteButton" />
+        </Grid>
+    </Grid>
+</ContentPage>

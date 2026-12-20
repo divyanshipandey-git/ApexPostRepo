@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             x:Class="ApexPost.Branch.Views.SettingsPage"
+             Title="Settings">
+
+    <AbsoluteLayout>
+        <ScrollView AbsoluteLayout.LayoutBounds="0,0,1,1" AbsoluteLayout.LayoutFlags="All">
+            <VerticalStackLayout Padding="{OnIdiom Phone='16,16,16,110', Desktop='120,24,120,120'}" Spacing="14">
+                <Label Style="{StaticResource HeadlineLabel}" Text="{helpers:AppText SettingsTitle}" />
+
+                <Border Style="{StaticResource CardBorder}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                            <Label Style="{StaticResource TitleLabel}" Text="{helpers:AppText DarkTheme}" />
+                            <Label Style="{StaticResource CaptionLabel}" Text="Takes effect immediately on every screen" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1" IsToggled="{Binding IsDarkTheme, Mode=TwoWay}" VerticalOptions="Center" AutomationId="DarkThemeSwitch" />
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource CardBorder}">
+                    <VerticalStackLayout Spacing="10">
+                        <VerticalStackLayout Spacing="2">
+                            <Label Style="{StaticResource CaptionLabel}" Text="{helpers:AppText SignedInAs}" />
+                            <Label Text="{Binding SignedInAs}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Spacing="2">
+                            <Label Style="{StaticResource CaptionLabel}" Text="{helpers:AppText ApiAddress}" />
+                            <Label Text="{Binding ApiAddress}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Spacing="2">
+                            <Label Style="{StaticResource CaptionLabel}" Text="{helpers:AppText DataSource}" />
+                            <Label Text="{Binding DataSource}" />
+                        </VerticalStackLayout>
+                        <Label Style="{StaticResource CaptionLabel}" Text="{Binding AppVersion}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Button Text="{helpers:AppText SignOut}" Style="{StaticResource DangerButton}"
+                        Command="{Binding SignOutCommand}" HorizontalOptions="Start" WidthRequest="180" AutomationId="SignOutButton" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <controls:FloatingBottomBar ActiveRoute="settings"
+                                    AbsoluteLayout.LayoutBounds="{OnIdiom Phone='0.5,0.985,0.94,64', Desktop='0.5,0.985,460,64'}"
+                                    AbsoluteLayout.LayoutFlags="{OnIdiom Phone='PositionProportional,WidthProportional', Desktop='PositionProportional'}" />
+    </AbsoluteLayout>
+</ContentPage>

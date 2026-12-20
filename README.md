@@ -307,3 +307,24 @@ search both consoles for the same `CorrelationId` / `Activity.TraceId`. Sensitiv
 [SECURITY-FINDINGS.md](SECURITY-FINDINGS.md) section 3. Localhost only. User secrets must hold `Jwt:SigningKey`.
 
 **Dump files, logs, tokens and `.env` files are git-ignored and must never be committed.**
+
+## Weeks 7 and 8: ApexPost Branch App (.NET MAUI)
+
+`src/ApexPost.Branch` is the branch staff app for Android and Windows (design and decisions: [MAUI-DESIGN.md](MAUI-DESIGN.md), screenshots: [docs/week7-8/](docs/week7-8/README.md)). It references only the typed client `ApexPost.Client`.
+
+**One-time setup:** the MAUI workloads for the .NET 10 SDK (`dotnet workload install maui-windows maui-android`, from an administrator terminal); for Android also the Android SDK, JDK 21 and an emulator.
+
+**Sign-in:** an active Administrator of the API (the demo administrator and the demo password you set; nothing is stored in the repository). The token stays in memory.
+
+| Platform | Start the API | App base address (one place: `Platforms/<platform>/ApiAddress.<platform>.cs`) |
+|---|---|---|
+| Windows | `dotnet run --project src/ApexPost.Api --launch-profile ApexPost.Api` | `https://localhost:54402/` |
+| Android emulator | `dotnet run --project src/ApexPost.Api --no-launch-profile --urls http://localhost:54403` (HTTP only, because the emulator does not trust the development certificate; set `ASPNETCORE_ENVIRONMENT=Development` first) | `http://10.0.2.2:54403/` (the emulator name for the PC; cleartext is allowed for that address only) |
+
+```powershell
+dotnet build src/ApexPost.Branch -f net10.0-windows10.0.19041.0
+dotnet run --project src/ApexPost.Branch -f net10.0-windows10.0.19041.0     # Windows
+dotnet build src/ApexPost.Branch -t:Run -f net10.0-android                  # Android (emulator already started)
+```
+
+To use the sample data instead of the API, switch the line marked SWITCH in `src/ApexPost.Branch/App.xaml.cs`.

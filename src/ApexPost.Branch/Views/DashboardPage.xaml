@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             x:Class="ApexPost.Branch.Views.DashboardPage"
+             Title="Dashboard">
+
+    <ContentPage.Behaviors>
+        <helpers:AppearingCommandBehavior Command="{Binding LoadCommand}" />
+    </ContentPage.Behaviors>
+
+    <!-- AbsoluteLayout: the floating bottom bar is drawn over the page content, pinned near the bottom edge. -->
+    <AbsoluteLayout>
+
+        <!-- ScrollView: the dashboard can be taller than a phone screen. -->
+        <ScrollView AbsoluteLayout.LayoutBounds="0,0,1,1" AbsoluteLayout.LayoutFlags="All">
+            <VerticalStackLayout Padding="{OnIdiom Phone='16,16,16,110', Desktop='40,24,40,120'}" Spacing="16">
+
+                <!-- Hero: a gradient card with the greeting and today's date. -->
+                <Border StrokeThickness="0" Padding="{OnPlatform Android=20, WinUI=24, Default=20}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="{OnPlatform Android=24, WinUI=12, Default=16}" />
+                    </Border.StrokeShape>
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="{DynamicResource HeroStart}" Offset="0.0" />
+                            <GradientStop Color="{DynamicResource HeroEnd}" Offset="1.0" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <VerticalStackLayout Spacing="4">
+                        <Label Style="{StaticResource HeroSubLabel}" FontSize="12" CharacterSpacing="1" Text="BRANCH OVERVIEW" />
+                        <Label Style="{StaticResource HeroTitleLabel}" Text="{Binding Greeting}" />
+                        <Label Style="{StaticResource HeroSubLabel}"
+                               Text="{Binding Source={x:Static sys:DateTime.Now}, StringFormat='{0:dddd, d MMMM yyyy}'}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <controls:ErrorBanner Message="{Binding ErrorMessage}"
+                                      ShowRetry="{Binding CanRetry}"
+                                      RetryCommand="{Binding RetryCommand}" />
+
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HorizontalOptions="Start" />
+
+                <Label Style="{StaticResource SectionLabel}" Text="TODAY AT A GLANCE" />
+
+                <!--
+                  Grid: the four statistic cards. Phone: 2 columns x 2 rows. Desktop: 4 columns x 1 row
+                  (columns, rows and positions change with OnIdiom).
+                -->
+                <Grid ColumnDefinitions="{OnIdiom Phone='*,*', Desktop='*,*,*,*'}"
+                      RowDefinitions="Auto,Auto"
+                      ColumnSpacing="12"
+                      RowSpacing="12">
+                    <controls:StatCard Grid.Row="0" Grid.Column="0"
+                                       Title="{helpers:AppText CreatedToday}"
+                                       Value="{Binding CreatedToday}"
+                                       Accent="{StaticResource StatusPickedUp}" />
+                    <controls:StatCard Grid.Row="0" Grid.Column="1"
+                                       Title="{helpers:AppText InTransit}"
+                                       Value="{Binding InTransit}"
+                                       Accent="{StaticResource StatusInTransit}" />
+                    <controls:StatCard Grid.Row="{OnIdiom Phone=1, Desktop=0}" Grid.Column="{OnIdiom Phone=0, Desktop=2}"
+                                       Title="{helpers:AppText Delivered}"
+                                       Value="{Binding Delivered}"
+                                       Accent="{StaticResource StatusDelivered}" />
+                    <controls:StatCard Grid.Row="{OnIdiom Phone=1, Desktop=0}" Grid.Column="{OnIdiom Phone=1, Desktop=3}"
+                                       Title="{helpers:AppText Failed}"
+                                       Value="{Binding Failed}"
+                                       Accent="{StaticResource StatusFailed}" />
+                </Grid>
+
+                <Label Style="{StaticResource SectionLabel}" Margin="0,8,0,0" Text="QUICK ACTIONS" />
+
+                <!-- Grid of tappable tiles: 2 x 2 on a phone, 4 x 1 on desktop. -->
+                <Grid ColumnDefinitions="{OnIdiom Phone='*,*', Desktop='*,*,*,*'}" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="12">
+                    <controls:ActionTile Grid.Row="0" Grid.Column="0" Title="New shipment" Subtitle="Book a parcel" Command="{Binding NewShipmentCommand}" />
+                    <controls:ActionTile Grid.Row="0" Grid.Column="1" Title="All shipments" Subtitle="Search and filter" Command="{Binding ShowAllCommand}" />
+                    <controls:ActionTile Grid.Row="{OnIdiom Phone=1, Desktop=0}" Grid.Column="{OnIdiom Phone=0, Desktop=2}" Title="In transit" Subtitle="On the way" Command="{Binding ShowInTransitCommand}" />
+                    <controls:ActionTile Grid.Row="{OnIdiom Phone=1, Desktop=0}" Grid.Column="{OnIdiom Phone=1, Desktop=3}" Title="Failed" Subtitle="Needs attention" Command="{Binding ShowFailedCommand}" />
+                </Grid>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <controls:FloatingBottomBar ActiveRoute="dashboard"
+                                    AbsoluteLayout.LayoutBounds="{OnIdiom Phone='0.5,0.985,0.94,64', Desktop='0.5,0.985,460,64'}"
+                                    AbsoluteLayout.LayoutFlags="{OnIdiom Phone='PositionProportional,WidthProportional', Desktop='PositionProportional'}" />
+    </AbsoluteLayout>
+</ContentPage>

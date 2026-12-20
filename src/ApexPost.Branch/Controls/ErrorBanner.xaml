@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
+             x:Class="ApexPost.Branch.Controls.ErrorBanner"
+             x:Name="Root">
+
+    <ContentView.Resources>
+        <conv:StringNotEmptyConverter x:Key="NotEmpty" />
+    </ContentView.Resources>
+
+    <!-- Shown only while Message has text. The Retry button appears after a network failure. -->
+    <Border BackgroundColor="{DynamicResource DangerBackground}"
+            Stroke="{DynamicResource Danger}"
+            StrokeThickness="1"
+            Padding="12,8"
+            IsVisible="{Binding Source={x:Reference Root}, Path=Message, Converter={StaticResource NotEmpty}}">
+        <Border.StrokeShape>
+            <RoundRectangle CornerRadius="8" />
+        </Border.StrokeShape>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Label Grid.Column="0"
+                   VerticalOptions="Center"
+                   TextColor="{DynamicResource Danger}"
+                   Text="{Binding Source={x:Reference Root}, Path=Message}" />
+            <Button Grid.Column="1"
+                    Style="{StaticResource TextButton}"
+                    Text="{helpers:AppText Retry}"
+                    HeightRequest="36"
+                    Command="{Binding Source={x:Reference Root}, Path=RetryCommand}"
+                    IsVisible="{Binding Source={x:Reference Root}, Path=ShowRetry}" />
+        </Grid>
+    </Border>
+</ContentView>

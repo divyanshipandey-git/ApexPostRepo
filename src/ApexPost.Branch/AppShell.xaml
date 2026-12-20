@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<?xaml-comp compile="true" ?>
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
+       x:Class="ApexPost.Branch.AppShell"
+       FlyoutBehavior="Flyout"
+       Shell.BackgroundColor="{DynamicResource ChromeBackground}"
+       Shell.TitleColor="{DynamicResource ChromeText}"
+       Shell.FlyoutBackgroundColor="{DynamicResource ChromeBackground}"
+       Title="ApexPost Branch">
+
+    <Shell.TitleView>
+        <Grid HeightRequest="48" VerticalOptions="Fill">
+            <Label Text="ApexPost Branch" TextColor="{DynamicResource ChromeText}" FontFamily="OpenSansSemibold" FontSize="18"
+                   VerticalOptions="Center" Margin="4,0,0,0" />
+        </Grid>
+    </Shell.TitleView>
+
+    <Shell.FlyoutHeader>
+        <Grid BackgroundColor="{DynamicResource ChromeBackground}" Padding="20,28,20,20" RowDefinitions="Auto,Auto,Auto" RowSpacing="2">
+            <Label Grid.Row="0" Text="{helpers:AppText AppName}" TextColor="{DynamicResource ChromeText}"
+                   FontFamily="OpenSansSemibold" FontSize="20" />
+            <Label Grid.Row="1" Text="{Binding Session.UserName}" TextColor="{DynamicResource ChromeText}" FontSize="15" />
+            <Label Grid.Row="2" Text="{Binding Session.Role}" TextColor="{DynamicResource ChromeText}" Opacity="0.75" FontSize="12" />
+        </Grid>
+    </Shell.FlyoutHeader>
+
+    <Shell.ItemTemplate>
+        <DataTemplate>
+            <Grid ColumnDefinitions="48,*" HeightRequest="48">
+                <Image Grid.Column="0" Source="{Binding FlyoutIcon}" HeightRequest="22" WidthRequest="22" VerticalOptions="Center" HorizontalOptions="Center" />
+                <Label Grid.Column="1" Text="{Binding Title}" TextColor="{DynamicResource ChromeText}" VerticalOptions="Center" />
+            </Grid>
+        </DataTemplate>
+    </Shell.ItemTemplate>
+
+    <!-- Same look as the flyout items, so Sign out keeps its colour in both themes on Android. -->
+    <Shell.MenuItemTemplate>
+        <DataTemplate>
+            <Grid ColumnDefinitions="48,*" HeightRequest="48">
+                <Image Grid.Column="0" Source="{Binding Icon}" HeightRequest="22" WidthRequest="22" VerticalOptions="Center" HorizontalOptions="Center" />
+                <Label Grid.Column="1" Text="{Binding Text}" TextColor="{DynamicResource ChromeText}" VerticalOptions="Center" />
+            </Grid>
+        </DataTemplate>
+    </Shell.MenuItemTemplate>
+
+    <FlyoutItem Title="Dashboard" Route="dashboard" Icon="icon_dashboard.png">
+        <ShellContent x:Name="DashboardContent" Title="Dashboard" Route="dashboard" />
+    </FlyoutItem>
+    <FlyoutItem Title="Shipments" Route="shipments" Icon="icon_shipments.png">
+        <ShellContent x:Name="ShipmentsContent" Title="Shipments" Route="shipments" />
+    </FlyoutItem>
+    <FlyoutItem Title="New Shipment" Route="newshipment" Icon="icon_add.png">
+        <ShellContent x:Name="NewShipmentContent" Title="New shipment" Route="newshipment" />
+    </FlyoutItem>
+    <FlyoutItem Title="Settings" Route="settings" Icon="icon_settings.png">
+        <ShellContent x:Name="SettingsContent" Title="Settings" Route="settings" />
+    </FlyoutItem>
+
+    <MenuItem Text="Sign out" IconImageSource="icon_logout.png" Command="{Binding SignOutCommand}" />
+</Shell>

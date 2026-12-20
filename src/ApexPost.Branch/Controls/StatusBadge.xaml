@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             x:Class="ApexPost.Branch.Controls.StatusBadge"
+             x:Name="Root">
+
+    <!-- Reusable control: set Status and the colour and text follow (through the converters). -->
+    <ContentView.Resources>
+        <conv:StatusToColorConverter x:Key="StatusColor" />
+        <conv:StatusToTextConverter x:Key="StatusText" />
+    </ContentView.Resources>
+
+    <Border BackgroundColor="{Binding Source={x:Reference Root}, Path=Status, Converter={StaticResource StatusColor}}"
+            StrokeThickness="0"
+            Padding="10,4"
+            HorizontalOptions="Start"
+            VerticalOptions="Center">
+        <Border.StrokeShape>
+            <RoundRectangle CornerRadius="12" />
+        </Border.StrokeShape>
+        <Label Text="{Binding Source={x:Reference Root}, Path=Status, Converter={StaticResource StatusText}}"
+               TextColor="White"
+               FontFamily="OpenSansSemibold"
+               FontSize="12" />
+    </Border>
+</ContentView>
