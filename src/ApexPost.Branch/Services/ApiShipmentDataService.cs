@@ -1,6 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json.Serialization;
 using ApexPost.Branch.Models;
 using Api = ApexPost.Client;
 
@@ -9,8 +7,8 @@ namespace ApexPost.Branch.Services;
 /// <summary>
 /// Week 8: the live ApexPost API (v2). Every shipment and scan call goes through the Week 4 typed client
 /// (<see cref="Api.IApexPostClient"/>), with the session's JWT attached by <see cref="AuthTokenHandler"/>.
-/// The only call that is not in the typed client is sign-in: the generated contract (contracts/v2.json) describes
-/// /api/v2/... only, so <c>POST /auth/login</c> is sent here in the service layer (see MAUI-DESIGN.md).
+/// Sign-in is in the typed client too: the generated contract (contracts/v2.json) describes
+/// /api/v2/... only, so <c>LoginAsync</c> is a hand-written method next to the generated code (ApexPostClient.Login.cs).
 /// The client types never leave this class: it maps them to the app's own models.
 /// </summary>
 public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
@@ -39,28 +37,20 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
     {
         try
         {
-            using var response = await _http.PostAsJsonAsync("auth/login", new { email = email.Trim(), password }, cancellationToken);
-
-            if (response.StatusCode == HttpStatusCode.Unauthorized)
-            {
-                throw new ApiProblemException(ApiErrorKind.Unauthorized, 401, userMessage: "Wrong e-mail or password.");
-            }
-
-            if (!response.IsSuccessStatusCode)
-            {
-                var body = await response.Content.ReadAsStringAsync(cancellationToken);
-                throw ApiErrorMapper.From(new Api.ApiException("Sign-in failed", (int)response.StatusCode, body, new Dictionary<string, IEnumerable<string>>(), null));
-            }
-
-            var token = (await response.Content.ReadFromJsonAsync<TokenBody>(cancellationToken))?.AccessToken;
+            // The typed client's hand-written LoginAsync (ApexPost.Client/ApexPostClient.Login.cs): no raw HTTP here.
+            var token = await _client.LoginAsync(email.Trim(), password, cancellationToken);
             var info = JwtReader.TryRead(token);
-            if (token is null || info is null)
+            if (info is null)
             {
                 throw new ApiProblemException(ApiErrorKind.Unknown, 200, userMessage: "The server sent a sign-in answer the app does not understand.");
             }
 
             _session.Start(token, info);
             return info;
+        }
+        catch (Api.ApiException ex) when (ex.StatusCode == 401)
+        {
+            throw new ApiProblemException(ApiErrorKind.Unauthorized, 401, userMessage: "Wrong e-mail or password.");
         }
         catch (Exception ex) when (ex is not ApiProblemException)
         {
@@ -250,5 +240,4 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
         RecipientSignature = s.RecipientSignature,
     };
 
-    private sealed record TokenBody([property: JsonPropertyName("access_token")] string AccessToken);
 }

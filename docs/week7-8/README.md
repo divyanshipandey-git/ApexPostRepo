@@ -16,3 +16,4 @@ Required by the brief (every screen, Android and Windows, light and dark) and by
 | `error-429-too-many.png` | the rate-limit message after repeated failed sign-ins (fake credentials) |
 | `error-404-not-found.png` | "Shipment not found." after the shipment was deleted in the Windows app and then deleted again from a stale Android screen |
 | `windows-light-signin.png`, `windows-light-shipments.png`, `windows-light-details-overview.png`, `windows-light-details-scans.png`, `windows-light-edit.png`, `windows-light-settings.png`, `windows-light-flyout.png` | Windows light theme, every screen except the dashboard |
+| `android-dark-edit.png`, `android-dark-details-overview.png` | retaken after the Branch picker and the Branch row were added |

@@ -29,6 +29,9 @@ public static class HandlerCustomizations
             handler.PlatformView.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
 #elif WINDOWS
             handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
+            // WinUI shows the Title as a header above the value; show it as the placeholder instead, so a Picker looks like an Entry.
+            handler.PlatformView.Header = null;
+            handler.PlatformView.PlaceholderText = view.Title;
 #endif
         });
 

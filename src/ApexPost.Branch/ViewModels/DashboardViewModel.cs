@@ -27,7 +27,7 @@ public sealed class DashboardViewModel : ViewModelBase
         ShowAllCommand = new AsyncRelayCommand(() => ShowAsync(null));
         ShowInTransitCommand = new AsyncRelayCommand(() => ShowAsync(ShipmentStatus.InTransit));
         ShowFailedCommand = new AsyncRelayCommand(() => ShowAsync(ShipmentStatus.Failed));
-        NewShipmentCommand = new AsyncRelayCommand(() => Navigator.GoToAsync("//newshipment"));
+        NewShipmentCommand = new AsyncRelayCommand(() => Navigator.GoToAsync(Routes.Absolute(Routes.NewShipment)));
     }
 
     public string Greeting => string.IsNullOrEmpty(_session.UserName) ? "Welcome" : $"Welcome, {_session.UserName}";
@@ -85,7 +85,7 @@ public sealed class DashboardViewModel : ViewModelBase
 
     private async Task ShowAsync(ShipmentStatus? status)
     {
-        await Navigator.GoToAsync("//shipments");
+        await Navigator.GoToAsync(Routes.Absolute(Routes.Shipments));
         await _list.ShowStatusAsync(status);
     }
 }
