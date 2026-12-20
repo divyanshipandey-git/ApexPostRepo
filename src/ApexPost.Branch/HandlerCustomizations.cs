@@ -32,6 +32,10 @@ public static class HandlerCustomizations
             // WinUI shows the Title as a header above the value; show it as the placeholder instead, so a Picker looks like an Entry.
             handler.PlatformView.Header = null;
             handler.PlatformView.PlaceholderText = view.Title;
+            // WinUI keeps a header row (HeaderContentPresenter) in the ComboBox template even when the header is null, which made a
+            // Picker taller than an Entry and pushed the value down. Collapse that row once the template exists.
+            handler.PlatformView.Loaded += (sender, _) => CollapseComboBoxHeader((Microsoft.UI.Xaml.Controls.ComboBox)sender);
+            CollapseComboBoxHeader(handler.PlatformView);
 #endif
         });
 
@@ -46,4 +50,36 @@ public static class HandlerCustomizations
 #endif
         });
     }
+
+#if WINDOWS
+    private static void CollapseComboBoxHeader(Microsoft.UI.Xaml.Controls.ComboBox comboBox)
+    {
+        comboBox.ApplyTemplate();
+        if (FindByName(comboBox, "HeaderContentPresenter") is Microsoft.UI.Xaml.UIElement header)
+        {
+            header.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
+        }
+    }
+
+    private static Microsoft.UI.Xaml.DependencyObject? FindByName(Microsoft.UI.Xaml.DependencyObject parent, string name)
+    {
+        var count = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(parent);
+        for (var i = 0; i < count; i++)
+        {
+            var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(parent, i);
+            if (child is Microsoft.UI.Xaml.FrameworkElement element && element.Name == name)
+            {
+                return child;
+            }
+
+            var found = FindByName(child, name);
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+#endif
 }
