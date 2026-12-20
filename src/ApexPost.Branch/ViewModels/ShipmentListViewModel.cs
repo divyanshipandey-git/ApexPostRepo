@@ -23,8 +23,16 @@ public sealed class FilterChip : ObservableObject
     public bool IsSelected
     {
         get => _isSelected;
-        set => SetProperty(ref _isSelected, value);
+        set
+        {
+            if (SetProperty(ref _isSelected, value))
+            {
+                OnPropertyChanged(nameof(IsNotSelected));
+            }
+        }
     }
+
+    public bool IsNotSelected => !_isSelected;
 }
 
 /// <summary>Shipments list: search by city, status chips, paging, and opening a shipment.</summary>

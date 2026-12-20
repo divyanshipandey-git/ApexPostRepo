@@ -37,25 +37,21 @@
                         BindableLayout.ItemsSource="{Binding Filters}">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource ChipBorder}">
-                            <Border.Triggers>
-                                <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                                    <Setter Property="BackgroundColor" Value="{DynamicResource Primary}" />
-                                    <Setter Property="Stroke" Value="{DynamicResource Primary}" />
-                                </DataTrigger>
-                            </Border.Triggers>
+                        <!-- The selected look is an overlay shown or hidden by IsSelected, not a trigger:
+                             a trigger restores a stale colour after the theme is switched. -->
+                        <Border Style="{StaticResource ChipBorder}" Padding="0">
                             <Border.GestureRecognizers>
                                 <TapGestureRecognizer
                                     Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ShipmentListViewModel}}, Path=SelectStatusCommand}"
                                     CommandParameter="{Binding .}" />
                             </Border.GestureRecognizers>
-                            <Label Text="{Binding Label}" FontSize="13">
-                                <Label.Triggers>
-                                    <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
-                                        <Setter Property="TextColor" Value="{DynamicResource OnPrimary}" />
-                                    </DataTrigger>
-                                </Label.Triggers>
-                            </Label>
+                            <Grid>
+                                <BoxView Color="{DynamicResource Primary}" IsVisible="{Binding IsSelected}" />
+                                <Label Text="{Binding Label}" FontSize="13" Margin="14,8"
+                                       TextColor="{DynamicResource OnPrimary}" IsVisible="{Binding IsSelected}" />
+                                <Label Text="{Binding Label}" FontSize="13" Margin="14,8"
+                                       IsVisible="{Binding IsNotSelected}" />
+                            </Grid>
                         </Border>
                     </DataTemplate>
                 </BindableLayout.ItemTemplate>
