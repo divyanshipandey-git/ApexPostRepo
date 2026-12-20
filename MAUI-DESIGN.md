@@ -29,7 +29,7 @@ A cross-platform control such as `Entry` has no drawing code. At run time MAUI c
 * **Hierarchy and namespaces.** Every page declares `x:Class` (its code-behind partial class), the default MAUI namespace, `xmlns:x`, and `xmlns:` prefixes for my own namespaces (`helpers`, `controls`, `converters`). `x:Name` is used where code or another element must refer to an element (for example `x:Reference Root` inside reusable controls, the Shell content hosts).
 * **Property elements and attached properties.** Property-element syntax for things that are not a string (`Border.StrokeShape`, `CollectionView.EmptyView`, `Shell.FlyoutHeader`); attached properties for layout (`Grid.Row`, `AbsoluteLayout.LayoutBounds`, `BindableLayout.ItemsSource`, `Shell.BackgroundColor`).
 * **XAML compilation (XamlC).** Every XAML file has `<?xaml-comp compile="true" ?>`. XamlC turns the XAML into IL at build time instead of parsing text at run time, so a wrong property name, an unknown type or a bad value is a **build error** (I met one: a `Style` BasedOn written in a form XamlC rejected), and start-up is faster.
-* **Markup extensions.** `{StaticResource}` for things that never change (brand colours, explicit styles), `{DynamicResource}` for everything that changes with the theme, `{Binding}` with a converter (`StatusToColorConverter`, `LocalDateTimeConverter`, ...) or `StringFormat` (`'{0:F2} kg'` gives "2.50 kg"), `{x:Static}`/`{x:Type}` where needed, `{OnPlatform}` and `{OnIdiom}` for values that differ per platform or device (font sizes, corner radius, grid columns, paddings).
+* **Markup extensions.** `{StaticResource}` for things that never change (brand colours, explicit styles), `{DynamicResource}` for everything that changes with the theme, `{Binding}` with a converter (`StatusToColorConverter`, `LocalDateTimeConverter`, ...) or `StringFormat` (`'{0:F2} kg'` gives "2.50 kg"), `{x:Static}` for the Shell route names and the app name (`Routes` class: `{x:Static helpers:Routes.Dashboard}` in the flyout, the bottom bar and the pages, so route strings cannot drift apart), `{OnPlatform}` and `{OnIdiom}` for values that differ per platform or device (font sizes, corner radius, grid columns, paddings).
 * **Status colour converter.** `StatusToColorConverter` (`Converters/Converters.cs`) turns a shipment status into the badge colour. It builds the resource key `"Status" + enum name` (for example `StatusInTransit`) and looks it up in `Resources/Styles/Colors.xaml` (Created grey, Picked up blue, In transit purple, Out for delivery amber, Delivered green, Failed red). `Controls/StatusBadge.xaml` declares it as `<conv:StatusToColorConverter x:Key="StatusColor" />` and uses it as `BackgroundColor="{Binding Source={x:Reference Root}, Path=Status, Converter={StaticResource StatusColor}}"`; `StatusToTextConverter` gives the label text. The shipments list, the details header and the overview all use the same `StatusBadge`, so the colour logic lives in one place.
 * **Custom markup extension.** `{helpers:AppText SignInTitle}` (`AppTextExtension`) reads screen wording from one table (`UiText`). A missing key shows as `[Key]`, so a typo is visible at once.
 * **Styles.** `Resources/Styles/Styles.xaml`: implicit styles for `Label`, `Entry`, `Picker`, `Button`, `ContentPage`; explicit styles (`HeadlineLabel`, `CaptionLabel`, `ErrorLabel`, `CardBorder`, `ChipBorder`, `SecondaryButton`, `DangerButton`); `BasedOn` chains (`BaseButton` -> `SecondaryButton`, `BaseLabel` -> `HeadlineLabel` -> `StatValueLabel`).
@@ -60,7 +60,7 @@ Reusable ContentViews with `BindableProperty`: `StatusBadge` (Status), `StatCard
 ## 5. MVVM
 
 ```
-View (XAML page)  ->  ViewModel  ->  IShipmentDataService  ->  ApiShipmentDataService  ->  ApexPostClient (NSwag typed client)  ->  ApexPost API
+View (XAML page)  ->  ViewModel  ->  IShipmentDataService  ->  ApiShipmentDataService  ->  ApexPostClient (NSwag typed client, sign-in included)  ->  ApexPost API
                                        \-> InMemoryShipmentDataService (sample data, same shapes)
 ```
 
@@ -85,7 +85,7 @@ View (XAML page)  ->  ViewModel  ->  IShipmentDataService  ->  ApiShipmentDataSe
 
 | Screen | Endpoint(s) |
 |---|---|
-| Sign in | `POST /auth/login` |
+| Sign in | `POST /auth/login` (through `IApexPostClient.LoginAsync`, hand-written next to the generated client) |
 | Dashboard | `GET /v2/shipments` (counts by status, page size 1) |
 | Shipments (search = city, status chips, paging) | `GET /v2/shipments?page=&pageSize=&status=&city=` |
 | Details | `GET /v2/shipments/{trackingNumber}`, `GET /v2/shipments/{trackingNumber}/scans` |
@@ -98,9 +98,9 @@ Error handling (`ApiErrorMapper`): 400 -> the message under the field named in t
 
 ## 8. API limitations (stated openly)
 
-* **Sign-in is outside the typed client.** The OpenAPI contract has no auth endpoint, so `POST /auth/login` is sent with a plain `HttpClient` in `ApiShipmentDataService`; everything else uses the typed client. The token is kept **in memory only** (secure storage is out of scope).
+* **Sign-in is not in the generated contract.** The OpenAPI contract (`contracts/v2.json`) has no auth endpoint, so NSwag cannot generate it. `LoginAsync` is therefore a small hand-written method in the `ApexPost.Client` project (`ApexPostClient.Login.cs`, in the same partial class and interface as the generated code), and the app calls it like every other client method: no page, ViewModel or service sends a raw HTTP request. The token is kept **in memory only** (secure storage is out of scope).
 * **Only active Administrators get a token.** Sign-in as a courier is refused by the API.
-* **No "branch" concept in the API.** A shipment has a city but no branch field, so nothing can store a branch. The create/edit form still has a **Branch** `Picker` (a short list of branch cities) as a convenience: choosing a branch fills the City box, and the API stores only the city. The Country and Status pickers are the other two. No branch data lives in the app.
+* **No "branch" field in the API.** A shipment has a city but no branch. The create/edit form has a **Branch** `Picker`: choosing a branch fills the City box and is also stored as a tag at the start of the special instructions (`[Branch: Derby] leave at the side door`), the one free-text field the API keeps. `BranchTag` writes and reads the tag, so the edit form shows the branch and the instructions separately and the Details page shows a **Branch** row. The API still stores only text; the app adds no business rule. The Country and Status pickers are the other two.
 * **No free-text search.** The search box filters by city.
 * **Status change is courier-only.** An Administrator saving a changed status receives a real 403, which the app shows as "You don't have permission" (used as the 403 demonstration).
 * **HTTPS redirection.** The API always redirects http to https. The Android emulator does not trust the development certificate, so for Android the API is started http-only (see README).
