@@ -11,3 +11,6 @@ Required by the brief (every screen, Android and Windows, light and dark) and by
 | `windows-dark-signin.png`, `windows-dark-dashboard.png`, `windows-dark-shipments.png`, `windows-dark-details-overview.png`, `windows-dark-details-scans.png`, `windows-dark-edit.png`, `windows-dark-settings.png`, `windows-dark-flyout.png` | every other page in dark theme (trainer item 3) |
 | `android-dark-*.png` | the same pages on Android (brief) |
 | `error-400-validation.png`, `error-409-conflict.png`, `error-403-permission.png`, `error-session-expired.png` | the four error cases |
+| `android-light-signin.png`, `android-light-settings.png`, `android-light-flyout.png`, `android-light-shipments.png`, `android-light-details-overview.png`, `android-light-details-scans.png`, `android-light-edit.png` | Android light theme, every screen except the dashboard (the sign-in page also shows the dark status-bar clock) |
+| `android-light-branch-picker.png` | the Branch picker open on the edit form |
+| `error-429-too-many.png` | the rate-limit message after repeated failed sign-ins (fake credentials) |
