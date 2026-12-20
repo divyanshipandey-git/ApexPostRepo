@@ -87,6 +87,23 @@ public sealed class ShipmentEditViewModel : ViewModelBase
     /// <summary>Pickers: the countries the form offers and the statuses a shipment can have.</summary>
     public IReadOnlyList<string> Countries { get; } = ["US", "CA", "GB", "DE", "FR", "IN"];
 
+    // The API has no branch field. A branch here is a city the company serves: choosing one fills the City box
+    // (the only value the API stores), so the form stays quick to fill and the API remains the source of truth.
+    public IReadOnlyList<string> BranchOptions { get; } = ["Bath", "Derby", "Leeds", "York", "Cardiff", "Oxford"];
+
+    private string? _selectedBranch;
+    public string? SelectedBranch
+    {
+        get => _selectedBranch;
+        set
+        {
+            if (SetProperty(ref _selectedBranch, value) && !string.IsNullOrWhiteSpace(value))
+            {
+                RecipientCity = value;
+            }
+        }
+    }
+
     public IReadOnlyList<StatusOption> StatusOptions { get; }
 
     // ------------------------------------------------------------------------------------------- form fields
@@ -319,6 +336,7 @@ public sealed class ShipmentEditViewModel : ViewModelBase
         TrackingNumber = Weight = RecipientName = RecipientPhone = RecipientAddress = string.Empty;
         RecipientCity = RecipientPostalCode = SpecialInstructions = DeclaredValue = string.Empty;
         Country = "US";
+        SelectedBranch = null;
         ClearFieldErrors();
     }
 }

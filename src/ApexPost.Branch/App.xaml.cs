@@ -44,11 +44,13 @@ public partial class App : Application
         // A new change notifier for every sign-in, so nothing from the previous session stays subscribed.
         _services.Changes = new ShipmentChangeNotifier();
         SetRoot(new AppShell(_services));
+        ThemeManager.SetSignInPage(false);
     }
 
     private void ShowSignIn(string? message)
     {
         SetRoot(new LoginPage(new LoginViewModel(_services.Data, message)));
+        ThemeManager.SetSignInPage(true);
     }
 
     private void SetRoot(Page page)

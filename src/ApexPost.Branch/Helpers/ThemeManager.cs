@@ -29,9 +29,42 @@ public static class ThemeManager
         }
 
         UpdateShellIconColor(dark);
+        UpdateStatusBar();
 
         // Also tell the OS-drawn parts (status bar, system dialogs) which theme the app uses.
         app.UserAppTheme = dark ? AppTheme.Dark : AppTheme.Light;
+    }
+
+    private static bool _onSignIn;
+
+    /// <summary>
+    /// Android only. The sign-in page has no navy app bar, so the status bar shows the page colour: its clock and icons must
+    /// be dark on the light theme and white on the dark theme. Inside the Shell the bar sits on the navy app bar and stays white.
+    /// </summary>
+    public static void SetSignInPage(bool onSignIn)
+    {
+        _onSignIn = onSignIn;
+        UpdateStatusBar();
+    }
+
+    private static void UpdateStatusBar()
+    {
+#if ANDROID
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            var window = Platform.CurrentActivity?.Window;
+            if (window?.DecorView is null)
+            {
+                return;
+            }
+
+            var controller = AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView);
+            if (controller is not null)
+            {
+                controller.AppearanceLightStatusBars = _onSignIn && !IsDark;
+            }
+        });
+#endif
     }
 
     /// <summary>

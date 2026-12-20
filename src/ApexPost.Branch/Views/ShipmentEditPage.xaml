@@ -34,6 +34,14 @@
             <controls:FormField Caption="Address" Text="{Binding RecipientAddress, Mode=TwoWay}"
                                 ErrorText="{Binding RecipientAddressError}" />
 
+            <!-- Branch is a shortcut: the API has no branch field, so choosing one just fills the City box below. -->
+            <VerticalStackLayout Spacing="4">
+                <Label Style="{StaticResource CaptionLabel}" Text="Branch (fills the city)" />
+                <Border Style="{StaticResource InputBorder}">
+                    <Picker ItemsSource="{Binding BranchOptions}" SelectedItem="{Binding SelectedBranch, Mode=TwoWay}" Title="Choose a branch" />
+                </Border>
+            </VerticalStackLayout>
+
             <!-- Desktop: city, postal code and country share one row; phone: they stack. -->
             <Grid ColumnDefinitions="{OnIdiom Phone='*', Desktop='*,*,*'}"
                   RowDefinitions="{OnIdiom Phone='Auto,Auto,Auto', Desktop='Auto'}" ColumnSpacing="12" RowSpacing="12">
