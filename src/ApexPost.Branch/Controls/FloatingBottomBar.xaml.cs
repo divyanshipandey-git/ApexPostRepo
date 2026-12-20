@@ -20,8 +20,10 @@ public partial class FloatingBottomBar : ContentView
 
     public FloatingBottomBar()
     {
-        InitializeComponent();
+        // The command must exist before InitializeComponent: the XAML bindings read NavigateCommand while it runs,
+        // and a plain property does not tell a binding when it changes later.
         NavigateCommand = new AsyncRelayCommand(NavigateAsync);
+        InitializeComponent();
         UpdateHighlight();
     }
 
@@ -40,15 +42,15 @@ public partial class FloatingBottomBar : ContentView
             return Task.CompletedTask;
         }
 
-        return Shell.Current.GoToAsync($"//{route}");
+        return Shell.Current.GoToAsync(Routes.Absolute(route));
     }
 
     // Purely visual: tint the active tab.
     private void UpdateHighlight()
     {
-        DashboardTab.BackgroundColor = Tint("dashboard");
-        ShipmentsTab.BackgroundColor = Tint("shipments");
-        SettingsTab.BackgroundColor = Tint("settings");
+        DashboardTab.BackgroundColor = Tint(Routes.Dashboard);
+        ShipmentsTab.BackgroundColor = Tint(Routes.Shipments);
+        SettingsTab.BackgroundColor = Tint(Routes.Settings);
     }
 
     private Color Tint(string route) =>

@@ -2,6 +2,7 @@
 <?xaml-comp compile="true" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
              x:Class="ApexPost.Branch.Controls.FloatingBottomBar"
              x:Name="Root">
 
@@ -20,7 +21,7 @@
             <Border x:Name="DashboardTab" Grid.Column="0" StrokeThickness="0" BackgroundColor="Transparent" Padding="0,8">
                 <Border.StrokeShape><RoundRectangle CornerRadius="20" /></Border.StrokeShape>
                 <Border.GestureRecognizers>
-                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}" CommandParameter="dashboard" />
+                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}" CommandParameter="{x:Static helpers:Routes.Dashboard}" />
                 </Border.GestureRecognizers>
                 <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
                     <Image Source="icon_dashboard.png" HeightRequest="22" WidthRequest="22" HorizontalOptions="Center" />
@@ -31,7 +32,7 @@
             <Border x:Name="ShipmentsTab" Grid.Column="1" StrokeThickness="0" BackgroundColor="Transparent" Padding="0,8">
                 <Border.StrokeShape><RoundRectangle CornerRadius="20" /></Border.StrokeShape>
                 <Border.GestureRecognizers>
-                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}" CommandParameter="shipments" />
+                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}" CommandParameter="{x:Static helpers:Routes.Shipments}" />
                 </Border.GestureRecognizers>
                 <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
                     <Image Source="icon_shipments.png" HeightRequest="22" WidthRequest="22" HorizontalOptions="Center" />
@@ -42,7 +43,7 @@
             <Border x:Name="SettingsTab" Grid.Column="2" StrokeThickness="0" BackgroundColor="Transparent" Padding="0,8">
                 <Border.StrokeShape><RoundRectangle CornerRadius="20" /></Border.StrokeShape>
                 <Border.GestureRecognizers>
-                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}" CommandParameter="settings" />
+                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}" CommandParameter="{x:Static helpers:Routes.Settings}" />
                 </Border.GestureRecognizers>
                 <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
                     <Image Source="icon_settings.png" HeightRequest="22" WidthRequest="22" HorizontalOptions="Center" />

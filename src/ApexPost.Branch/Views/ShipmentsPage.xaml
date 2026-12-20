@@ -115,7 +115,7 @@
                 Command="{Binding NewShipmentCommand}"
                 AutomationId="NewShipmentFab" />
 
-        <controls:FloatingBottomBar ActiveRoute="shipments"
+        <controls:FloatingBottomBar ActiveRoute="{x:Static helpers:Routes.Shipments}"
                                     AbsoluteLayout.LayoutBounds="{OnIdiom Phone='0.5,0.985,0.94,64', Desktop='0.5,0.985,460,64'}"
                                     AbsoluteLayout.LayoutFlags="{OnIdiom Phone='PositionProportional,WidthProportional', Desktop='PositionProportional'}" />
     </AbsoluteLayout>

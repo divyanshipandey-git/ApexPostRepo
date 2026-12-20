@@ -72,7 +72,7 @@ public sealed class ShipmentListViewModel : ViewModelBase
         NextPageCommand = new AsyncRelayCommand(NextPageAsync, () => CanGoNext && !IsBusy);
         PreviousPageCommand = new AsyncRelayCommand(PreviousPageAsync, () => CanGoPrevious && !IsBusy);
         OpenCommand = new AsyncRelayCommand(OpenAsync);
-        NewShipmentCommand = new AsyncRelayCommand(() => Navigator.GoToAsync("//newshipment"));
+        NewShipmentCommand = new AsyncRelayCommand(() => Navigator.GoToAsync(Routes.Absolute(Routes.NewShipment)));
     }
 
     public ObservableCollection<Shipment> Shipments { get; } = [];

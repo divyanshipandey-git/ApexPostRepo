@@ -36,6 +36,7 @@ public partial class App : Application
         {
             Title = " ", // the navy app bar already shows the name; a blank caption avoids a second, tiny one
         };
+        ThemeManager.SetSignInPage(true); // the app starts on the sign-in page
         return _window;
     }
 

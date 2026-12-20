@@ -50,18 +50,29 @@ public static class ThemeManager
     private static void UpdateStatusBar()
     {
 #if ANDROID
-        MainThread.BeginInvokeOnMainThread(() =>
+        MainThread.BeginInvokeOnMainThread(async () =>
         {
-            var window = Platform.CurrentActivity?.Window;
-            if (window?.DecorView is null)
+            // On a cold start the activity's window may not exist yet when the sign-in page is shown, so wait for it.
+            for (var attempt = 0; attempt < 20; attempt++)
             {
-                return;
-            }
+                var window = Platform.CurrentActivity?.Window;
+                if (window?.DecorView is not null)
+                {
+                    // Set it now and again shortly after: changing the OS theme (UserAppTheme) at start-up can reset the bar style.
+                    foreach (var delay in new[] { 0, 400, 1200 })
+                    {
+                        await Task.Delay(delay);
+                        var controller = AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView);
+                        if (controller is not null)
+                        {
+                            controller.AppearanceLightStatusBars = _onSignIn && !IsDark;
+                        }
+                    }
 
-            var controller = AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView);
-            if (controller is not null)
-            {
-                controller.AppearanceLightStatusBars = _onSignIn && !IsDark;
+                    return;
+                }
+
+                await Task.Delay(250);
             }
         });
 #endif

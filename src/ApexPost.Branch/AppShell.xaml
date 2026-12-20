@@ -8,11 +8,11 @@
        Shell.BackgroundColor="{DynamicResource ChromeBackground}"
        Shell.TitleColor="{DynamicResource ChromeText}"
        Shell.FlyoutBackgroundColor="{DynamicResource ChromeBackground}"
-       Title="ApexPost Branch">
+       Title="{x:Static helpers:Routes.AppName}">
 
     <Shell.TitleView>
         <Grid HeightRequest="48" VerticalOptions="Fill">
-            <Label Text="ApexPost Branch" TextColor="{DynamicResource ChromeText}" FontFamily="OpenSansSemibold" FontSize="18"
+            <Label Text="{x:Static helpers:Routes.AppName}" TextColor="{DynamicResource ChromeText}" FontFamily="OpenSansSemibold" FontSize="18"
                    VerticalOptions="Center" Margin="4,0,0,0" />
         </Grid>
     </Shell.TitleView>
@@ -45,17 +45,17 @@
         </DataTemplate>
     </Shell.MenuItemTemplate>
 
-    <FlyoutItem Title="Dashboard" Route="dashboard" Icon="icon_dashboard.png">
-        <ShellContent x:Name="DashboardContent" Title="Dashboard" Route="dashboard" />
+    <FlyoutItem Title="Dashboard" Route="{x:Static helpers:Routes.Dashboard}" Icon="icon_dashboard.png">
+        <ShellContent x:Name="DashboardContent" Title="Dashboard" Route="{x:Static helpers:Routes.Dashboard}" />
     </FlyoutItem>
-    <FlyoutItem Title="Shipments" Route="shipments" Icon="icon_shipments.png">
-        <ShellContent x:Name="ShipmentsContent" Title="Shipments" Route="shipments" />
+    <FlyoutItem Title="Shipments" Route="{x:Static helpers:Routes.Shipments}" Icon="icon_shipments.png">
+        <ShellContent x:Name="ShipmentsContent" Title="Shipments" Route="{x:Static helpers:Routes.Shipments}" />
     </FlyoutItem>
-    <FlyoutItem Title="New Shipment" Route="newshipment" Icon="icon_add.png">
-        <ShellContent x:Name="NewShipmentContent" Title="New shipment" Route="newshipment" />
+    <FlyoutItem Title="New Shipment" Route="{x:Static helpers:Routes.NewShipment}" Icon="icon_add.png">
+        <ShellContent x:Name="NewShipmentContent" Title="New shipment" Route="{x:Static helpers:Routes.NewShipment}" />
     </FlyoutItem>
-    <FlyoutItem Title="Settings" Route="settings" Icon="icon_settings.png">
-        <ShellContent x:Name="SettingsContent" Title="Settings" Route="settings" />
+    <FlyoutItem Title="Settings" Route="{x:Static helpers:Routes.Settings}" Icon="icon_settings.png">
+        <ShellContent x:Name="SettingsContent" Title="Settings" Route="{x:Static helpers:Routes.Settings}" />
     </FlyoutItem>
 
     <MenuItem Text="Sign out" IconImageSource="icon_logout.png" Command="{Binding SignOutCommand}" />
