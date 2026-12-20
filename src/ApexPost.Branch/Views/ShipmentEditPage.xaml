@@ -35,7 +35,8 @@
                                 ErrorText="{Binding RecipientAddressError}" />
 
             <!-- Desktop: city, postal code and country share one row; phone: they stack. -->
-            <Grid ColumnDefinitions="{OnIdiom Phone='*', Desktop='*,*,*'}" ColumnSpacing="12" RowSpacing="12">
+            <Grid ColumnDefinitions="{OnIdiom Phone='*', Desktop='*,*,*'}"
+                  RowDefinitions="{OnIdiom Phone='Auto,Auto,Auto', Desktop='Auto'}" ColumnSpacing="12" RowSpacing="12">
                 <controls:FormField Grid.Column="0" Grid.Row="0" Caption="City" Text="{Binding RecipientCity, Mode=TwoWay}"
                                     ErrorText="{Binding RecipientCityError}" />
                 <controls:FormField Grid.Column="{OnIdiom Phone=0, Desktop=1}" Grid.Row="{OnIdiom Phone=1, Desktop=0}" Caption="Postal code"

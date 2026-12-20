@@ -35,6 +35,16 @@
         </DataTemplate>
     </Shell.ItemTemplate>
 
+    <!-- Same look as the flyout items, so Sign out keeps its colour in both themes on Android. -->
+    <Shell.MenuItemTemplate>
+        <DataTemplate>
+            <Grid ColumnDefinitions="48,*" HeightRequest="48">
+                <Image Grid.Column="0" Source="{Binding Icon}" HeightRequest="22" WidthRequest="22" VerticalOptions="Center" HorizontalOptions="Center" />
+                <Label Grid.Column="1" Text="{Binding Text}" TextColor="{DynamicResource ChromeText}" VerticalOptions="Center" />
+            </Grid>
+        </DataTemplate>
+    </Shell.MenuItemTemplate>
+
     <FlyoutItem Title="Dashboard" Route="dashboard" Icon="icon_dashboard.png">
         <ShellContent x:Name="DashboardContent" Title="Dashboard" Route="dashboard" />
     </FlyoutItem>
