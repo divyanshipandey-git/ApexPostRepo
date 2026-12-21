@@ -11,8 +11,8 @@ One MAUI project, `src/ApexPost.Branch`, in the existing solution. It references
 | `Platforms/Android`, `Platforms/Windows` | Entry points, manifests, and the per-platform API address (`ApiAddress.Android.cs`, `ApiAddress.Windows.cs`) |
 | `Resources` | App icon, splash, images, fonts (Open Sans, SIL OFL licence in `Resources/Fonts/OFL.txt`) and `Styles/` (Colors, Styles, LightTheme, DarkTheme) |
 | `Models` | `Shipment`, `ScanEvent`, `ShipmentStatus`, paging and draft records |
-| `Helpers` | Own MVVM code: `ObservableObject`, `RelayCommand`, `AsyncRelayCommand`; also `ThemeManager`, the markup extension `AppText`, a page-appearing behaviour |
-| `Services` | `IShipmentDataService` with `InMemoryShipmentDataService` and `ApiShipmentDataService`, `SessionState`, `Navigator`, error mapping |
+| `Helpers` | Own MVVM code: `ObservableObject`, `RelayCommand`, `AsyncRelayCommand`; also `ThemeManager`, the markup extension `AppText`, a page-appearing behaviour, and two classes of constants read with `{x:Static}`: `Routes` (Shell route names, app name) and `AppConstants` (page size, timeout, shared font sizes) |
+| `Services` | `IShipmentDataService` with `InMemoryShipmentDataService` and `ApiShipmentDataService`, `ApiClientFactory` (builds the typed client once), `SessionState`, `Navigator`, error mapping |
 | `ViewModels` | One per screen (`LoginViewModel`, `DashboardViewModel`, `ShipmentListViewModel`, `ShipmentDetailsViewModel`, `ShipmentEditViewModel`, `SettingsViewModel`) plus `ShellViewModel` and `ViewModelBase` |
 | `Views`, `Controls`, `Converters` | Pages and ContentViews; reusable controls; value converters |
 
@@ -40,7 +40,7 @@ A cross-platform control such as `Entry` has no drawing code. At run time MAUI c
 | Screen | Layouts, and why |
 |---|---|
 | Sign in | `ScrollView` > `VerticalStackLayout` (simple form that must scroll with the keyboard open); `HorizontalStackLayout` for button + spinner. Desktop gets wide side padding. |
-| Dashboard | `AbsoluteLayout` (floating bottom bar over the content) > `ScrollView` > `Grid` of four stat cards (2x2 on a phone, 4x1 on desktop via `OnIdiom`) and a `FlexLayout` of quick-action buttons that wraps. |
+| Dashboard | `AbsoluteLayout` (floating bottom bar over the content) > `ScrollView` > `Grid` of four stat cards (2x2 on a phone, 4x1 on desktop via `OnIdiom`) and a `FlexLayout` of four quick-action tiles that wraps by itself (each tile asks for 48% of the row on a phone and 23.5% on desktop, so a narrow window gives more rows without any column definitions). |
 | Shipments | `Grid` with rows search / chips / banner / list (`*`) / pager; `FlexLayout` wrapping status chips; `CollectionView` for the list; `AbsoluteLayout` for the floating "+" button and the bottom bar. |
 | Shipment details | `Grid` (header, switch buttons, banner, content `*`, action row). Content area holds two ContentViews: `OverviewView` (`ScrollView` > `Grid` label/value table) and `ScanHistoryView` (`CollectionView`). |
 | New / edit shipment | `ScrollView` > `VerticalStackLayout` of `FormField` controls and Pickers (Branch, Country, Status); on desktop city / postal code / country share one `Grid` row. |
@@ -57,6 +57,17 @@ Visible differences between Android and Windows (all through `OnPlatform`/`OnIdi
 
 Reusable ContentViews with `BindableProperty`: `StatusBadge` (Status), `StatCard` (Title, Value, Accent), `ActionTile` (Title, Subtitle, Command), `FormField` (Caption, Text, ErrorText, Placeholder, InputKeyboard, IsEditable), `ErrorBanner` (Message, ShowRetry, RetryCommand), `FloatingBottomBar` (ActiveRoute).
 
+### Reusable controls and their BindableProperties
+
+| Control | BindableProperties | Where it is used |
+|---|---|---|
+| `StatusBadge` | `Status` (turned into a colour and a label by converters) | Shipments list rows, shipment details header |
+| `StatCard` | `Title`, `Value`, `Accent` | Dashboard (four cards) |
+| `ActionTile` | `Title`, `Subtitle`, `Command` | Dashboard quick actions |
+| `FormField` | `Caption`, `Text` (two-way), `ErrorText`, `Placeholder`, `InputKeyboard`, `IsEditable` | New / edit shipment form (the API's 400 message appears in `ErrorText`) |
+| `ErrorBanner` | `Message`, `ShowRetry`, `RetryCommand` | Every page that calls the API |
+| `FloatingBottomBar` | `ActiveRoute` (highlights the tab, no navigation to the active route) | Dashboard, Shipments, Settings |
+
 ## 5. MVVM
 
 ```
@@ -71,9 +82,21 @@ View (XAML page)  ->  ViewModel  ->  IShipmentDataService  ->  ApiShipmentDataSe
 * Code-behind holds only `InitializeComponent`, the `BindingContext` and purely visual code (the bottom-bar highlight).
 * The data service is created once in `App` and passed through constructors; no container, no navigation service class beyond the small static `Navigator`.
 
-**The one-line switch** (`App.xaml.cs`): `new ApiShipmentDataService(ApiAddress.BaseUri, session)` or `new InMemoryShipmentDataService(session)`.
+**The one-line switch** (`App.xaml.cs`): `new ApiShipmentDataService(ApiClientFactory.Create(ApiAddress.BaseUri, session), session)` or `new InMemoryShipmentDataService(session)`.
+
+**No raw HTTP outside the typed client.** `ApiClientFactory` is the only place that creates an `HttpClient` (to give the typed client its base address, timeout and JWT handler). `ApiShipmentDataService` receives the finished `IApexPostClient`, and no ViewModel, page or control references `HttpClient` at all: `grep -rn HttpClient src/ApexPost.Branch --include=*.cs` finds only `ApiClientFactory.cs`.
 
 ## 6. Navigation map
+
+| Screen | Flyout | Stack (push / pop) | Content switching | Bottom bar |
+|---|---|---|---|---|
+| Sign in | no (it is the window root before the Shell exists) | - | - | - |
+| Dashboard | yes, `dashboard` | - | - | yes |
+| Shipments | yes, `shipments` | pushes Details | - | yes |
+| Shipment details | - | pushed from the list, pushes Edit | Overview / Scan history | - |
+| New shipment | yes, `newshipment` | - | - | - |
+| Edit shipment | - | pushed from Details, popped on save, delete or cancel | - | - |
+| Settings | yes, `settings` | - | - | yes |
 
 * Start: `LoginPage` is the window's root. After a successful sign-in the root becomes `AppShell`. Sign out (flyout item, Settings button) or any 401 puts `LoginPage` back (a 401 shows "Session expired. Please sign in again.").
 * `AppShell` flyout with a header (signed-in user and role) and four `FlyoutItem`s with routes `dashboard`, `shipments`, `newshipment`, `settings`; a Sign out `MenuItem`. `GoToAsync("//shipments")` style absolute routes match them. Shell is never wrapped in a `NavigationPage`.
