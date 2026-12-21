@@ -4,6 +4,7 @@ on:
   push:
   pull_request:
 
+# ApexPost.CI.slnf is ApexPost.sln without the MAUI Branch app: the hosted runner has no MAUI workload installed.
 jobs:
   test:
     runs-on: windows-latest
@@ -13,8 +14,8 @@ jobs:
         with:
           global-json-file: global.json
       - name: Restore
-        run: dotnet restore ApexPost.sln
+        run: dotnet restore ApexPost.CI.slnf
       - name: Build
-        run: dotnet build ApexPost.sln --no-restore
+        run: dotnet build ApexPost.CI.slnf --no-restore
       - name: Test (no SQL Server, no secrets, no network needed)
-        run: dotnet test ApexPost.sln --no-build --logger "trx;LogFileName=results.trx"
+        run: dotnet test ApexPost.CI.slnf --no-build --logger "trx;LogFileName=results.trx"
