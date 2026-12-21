@@ -20,9 +20,29 @@ public static class ApiErrorMapper
             (v.Result.Errors ?? new Dictionary<string, ICollection<string>>()).ToDictionary(e => e.Key, e => e.Value.ToArray())),
         ApiException<ProblemDetails> p => Build(p.StatusCode, p.Result.Title, p.Result.Detail, null),
         ApiException other => FromBody(other.StatusCode, other.Response),
-        HttpRequestException or TaskCanceledException or OperationCanceledException => Network(exception),
+        HttpRequestException or TaskCanceledException or OperationCanceledException or TimeoutException => Network(exception),
+        _ when IsConnectionFailure(exception) => Network(exception),
         _ => new ApiProblemException(ApiErrorKind.Unknown, 0, detail: exception.Message, userMessage: "Something went wrong. Please try again."),
     };
+
+    /// <summary>
+    /// A dropped or refused connection does not always arrive as an <see cref="HttpRequestException"/>: on Android it can be an
+    /// <see cref="System.IO.IOException"/>, a <see cref="System.Net.Sockets.SocketException"/> or a Java exception (namespace
+    /// <c>Java.*</c>), sometimes wrapped. All of them mean "can't reach the server", not an unknown error.
+    /// </summary>
+    private static bool IsConnectionFailure(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is System.IO.IOException or System.Net.Sockets.SocketException
+                || (current.GetType().Namespace?.StartsWith("Java.", StringComparison.Ordinal) ?? false))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static ApiProblemException Network(Exception inner) =>
         new(ApiErrorKind.Network, 0, detail: inner.Message);
