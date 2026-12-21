@@ -1,5 +1,6 @@
 using ApexPost.Branch.Helpers;
 using ApexPost.Branch.Services;
+using ApexPost.Branch.Validation;
 
 namespace ApexPost.Branch.ViewModels;
 
@@ -48,8 +49,8 @@ public sealed class LoginViewModel : ViewModelBase
 
     public AsyncRelayCommand SignInCommand { get; }
 
-    // Simple form validation only: the API stays the judge of the credentials.
-    private bool CanSignIn() => !string.IsNullOrWhiteSpace(Email) && !string.IsNullOrEmpty(Password) && !IsBusy;
+    // The form rule lives in LoginValidator; the API stays the judge of the credentials.
+    private bool CanSignIn() => LoginValidator.IsComplete(Email, Password) && !IsBusy;
 
     protected override void OnBusyChanged() => SignInCommand.RaiseCanExecuteChanged();
 

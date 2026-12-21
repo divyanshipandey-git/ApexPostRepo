@@ -3,6 +3,7 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
              x:Class="ApexPost.Branch.Views.OverviewView">
 
     <ContentView.Resources>
@@ -23,7 +24,7 @@
                 <Label Grid.Row="0" Grid.Column="1" Text="{Binding Shipment.Status, Converter={StaticResource StatusText}}" />
 
                 <Label Grid.Row="1" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Weight" />
-                <Label Grid.Row="1" Grid.Column="1" Text="{Binding Shipment.WeightKg, StringFormat='{0:F2} kg'}" />
+                <Label Grid.Row="1" Grid.Column="1" Text="{Binding Shipment.WeightKg, StringFormat={helpers:AppText WeightFormat}}" />
 
                 <Label Grid.Row="2" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Recipient" />
                 <Label Grid.Row="2" Grid.Column="1" Text="{Binding Shipment.RecipientName}" />
@@ -44,10 +45,10 @@
                 <Label Grid.Row="7" Grid.Column="1" Text="{Binding Shipment.InstructionsText, Converter={StaticResource DashIfEmpty}}" />
 
                 <Label Grid.Row="8" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Declared value" />
-                <Label Grid.Row="8" Grid.Column="1" Text="{Binding Shipment.DeclaredValue, StringFormat='{0:F2}', TargetNullValue='-'}" />
+                <Label Grid.Row="8" Grid.Column="1" Text="{Binding Shipment.DeclaredValue, StringFormat={helpers:AppText MoneyFormat}, TargetNullValue='-'}" />
 
                 <Label Grid.Row="9" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Surcharge" />
-                <Label Grid.Row="9" Grid.Column="1" Text="{Binding Shipment.SurchargeAmount, StringFormat='{0:F2}'}" />
+                <Label Grid.Row="9" Grid.Column="1" Text="{Binding Shipment.SurchargeAmount, StringFormat={helpers:AppText MoneyFormat}}" />
 
                 <Label Grid.Row="10" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="Created" />
                 <Label Grid.Row="10" Grid.Column="1" Text="{Binding Shipment.CreatedAtUtc, Converter={StaticResource LocalDate}}" />

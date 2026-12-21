@@ -34,7 +34,7 @@
                         <Label Style="{StaticResource HeroSubLabel}" FontSize="{x:Static helpers:AppConstants.CaptionFontSize}" CharacterSpacing="1" Text="BRANCH OVERVIEW" />
                         <Label Style="{StaticResource HeroTitleLabel}" Text="{Binding Greeting}" />
                         <Label Style="{StaticResource HeroSubLabel}"
-                               Text="{Binding Source={x:Static sys:DateTime.Now}, StringFormat='{0:dddd, d MMMM yyyy}'}" />
+                               Text="{Binding Source={x:Static sys:DateTime.Now}, StringFormat={helpers:AppText LongDateFormat}}" />
                     </VerticalStackLayout>
                 </Border>
 
