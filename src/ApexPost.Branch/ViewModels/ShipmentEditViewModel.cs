@@ -2,6 +2,7 @@ using System.Globalization;
 using ApexPost.Branch.Helpers;
 using ApexPost.Branch.Models;
 using ApexPost.Branch.Services;
+using ApexPost.Branch.Validation;
 
 namespace ApexPost.Branch.ViewModels;
 
@@ -171,15 +172,11 @@ public sealed class ShipmentEditViewModel : ViewModelBase
         }
     }
 
-    // Simple form validation: the required fields are filled. The API decides whether the values are acceptable.
+    // The form rules live in ShipmentFormValidator: required boxes filled here, numbers readable in TryBuildDraft.
+    // The API decides whether the values are acceptable.
     private bool CanSave() =>
         !IsBusy
-        && (IsEditMode || !string.IsNullOrWhiteSpace(TrackingNumber))
-        && !string.IsNullOrWhiteSpace(Weight)
-        && !string.IsNullOrWhiteSpace(RecipientName)
-        && !string.IsNullOrWhiteSpace(RecipientPhone)
-        && !string.IsNullOrWhiteSpace(RecipientAddress)
-        && !string.IsNullOrWhiteSpace(RecipientCity);
+        && ShipmentFormValidator.IsComplete(IsEditMode, TrackingNumber, Weight, RecipientName, RecipientPhone, RecipientAddress, RecipientCity);
 
     private async Task SaveAsync()
     {
@@ -245,38 +242,19 @@ public sealed class ShipmentEditViewModel : ViewModelBase
     private bool TryBuildDraft(out ShipmentDraft draft)
     {
         draft = new ShipmentDraft();
-        var ok = true;
 
-        if (!double.TryParse(Weight.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var weight))
+        var check = ShipmentFormValidator.Check(Weight, DeclaredValue);
+        if (!check.IsValid)
         {
-            WeightError = "Enter the weight as a number, for example 2.5.";
-            ok = false;
-        }
-
-        double? declared = null;
-        if (!string.IsNullOrWhiteSpace(DeclaredValue))
-        {
-            if (double.TryParse(DeclaredValue.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
-            {
-                declared = value;
-            }
-            else
-            {
-                DeclaredValueError = "Enter the value as a number, for example 120.";
-                ok = false;
-            }
-        }
-
-        if (!ok)
-        {
-            ErrorMessage = "Some values are not valid. Please check the marked fields.";
+            WeightError = check.WeightError;
+            DeclaredValueError = check.DeclaredValueError;
+            ErrorMessage = ShipmentFormValidator.SummaryMessage;
             return false;
         }
-
         draft = new ShipmentDraft
         {
             TrackingNumber = TrackingNumber.Trim(),
-            WeightKg = weight,
+            WeightKg = check.Weight,
             RecipientName = RecipientName,
             RecipientPhone = RecipientPhone.Trim(),
             RecipientAddress = RecipientAddress,
@@ -284,7 +262,7 @@ public sealed class ShipmentEditViewModel : ViewModelBase
             RecipientPostalCode = RecipientPostalCode,
             RecipientCountry = Country,
             SpecialInstructions = BranchTag.Compose(SelectedBranch, SpecialInstructions),
-            DeclaredValue = declared,
+            DeclaredValue = check.DeclaredValue,
         };
         return true;
     }

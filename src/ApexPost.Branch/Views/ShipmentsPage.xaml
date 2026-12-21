@@ -88,7 +88,7 @@
                                 <Label Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Text="{Binding RecipientName}" />
                                 <Label Grid.Row="2" Grid.Column="0" Style="{StaticResource CaptionLabel}" Text="{Binding CityLine}" />
                                 <Label Grid.Row="2" Grid.Column="1" Style="{StaticResource CaptionLabel}" HorizontalTextAlignment="End"
-                                       Text="{Binding WeightKg, StringFormat='{0:F2} kg'}" />
+                                       Text="{Binding WeightKg, StringFormat={helpers:AppText WeightFormat}}" />
                             </Grid>
                         </Border>
                     </DataTemplate>
