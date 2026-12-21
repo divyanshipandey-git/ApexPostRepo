@@ -38,7 +38,7 @@ public sealed class FilterChip : ObservableObject
 /// <summary>Shipments list: search by city, status chips, paging, and opening a shipment.</summary>
 public sealed class ShipmentListViewModel : ViewModelBase
 {
-    private const int PageSize = 8;
+    private const int PageSize = AppConstants.PageSize;
 
     private readonly IShipmentDataService _data;
     private string _searchText = string.Empty;

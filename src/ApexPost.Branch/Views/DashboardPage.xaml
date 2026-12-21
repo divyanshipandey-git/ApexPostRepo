@@ -31,7 +31,7 @@
                         </LinearGradientBrush>
                     </Border.Background>
                     <VerticalStackLayout Spacing="4">
-                        <Label Style="{StaticResource HeroSubLabel}" FontSize="12" CharacterSpacing="1" Text="BRANCH OVERVIEW" />
+                        <Label Style="{StaticResource HeroSubLabel}" FontSize="{x:Static helpers:AppConstants.CaptionFontSize}" CharacterSpacing="1" Text="BRANCH OVERVIEW" />
                         <Label Style="{StaticResource HeroTitleLabel}" Text="{Binding Greeting}" />
                         <Label Style="{StaticResource HeroSubLabel}"
                                Text="{Binding Source={x:Static sys:DateTime.Now}, StringFormat='{0:dddd, d MMMM yyyy}'}" />
@@ -74,13 +74,16 @@
 
                 <Label Style="{StaticResource SectionLabel}" Margin="0,8,0,0" Text="QUICK ACTIONS" />
 
-                <!-- Grid of tappable tiles: 2 x 2 on a phone, 4 x 1 on desktop. -->
-                <Grid ColumnDefinitions="{OnIdiom Phone='*,*', Desktop='*,*,*,*'}" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="12">
-                    <controls:ActionTile Grid.Row="0" Grid.Column="0" Title="New shipment" Subtitle="Book a parcel" Command="{Binding NewShipmentCommand}" />
-                    <controls:ActionTile Grid.Row="0" Grid.Column="1" Title="All shipments" Subtitle="Search and filter" Command="{Binding ShowAllCommand}" />
-                    <controls:ActionTile Grid.Row="{OnIdiom Phone=1, Desktop=0}" Grid.Column="{OnIdiom Phone=0, Desktop=2}" Title="In transit" Subtitle="On the way" Command="{Binding ShowInTransitCommand}" />
-                    <controls:ActionTile Grid.Row="{OnIdiom Phone=1, Desktop=0}" Grid.Column="{OnIdiom Phone=1, Desktop=3}" Title="Failed" Subtitle="Needs attention" Command="{Binding ShowFailedCommand}" />
-                </Grid>
+                <!--
+                  FlexLayout: the tappable quick-action tiles wrap by themselves. Each tile asks for 48% of the row on a phone (two per row)
+                  and 23% on desktop (four per row); a narrower window simply wraps them onto more rows, with no column definitions to maintain.
+                -->
+                <FlexLayout Wrap="Wrap" Direction="Row" JustifyContent="SpaceBetween" AlignItems="Stretch">
+                    <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="New shipment" Subtitle="Book a parcel" Command="{Binding NewShipmentCommand}" />
+                    <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="All shipments" Subtitle="Search and filter" Command="{Binding ShowAllCommand}" />
+                    <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="In transit" Subtitle="On the way" Command="{Binding ShowInTransitCommand}" />
+                    <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="Failed" Subtitle="Needs attention" Command="{Binding ShowFailedCommand}" />
+                </FlexLayout>
             </VerticalStackLayout>
         </ScrollView>
 

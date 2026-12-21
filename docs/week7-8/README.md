@@ -17,3 +17,4 @@ Required by the brief (every screen, Android and Windows, light and dark) and by
 | `error-404-not-found.png` | "Shipment not found." after the shipment was deleted in the Windows app and then deleted again from a stale Android screen |
 | `windows-light-signin.png`, `windows-light-shipments.png`, `windows-light-details-overview.png`, `windows-light-details-scans.png`, `windows-light-edit.png`, `windows-light-settings.png`, `windows-light-flyout.png` | Windows light theme, every screen except the dashboard |
 | `android-dark-edit.png`, `android-dark-details-overview.png` | retaken after the Branch picker and the Branch row were added |
+| `windows-light-details-overview.png`, `windows-dark-details-overview.png`, `windows-light-edit.png`, `windows-dark-edit.png` | retaken on Windows after the Windows picker fix: the Overview scrolled to the new Branch row, the Edit form with Branch and Country pickers as tall as the text fields |

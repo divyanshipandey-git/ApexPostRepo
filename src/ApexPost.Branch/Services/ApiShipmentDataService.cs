@@ -10,26 +10,18 @@ namespace ApexPost.Branch.Services;
 /// Sign-in is in the typed client too: the generated contract (contracts/v2.json) describes
 /// /api/v2/... only, so <c>LoginAsync</c> is a hand-written method next to the generated code (ApexPostClient.Login.cs).
 /// The client types never leave this class: it maps them to the app's own models.
+/// The client is built once by <see cref="ApiClientFactory"/> and passed in, so this class sends no raw HTTP request.
 /// </summary>
-public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
+public sealed class ApiShipmentDataService : IShipmentDataService
 {
     private readonly SessionState _session;
-    private readonly HttpClient _http;
     private readonly Api.IApexPostClient _client;
 
-    public ApiShipmentDataService(Uri baseAddress, SessionState session)
+    public ApiShipmentDataService(Api.IApexPostClient client, SessionState session)
     {
+        _client = client ?? throw new ArgumentNullException(nameof(client));
         _session = session ?? throw new ArgumentNullException(nameof(session));
-        _http = new HttpClient(new AuthTokenHandler(session, new HttpClientHandler()))
-        {
-            BaseAddress = baseAddress,
-            Timeout = TimeSpan.FromSeconds(15),
-        };
-        _http.DefaultRequestHeaders.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
-        _client = new Api.ApexPostClient(_http);
     }
-
-    public void Dispose() => _http.Dispose();
 
     // ----------------------------------------------------------------------------------------------- sign-in
 
