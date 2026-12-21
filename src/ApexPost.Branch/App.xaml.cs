@@ -22,7 +22,7 @@ public partial class App : Application
         var session = new SessionState();
 
         // SWITCH: use InMemoryShipmentDataService for sample data (Week 7) or ApiShipmentDataService for the live API (Week 8).
-        IShipmentDataService data = new ApiShipmentDataService(ApiAddress.BaseUri, session);
+        IShipmentDataService data = new ApiShipmentDataService(ApiClientFactory.Create(ApiAddress.BaseUri, session), session);
         // IShipmentDataService data = new InMemoryShipmentDataService(session);
 
         _services = new AppServices(session, data);

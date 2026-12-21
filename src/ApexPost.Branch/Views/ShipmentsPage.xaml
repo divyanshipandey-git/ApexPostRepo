@@ -47,9 +47,9 @@
                             </Border.GestureRecognizers>
                             <Grid>
                                 <BoxView Color="{DynamicResource Primary}" IsVisible="{Binding IsSelected}" />
-                                <Label Text="{Binding Label}" FontSize="13" Margin="14,8"
+                                <Label Text="{Binding Label}" FontSize="{x:Static helpers:AppConstants.ChipFontSize}" Margin="14,8"
                                        TextColor="{DynamicResource OnPrimary}" IsVisible="{Binding IsSelected}" />
-                                <Label Text="{Binding Label}" FontSize="13" Margin="14,8"
+                                <Label Text="{Binding Label}" FontSize="{x:Static helpers:AppConstants.ChipFontSize}" Margin="14,8"
                                        IsVisible="{Binding IsNotSelected}" />
                             </Grid>
                         </Border>
