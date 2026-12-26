@@ -16,4 +16,20 @@ public static class AppConstants
     public const double CaptionFontSize = 12;
 
     public const double ChipFontSize = 13;
+
+    /// <summary>The longest side of a counter photo in pixels, and its JPEG quality. See DECISIONS.md (D2).</summary>
+    public const int PhotoMaxDimension = 1280;
+
+    public const int PhotoQuality = 75;
+
+    /// <summary>Photos older than this many days are deleted when the app starts.</summary>
+    public const int PhotoRetentionDays = 30;
+
+    /// <summary>How long a GPS fix may take before the app gives up and says so, in seconds. See DECISIONS.md (D3).</summary>
+    public const int GpsTimeoutSeconds = 15;
+
+    /// <summary>The most rows one CSV import accepts. See DECISIONS.md (D5).</summary>
+    public const int CsvMaxRows = 200;
+
+    public const int DefaultBagLimit = 12;
 }
