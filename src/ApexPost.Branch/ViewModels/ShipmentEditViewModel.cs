@@ -1,4 +1,6 @@
 using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using ApexPost.Branch.Helpers;
 using ApexPost.Branch.Models;
 using ApexPost.Branch.Services;
@@ -6,86 +8,105 @@ using ApexPost.Branch.Validation;
 
 namespace ApexPost.Branch.ViewModels;
 
-/// <summary>One entry of the status Picker.</summary>
 public sealed record StatusOption(ShipmentStatus Status, string Text);
 
 /// <summary>
-/// The create / edit form. Simple checks (required fields filled, numbers readable) decide whether Save is enabled;
-/// the API stays the judge, and its 400 messages are shown next to the matching field.
+/// The create / edit form. The same ViewModel serves the "New shipment" flyout page and the pushed shipment-edit page.
+/// Query parameters decide what it does:
+/// <c>shipment-edit?trackingNumber=APX-12345678</c> edits that shipment (loaded from the API);
+/// <c>shipment-edit?mode=create&amp;trackingNumber=APX-12345678</c> opens an empty form with the tracking number pre-filled.
+/// The API validates every field; its 400 messages are shown next to the matching box.
 /// </summary>
-public sealed class ShipmentEditViewModel : ViewModelBase
+public sealed partial class ShipmentEditViewModel : ViewModelBase, IQueryAttributable
 {
     private readonly IShipmentDataService _data;
     private readonly ShipmentChangeNotifier _changes;
-    private readonly string? _editingTrackingNumber;
-    private readonly ShipmentStatus _originalStatus;
+    private ShipmentStatus _originalStatus = ShipmentStatus.Created;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEditMode), nameof(IsCreateMode), nameof(Title))]
+    private string? _editingTrackingNumber;
+
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private string _trackingNumber = string.Empty;
+
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private string _weight = string.Empty;
+
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private string _recipientName = string.Empty;
+
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private string _recipientPhone = string.Empty;
+
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private string _recipientAddress = string.Empty;
+
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private string _recipientCity = string.Empty;
+
+    [ObservableProperty]
     private string _recipientPostalCode = string.Empty;
+
+    [ObservableProperty]
     private string _country = "US";
+
+    [ObservableProperty]
     private string _specialInstructions = string.Empty;
+
+    [ObservableProperty]
     private string _declaredValue = string.Empty;
+
+    [ObservableProperty]
     private StatusOption _selectedStatus;
 
+    [ObservableProperty]
+    private string? _selectedBranch;
+
+    [ObservableProperty]
     private string _trackingNumberError = string.Empty;
+
+    [ObservableProperty]
     private string _weightError = string.Empty;
+
+    [ObservableProperty]
     private string _recipientNameError = string.Empty;
+
+    [ObservableProperty]
     private string _recipientPhoneError = string.Empty;
+
+    [ObservableProperty]
     private string _recipientAddressError = string.Empty;
+
+    [ObservableProperty]
     private string _recipientCityError = string.Empty;
+
+    [ObservableProperty]
     private string _recipientPostalCodeError = string.Empty;
+
+    [ObservableProperty]
     private string _countryError = string.Empty;
+
+    [ObservableProperty]
     private string _specialInstructionsError = string.Empty;
+
+    [ObservableProperty]
     private string _declaredValueError = string.Empty;
 
-    private ShipmentEditViewModel(IShipmentDataService data, ShipmentChangeNotifier changes, Shipment? existing)
+    public ShipmentEditViewModel(IShipmentDataService data, ShipmentChangeNotifier changes)
     {
         _data = data;
         _changes = changes;
-
-        if (existing is not null)
-        {
-            _editingTrackingNumber = existing.TrackingNumber;
-            _originalStatus = existing.Status;
-            _trackingNumber = existing.TrackingNumber;
-            _weight = existing.WeightKg.ToString("0.##", CultureInfo.InvariantCulture);
-            _recipientName = existing.RecipientName;
-            _recipientPhone = existing.RecipientPhone;
-            _recipientAddress = existing.RecipientAddress;
-            _recipientCity = existing.RecipientCity;
-            _recipientPostalCode = existing.RecipientPostalCode ?? string.Empty;
-            _country = existing.RecipientCountry;
-            (_selectedBranch, _specialInstructions) = BranchTag.Parse(existing.SpecialInstructions);
-            _declaredValue = existing.DeclaredValue?.ToString("0.##", CultureInfo.InvariantCulture) ?? string.Empty;
-        }
-
         StatusOptions = Enum.GetValues<ShipmentStatus>().Select(s => new StatusOption(s, ShipmentStatusText.For(s))).ToList();
-        _selectedStatus = StatusOptions.First(option => option.Status == (existing?.Status ?? ShipmentStatus.Created));
-
-        SaveCommand = new AsyncRelayCommand(SaveAsync, CanSave);
-        CancelCommand = new AsyncRelayCommand(CancelAsync);
+        _selectedStatus = StatusOptions.First(option => option.Status == ShipmentStatus.Created);
     }
 
-    /// <summary>The "New shipment" screen.</summary>
-    public static ShipmentEditViewModel ForCreate(IShipmentDataService data, ShipmentChangeNotifier changes) =>
-        new(data, changes, existing: null);
-
-    /// <summary>The "Edit shipment" screen, pushed from the details page.</summary>
-    public static ShipmentEditViewModel ForEdit(IShipmentDataService data, Shipment shipment, ShipmentChangeNotifier changes) =>
-        new(data, changes, shipment);
-
-    public bool IsEditMode => _editingTrackingNumber is not null;
+    public bool IsEditMode => EditingTrackingNumber is not null;
 
     public bool IsCreateMode => !IsEditMode;
 
-    public string Title => IsEditMode ? $"Edit {_editingTrackingNumber}" : "New shipment";
+    public string Title => IsEditMode ? $"Edit {EditingTrackingNumber}" : "New shipment";
 
-    /// <summary>Pickers: the countries the form offers and the statuses a shipment can have.</summary>
     public IReadOnlyList<string> Countries { get; } = ["US", "CA", "GB", "DE", "FR", "IN"];
 
     // The API has no branch field. The chosen branch fills the City box and is also kept as a tag in the special instructions
@@ -93,84 +114,69 @@ public sealed class ShipmentEditViewModel : ViewModelBase
     // as the delivery city, and the API remains the source of truth.
     public IReadOnlyList<string> BranchOptions { get; } = ["Bath", "Derby", "Leeds", "York", "Cardiff", "Oxford"];
 
-    private string? _selectedBranch;
-    public string? SelectedBranch
-    {
-        get => _selectedBranch;
-        set
-        {
-            if (SetProperty(ref _selectedBranch, value) && !string.IsNullOrWhiteSpace(value))
-            {
-                RecipientCity = value;
-            }
-        }
-    }
-
     public IReadOnlyList<StatusOption> StatusOptions { get; }
 
-    // ------------------------------------------------------------------------------------------- form fields
+    private ShipmentStatus Status => SelectedStatus.Status;
 
-    public string TrackingNumber { get => _trackingNumber; set => Set(ref _trackingNumber, value); }
-
-    public string Weight { get => _weight; set => Set(ref _weight, value); }
-
-    public string RecipientName { get => _recipientName; set => Set(ref _recipientName, value); }
-
-    public string RecipientPhone { get => _recipientPhone; set => Set(ref _recipientPhone, value); }
-
-    public string RecipientAddress { get => _recipientAddress; set => Set(ref _recipientAddress, value); }
-
-    public string RecipientCity { get => _recipientCity; set => Set(ref _recipientCity, value); }
-
-    public string RecipientPostalCode { get => _recipientPostalCode; set => Set(ref _recipientPostalCode, value); }
-
-    public string Country { get => _country; set => Set(ref _country, value); }
-
-    public string SpecialInstructions { get => _specialInstructions; set => Set(ref _specialInstructions, value); }
-
-    public string DeclaredValue { get => _declaredValue; set => Set(ref _declaredValue, value); }
-
-    public StatusOption SelectedStatus { get => _selectedStatus; set { if (value is not null) { SetProperty(ref _selectedStatus, value); } } }
-
-    private ShipmentStatus Status => _selectedStatus.Status;
-
-    // ------------------------------------------------------------------------------- messages next to fields
-
-    public string TrackingNumberError { get => _trackingNumberError; private set => SetProperty(ref _trackingNumberError, value); }
-
-    public string WeightError { get => _weightError; private set => SetProperty(ref _weightError, value); }
-
-    public string RecipientNameError { get => _recipientNameError; private set => SetProperty(ref _recipientNameError, value); }
-
-    public string RecipientPhoneError { get => _recipientPhoneError; private set => SetProperty(ref _recipientPhoneError, value); }
-
-    public string RecipientAddressError { get => _recipientAddressError; private set => SetProperty(ref _recipientAddressError, value); }
-
-    public string RecipientCityError { get => _recipientCityError; private set => SetProperty(ref _recipientCityError, value); }
-
-    public string RecipientPostalCodeError { get => _recipientPostalCodeError; private set => SetProperty(ref _recipientPostalCodeError, value); }
-
-    public string CountryError { get => _countryError; private set => SetProperty(ref _countryError, value); }
-
-    public string SpecialInstructionsError { get => _specialInstructionsError; private set => SetProperty(ref _specialInstructionsError, value); }
-
-    public string DeclaredValueError { get => _declaredValueError; private set => SetProperty(ref _declaredValueError, value); }
-
-    public AsyncRelayCommand SaveCommand { get; }
-
-    public AsyncRelayCommand CancelCommand { get; }
-
-    // --------------------------------------------------------------------------------------------- behaviour
-
-    protected override void OnBusyChanged() => SaveCommand.RaiseCanExecuteChanged();
-
-    private void Set(ref string field, string value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+    partial void OnSelectedBranchChanged(string? value)
     {
-        if (SetProperty(ref field, value, name))
+        if (!string.IsNullOrWhiteSpace(value))
         {
-            SaveCommand.RaiseCanExecuteChanged();
+            RecipientCity = value;
         }
     }
+
+    partial void OnSelectedStatusChanged(StatusOption value)
+    {
+        // A Picker sets null when its list is cleared; keep the last real choice.
+        if (value is null)
+        {
+            SelectedStatus = StatusOptions.First(option => option.Status == _originalStatus);
+        }
+    }
+
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        var trackingNumber = query.TryGetValue(QueryKeys.TrackingNumber, out var value) ? value as string : null;
+        var mode = query.TryGetValue(QueryKeys.Mode, out var modeValue) ? modeValue as string : null;
+
+        if (string.IsNullOrWhiteSpace(trackingNumber))
+        {
+            return;
+        }
+
+        if (string.Equals(mode, "create", StringComparison.OrdinalIgnoreCase))
+        {
+            ResetForm();
+            TrackingNumber = trackingNumber.Trim();
+            return;
+        }
+
+        _ = LoadForEditAsync(trackingNumber);
+    }
+
+    protected override void OnBusyChanged() => SaveCommand.NotifyCanExecuteChanged();
+
+    private Task LoadForEditAsync(string trackingNumber) => RunAsync(async () =>
+    {
+        var existing = await _data.GetShipmentAsync(trackingNumber);
+        EditingTrackingNumber = existing.TrackingNumber;
+        _originalStatus = existing.Status;
+        TrackingNumber = existing.TrackingNumber;
+        Weight = existing.WeightKg.ToString("0.##", CultureInfo.InvariantCulture);
+        RecipientName = existing.RecipientName;
+        RecipientPhone = existing.RecipientPhone;
+        RecipientAddress = existing.RecipientAddress;
+        RecipientCity = existing.RecipientCity;
+        RecipientPostalCode = existing.RecipientPostalCode ?? string.Empty;
+        Country = existing.RecipientCountry;
+        var (branch, instructions) = BranchTag.Parse(existing.SpecialInstructions);
+        SelectedBranch = branch;
+        RecipientCity = existing.RecipientCity;
+        SpecialInstructions = instructions;
+        DeclaredValue = existing.DeclaredValue?.ToString("0.##", CultureInfo.InvariantCulture) ?? string.Empty;
+        SelectedStatus = StatusOptions.First(option => option.Status == existing.Status);
+    });
 
     // The form rules live in ShipmentFormValidator: required boxes filled here, numbers readable in TryBuildDraft.
     // The API decides whether the values are acceptable.
@@ -178,6 +184,7 @@ public sealed class ShipmentEditViewModel : ViewModelBase
         !IsBusy
         && ShipmentFormValidator.IsComplete(IsEditMode, TrackingNumber, Weight, RecipientName, RecipientPhone, RecipientAddress, RecipientCity);
 
+    [RelayCommand(CanExecute = nameof(CanSave), AllowConcurrentExecutions = false)]
     private async Task SaveAsync()
     {
         ClearFieldErrors();
@@ -209,15 +216,15 @@ public sealed class ShipmentEditViewModel : ViewModelBase
 
         await RunAsync(async () =>
         {
-            await _data.UpdateShipmentAsync(_editingTrackingNumber!, draft);
+            await _data.UpdateShipmentAsync(EditingTrackingNumber!, draft);
             detailsSaved = true;
             if (statusChanged)
             {
-                await _data.UpdateStatusAsync(_editingTrackingNumber!, Status);
+                await _data.UpdateStatusAsync(EditingTrackingNumber!, Status);
             }
 
             await _changes.RaiseChangedAsync();
-            await Navigator.PopToRootAsync();
+            await Navigator.GoToAsync("..");
         });
 
         // The details were saved but the status call was refused (the API allows it for couriers only): say so.
@@ -228,7 +235,8 @@ public sealed class ShipmentEditViewModel : ViewModelBase
         }
     }
 
-    private Task CancelAsync() => IsEditMode ? Navigator.PopAsync() : Navigator.GoToAsync(Routes.Absolute(Routes.Shipments));
+    [RelayCommand]
+    private Task CancelAsync() => IsEditMode ? Navigator.GoToAsync("..") : Navigator.GoToAsync(Routes.Absolute(Routes.Shipments));
 
     protected override void HandleProblem(ApiProblemException problem)
     {
@@ -251,6 +259,7 @@ public sealed class ShipmentEditViewModel : ViewModelBase
             ErrorMessage = ShipmentFormValidator.SummaryMessage;
             return false;
         }
+
         draft = new ShipmentDraft
         {
             TrackingNumber = TrackingNumber.Trim(),
@@ -267,7 +276,6 @@ public sealed class ShipmentEditViewModel : ViewModelBase
         return true;
     }
 
-    /// <summary>Puts each API message next to its field. Messages for a field the form does not have go to the banner.</summary>
     private void ShowFieldErrors(IReadOnlyDictionary<string, string[]> errors)
     {
         var other = new List<string>();
@@ -312,10 +320,12 @@ public sealed class ShipmentEditViewModel : ViewModelBase
 
     private void ResetForm()
     {
+        EditingTrackingNumber = null;
         TrackingNumber = Weight = RecipientName = RecipientPhone = RecipientAddress = string.Empty;
         RecipientCity = RecipientPostalCode = SpecialInstructions = DeclaredValue = string.Empty;
         Country = "US";
         SelectedBranch = null;
+        SelectedStatus = StatusOptions.First(option => option.Status == ShipmentStatus.Created);
         ClearFieldErrors();
     }
 }

@@ -1,13 +1,17 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using ApexPost.Branch.Helpers;
 using ApexPost.Branch.Services;
 
 namespace ApexPost.Branch.ViewModels;
 
-/// <summary>Settings: theme switch, the API address in use, and sign out.</summary>
-public sealed class SettingsViewModel : ViewModelBase
+/// <summary>Settings: the theme switch, the API address in use, who is signed in, and Sign out.</summary>
+public sealed partial class SettingsViewModel : ViewModelBase
 {
     private readonly IShipmentDataService _data;
     private readonly SessionState _session;
+
+    [ObservableProperty]
     private bool _isDarkTheme;
 
     public SettingsViewModel(IShipmentDataService data, SessionState session)
@@ -15,20 +19,6 @@ public sealed class SettingsViewModel : ViewModelBase
         _data = data;
         _session = session;
         _isDarkTheme = ThemeManager.IsDark;
-        SignOutCommand = new RelayCommand(SignOut);
-    }
-
-    /// <summary>Two-way bound to the Switch: changing it switches the theme at runtime.</summary>
-    public bool IsDarkTheme
-    {
-        get => _isDarkTheme;
-        set
-        {
-            if (SetProperty(ref _isDarkTheme, value))
-            {
-                ThemeManager.Apply(value);
-            }
-        }
     }
 
     public string ApiAddress => Services.ApiAddress.Display;
@@ -39,8 +29,9 @@ public sealed class SettingsViewModel : ViewModelBase
 
     public string AppVersion => $"Version {AppInfo.Current.VersionString}";
 
-    public RelayCommand SignOutCommand { get; }
+    partial void OnIsDarkThemeChanged(bool value) => ThemeManager.Apply(value);
 
+    [RelayCommand]
     private void SignOut()
     {
         _data.SignOut();

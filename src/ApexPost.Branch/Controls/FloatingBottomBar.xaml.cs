@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
 using ApexPost.Branch.Helpers;
 
 namespace ApexPost.Branch.Controls;
@@ -22,7 +23,7 @@ public partial class FloatingBottomBar : ContentView
     {
         // The command must exist before InitializeComponent: the XAML bindings read NavigateCommand while it runs,
         // and a plain property does not tell a binding when it changes later.
-        NavigateCommand = new AsyncRelayCommand(NavigateAsync);
+        NavigateCommand = new AsyncRelayCommand<string?>(NavigateAsync);
         InitializeComponent();
         UpdateHighlight();
     }
@@ -35,9 +36,9 @@ public partial class FloatingBottomBar : ContentView
 
     public ICommand NavigateCommand { get; }
 
-    private Task NavigateAsync(object? parameter)
+    private Task NavigateAsync(string? route)
     {
-        if (parameter is not string route || string.Equals(route, ActiveRoute, StringComparison.OrdinalIgnoreCase))
+        if (route is null || string.Equals(route, ActiveRoute, StringComparison.OrdinalIgnoreCase))
         {
             return Task.CompletedTask;
         }

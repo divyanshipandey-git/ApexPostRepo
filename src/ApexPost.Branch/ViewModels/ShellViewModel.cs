@@ -1,10 +1,11 @@
-using ApexPost.Branch.Helpers;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using ApexPost.Branch.Services;
 
 namespace ApexPost.Branch.ViewModels;
 
-/// <summary>Binding context of AppShell: the flyout header shows the signed-in user, and the flyout has a Sign out item.</summary>
-public sealed class ShellViewModel : ObservableObject
+/// <summary>The binding context of the Shell: the signed-in user in the flyout header and the Sign out menu item.</summary>
+public sealed partial class ShellViewModel : ObservableObject
 {
     private readonly IShipmentDataService _data;
 
@@ -12,14 +13,14 @@ public sealed class ShellViewModel : ObservableObject
     {
         _data = data;
         Session = session;
-        SignOutCommand = new RelayCommand(() =>
-        {
-            _data.SignOut();
-            Navigator.ShowSignIn();
-        });
     }
 
     public SessionState Session { get; }
 
-    public RelayCommand SignOutCommand { get; }
+    [RelayCommand]
+    private void SignOut()
+    {
+        _data.SignOut();
+        Navigator.ShowSignIn();
+    }
 }

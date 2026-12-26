@@ -3,6 +3,7 @@
 <Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
        xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
+       xmlns:views="clr-namespace:ApexPost.Branch.Views"
        x:Class="ApexPost.Branch.AppShell"
        FlyoutBehavior="Flyout"
        Shell.BackgroundColor="{DynamicResource ChromeBackground}"
@@ -46,16 +47,16 @@
     </Shell.MenuItemTemplate>
 
     <FlyoutItem Title="Dashboard" Route="{x:Static helpers:Routes.Dashboard}" Icon="icon_dashboard.png">
-        <ShellContent x:Name="DashboardContent" Title="Dashboard" Route="{x:Static helpers:Routes.Dashboard}" />
+        <ShellContent ContentTemplate="{DataTemplate views:DashboardPage}" Title="Dashboard" Route="{x:Static helpers:Routes.Dashboard}" />
     </FlyoutItem>
     <FlyoutItem Title="Shipments" Route="{x:Static helpers:Routes.Shipments}" Icon="icon_shipments.png">
-        <ShellContent x:Name="ShipmentsContent" Title="Shipments" Route="{x:Static helpers:Routes.Shipments}" />
+        <ShellContent ContentTemplate="{DataTemplate views:ShipmentsPage}" Title="Shipments" Route="{x:Static helpers:Routes.Shipments}" />
     </FlyoutItem>
     <FlyoutItem Title="New Shipment" Route="{x:Static helpers:Routes.NewShipment}" Icon="icon_add.png">
-        <ShellContent x:Name="NewShipmentContent" Title="New shipment" Route="{x:Static helpers:Routes.NewShipment}" />
+        <ShellContent ContentTemplate="{DataTemplate views:ShipmentEditPage}" Title="New shipment" Route="{x:Static helpers:Routes.NewShipment}" />
     </FlyoutItem>
     <FlyoutItem Title="Settings" Route="{x:Static helpers:Routes.Settings}" Icon="icon_settings.png">
-        <ShellContent x:Name="SettingsContent" Title="Settings" Route="{x:Static helpers:Routes.Settings}" />
+        <ShellContent ContentTemplate="{DataTemplate views:SettingsPage}" Title="Settings" Route="{x:Static helpers:Routes.Settings}" />
     </FlyoutItem>
 
     <MenuItem Text="Sign out" IconImageSource="icon_logout.png" Command="{Binding SignOutCommand}" />

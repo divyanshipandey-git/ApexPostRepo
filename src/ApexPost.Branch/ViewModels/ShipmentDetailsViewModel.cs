@@ -1,69 +1,45 @@
 using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using ApexPost.Branch.Helpers;
 using ApexPost.Branch.Models;
 using ApexPost.Branch.Services;
 
 namespace ApexPost.Branch.ViewModels;
 
-/// <summary>Which part of the details page is showing (content switching: Overview / Scan history).</summary>
 public enum DetailsSection
 {
     Overview,
     ScanHistory,
 }
 
-/// <summary>One shipment and its scan history, with Edit and Delete.</summary>
-public sealed class ShipmentDetailsViewModel : ViewModelBase
+/// <summary>
+/// One shipment and its scan history. The page is opened by route with only the tracking number
+/// (shipment-details?trackingNumber=APX-12345678); the shipment itself is always loaded from the API.
+/// </summary>
+public sealed partial class ShipmentDetailsViewModel : ViewModelBase, IQueryAttributable
 {
     private readonly IShipmentDataService _data;
     private readonly ShipmentChangeNotifier _changes;
-    private Shipment _shipment;
-    private DetailsSection _section = DetailsSection.Overview;
     private bool _notFound;
 
-    public ShipmentDetailsViewModel(IShipmentDataService data, Shipment shipment, ShipmentChangeNotifier changes)
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Title))]
+    private Shipment _shipment = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsScanHistory))]
+    private DetailsSection _section = DetailsSection.Overview;
+
+    public ShipmentDetailsViewModel(IShipmentDataService data, ShipmentChangeNotifier changes)
     {
         _data = data;
-        _shipment = shipment;
         _changes = changes;
-
-        LoadCommand = new AsyncRelayCommand(LoadAsync);
-        ShowOverviewCommand = new RelayCommand(() => Section = DetailsSection.Overview);
-        ShowScanHistoryCommand = new RelayCommand(() => Section = DetailsSection.ScanHistory);
-        EditCommand = new AsyncRelayCommand(() => Navigator.OpenEditAsync(Shipment), () => !_notFound && !IsBusy);
-        DeleteCommand = new AsyncRelayCommand(DeleteAsync, () => !_notFound && !IsBusy);
-        BackCommand = new AsyncRelayCommand(Navigator.PopAsync);
-    }
-
-    /// <summary>Starts as the row from the list, then is replaced by the full record from the API.</summary>
-    public Shipment Shipment
-    {
-        get => _shipment;
-        private set
-        {
-            if (SetProperty(ref _shipment, value))
-            {
-                OnPropertyChanged(nameof(Title));
-            }
-        }
     }
 
     public ObservableCollection<ScanEvent> Scans { get; } = [];
 
     public string Title => Shipment.TrackingNumber;
-
-    public DetailsSection Section
-    {
-        get => _section;
-        private set
-        {
-            if (SetProperty(ref _section, value))
-            {
-                OnPropertyChanged(nameof(IsOverview));
-                OnPropertyChanged(nameof(IsScanHistory));
-            }
-        }
-    }
 
     public bool IsOverview => Section == DetailsSection.Overview;
 
@@ -71,22 +47,18 @@ public sealed class ShipmentDetailsViewModel : ViewModelBase
 
     public bool HasNoScans => Scans.Count == 0;
 
-    public AsyncRelayCommand LoadCommand { get; }
-
-    public RelayCommand ShowOverviewCommand { get; }
-
-    public RelayCommand ShowScanHistoryCommand { get; }
-
-    public AsyncRelayCommand EditCommand { get; }
-
-    public AsyncRelayCommand DeleteCommand { get; }
-
-    public AsyncRelayCommand BackCommand { get; }
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        if (query.TryGetValue(QueryKeys.TrackingNumber, out var value) && value is string trackingNumber && !string.IsNullOrWhiteSpace(trackingNumber))
+        {
+            Shipment = new Shipment { TrackingNumber = trackingNumber };
+        }
+    }
 
     protected override void OnBusyChanged()
     {
-        EditCommand.RaiseCanExecuteChanged();
-        DeleteCommand.RaiseCanExecuteChanged();
+        EditCommand.NotifyCanExecuteChanged();
+        DeleteCommand.NotifyCanExecuteChanged();
     }
 
     protected override void HandleProblem(ApiProblemException problem)
@@ -95,11 +67,12 @@ public sealed class ShipmentDetailsViewModel : ViewModelBase
         if (problem.Kind == ApiErrorKind.NotFound)
         {
             _notFound = true;
-            EditCommand.RaiseCanExecuteChanged();
-            DeleteCommand.RaiseCanExecuteChanged();
+            EditCommand.NotifyCanExecuteChanged();
+            DeleteCommand.NotifyCanExecuteChanged();
         }
     }
 
+    [RelayCommand(AllowConcurrentExecutions = false)]
     private Task LoadAsync() => RunAsync(async () =>
     {
         var full = await _data.GetShipmentAsync(Shipment.TrackingNumber);
@@ -115,6 +88,19 @@ public sealed class ShipmentDetailsViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasNoScans));
     });
 
+    [RelayCommand]
+    private void ShowOverview() => Section = DetailsSection.Overview;
+
+    [RelayCommand]
+    private void ShowScanHistory() => Section = DetailsSection.ScanHistory;
+
+    private bool CanChange() => !_notFound && !IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanChange))]
+    private Task EditAsync() =>
+        Navigator.GoToAsync($"{Routes.ShipmentEdit}?{QueryKeys.TrackingNumber}={Uri.EscapeDataString(Shipment.TrackingNumber)}");
+
+    [RelayCommand(CanExecute = nameof(CanChange), AllowConcurrentExecutions = false)]
     private async Task DeleteAsync()
     {
         var confirmed = await Navigator.ConfirmAsync(
@@ -131,7 +117,18 @@ public sealed class ShipmentDetailsViewModel : ViewModelBase
         {
             await _data.DeleteShipmentAsync(Shipment.TrackingNumber);
             await _changes.RaiseChangedAsync();
-            await Navigator.PopToRootAsync();
+            await Navigator.GoToAsync("..");
         });
     }
+
+    [RelayCommand]
+    private Task BackAsync() => Navigator.GoToAsync("..");
+
+    [RelayCommand]
+    private Task ReceiveAsync() =>
+        Navigator.GoToAsync($"{Routes.Intake}?{QueryKeys.TrackingNumber}={Uri.EscapeDataString(Shipment.TrackingNumber)}");
+
+    [RelayCommand]
+    private Task ShowLabelAsync() =>
+        Navigator.GoToAsync($"{Routes.Label}?{QueryKeys.TrackingNumber}={Uri.EscapeDataString(Shipment.TrackingNumber)}");
 }
