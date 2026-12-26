@@ -16,11 +16,6 @@
         <conv:BagCountToColorConverter x:Key="BagCountColor" />
     </ContentPage.Resources>
 
-    <ContentPage.Behaviors>
-        <toolkit:EventToCommandBehavior EventName="Appearing" Command="{Binding StartCommand}" />
-        <toolkit:EventToCommandBehavior EventName="Disappearing" Command="{Binding StopCommand}" />
-    </ContentPage.Behaviors>
-
     <!-- Grid: the camera area takes the height that is left, the controls sit below it. -->
     <Grid RowDefinitions="*,Auto">
 
@@ -87,7 +82,7 @@
                            ReturnCommand="{Binding UseManualEntryCommand}"
                            AutomationId="ManualEntry">
                         <Entry.Behaviors>
-                            <behaviors:TrackingNumberBehavior IsValid="{Binding ManualIsValid, Mode=OneWayToSource}" />
+                            <behaviors:TrackingNumberBehavior />
                         </Entry.Behaviors>
                     </Entry>
                 </Border>

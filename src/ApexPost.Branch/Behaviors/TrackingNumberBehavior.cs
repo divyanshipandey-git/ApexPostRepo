@@ -81,10 +81,17 @@ public sealed partial class TrackingNumberBehavior : Behavior<Entry>
     private void Apply(Entry entry, string? text)
     {
         var clean = Normalize(text);
-        if (!string.Equals(entry.Text, clean, StringComparison.Ordinal))
+        if (!string.Equals(text, clean, StringComparison.Ordinal))
         {
-            entry.Text = clean;
-            return; // setting the text raises TextChanged again, which finishes the job
+            // Not inside the TextChanged event: changing the text there fights with the two-way binding and the keyboard.
+            entry.Dispatcher.Dispatch(() =>
+            {
+                if (!string.Equals(entry.Text, clean, StringComparison.Ordinal))
+                {
+                    entry.Text = clean;
+                    entry.CursorPosition = clean.Length; // otherwise the next typed character lands before the text just written
+                }
+            });
         }
 
         IsValid = CompletePattern().IsMatch(clean);

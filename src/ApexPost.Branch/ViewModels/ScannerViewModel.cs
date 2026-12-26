@@ -38,11 +38,9 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
     private string _statusText = "Point the camera at a shipment label.";
 
     [ObservableProperty]
-    private string _manualEntry = string.Empty;
-
-    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ManualIsValid))]
     [NotifyCanExecuteChangedFor(nameof(UseManualEntryCommand))]
-    private bool _manualIsValid;
+    private string _manualEntry = string.Empty;
 
     [ObservableProperty]
     private Color _flashColor = Colors.Transparent;
@@ -62,6 +60,8 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
     }
 
     public bool IsCameraSupported => PermissionService.IsAndroid;
+
+    public bool ManualIsValid => TrackingPattern.IsMatch(ManualEntry.Trim().ToUpperInvariant());
 
     public bool IsBagMode => Purpose == ScanPurpose.Bag;
 
