@@ -13,5 +13,7 @@ public static class RouteRegistry
         Routing.RegisterRoute(Routes.ShipmentDetails, typeof(ShipmentDetailsPage));
         Routing.RegisterRoute(Routes.ShipmentEdit, typeof(ShipmentEditPage));
         Routing.RegisterRoute(Routes.Scanner, typeof(ScannerPage));
+        Routing.RegisterRoute(Routes.Intake, typeof(IntakePage));
+        Routing.RegisterRoute(Routes.Label, typeof(LabelPage));
     }
 }

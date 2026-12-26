@@ -63,6 +63,12 @@ public static class MauiProgram
         services.AddTransient<ShipmentDetailsViewModel>();
         services.AddTransient<ShipmentEditPage>();
         services.AddTransient<ShipmentEditViewModel>();
+        services.AddSingleton<IntakeStore>();
+        services.AddSingleton<BranchDirectory>();
+        services.AddTransient<LabelPage>();
+        services.AddTransient<LabelViewModel>();
+        services.AddTransient<IntakePage>();
+        services.AddTransient<IntakeViewModel>();
         services.AddTransient<ScannerPage>();
         services.AddTransient<ScannerViewModel>();
         services.AddTransient<SettingsPage>();

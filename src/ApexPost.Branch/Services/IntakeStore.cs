@@ -82,13 +82,43 @@ public sealed class IntakeStore
     {
         Directory.CreateDirectory(PhotoFolder);
         var fileName = $"{trackingNumber}-{DateTime.UtcNow:yyyyMMddHHmmss}.jpg";
+        using var buffer = new MemoryStream();
         await using (var source = await photo.OpenReadAsync())
-        await using (var target = File.Create(PhotoPath(fileName)))
         {
-            await source.CopyToAsync(target);
+            await source.CopyToAsync(buffer);
+        }
+
+        if (!await TryWriteResizedAsync(buffer, PhotoPath(fileName)))
+        {
+            buffer.Position = 0;
+            await using var target = File.Create(PhotoPath(fileName));
+            await buffer.CopyToAsync(target);
         }
 
         return (fileName, new FileInfo(PhotoPath(fileName)).Length);
+    }
+
+    // Phone photos are several megabytes; a label photo is readable at AppConstants.PhotoMaxDimension and a fraction of the size.
+    private static async Task<bool> TryWriteResizedAsync(MemoryStream buffer, string path)
+    {
+        try
+        {
+            buffer.Position = 0;
+            var image = Microsoft.Maui.Graphics.Platform.PlatformImage.FromStream(buffer);
+            if (image is null)
+            {
+                return false;
+            }
+
+            using var resized = image.Downsize(AppConstants.PhotoMaxDimension, true);
+            await using var target = File.Create(path);
+            await resized.SaveAsync(target, Microsoft.Maui.Graphics.ImageFormat.Jpeg, AppConstants.PhotoQuality / 100f);
+            return true;
+        }
+        catch (Exception ex) when (ex is NotSupportedException or PlatformNotSupportedException or InvalidOperationException or IOException)
+        {
+            return false;
+        }
     }
 
     public void DeletePhotoFile(string photoFile)

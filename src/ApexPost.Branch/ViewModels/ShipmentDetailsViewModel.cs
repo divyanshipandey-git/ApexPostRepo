@@ -21,6 +21,7 @@ public sealed partial class ShipmentDetailsViewModel : ViewModelBase, IQueryAttr
 {
     private readonly IShipmentDataService _data;
     private readonly ShipmentChangeNotifier _changes;
+    private readonly IntakeStore _intakeStore;
     private bool _notFound;
 
     [ObservableProperty]
@@ -31,11 +32,24 @@ public sealed partial class ShipmentDetailsViewModel : ViewModelBase, IQueryAttr
     [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsScanHistory))]
     private DetailsSection _section = DetailsSection.Overview;
 
-    public ShipmentDetailsViewModel(IShipmentDataService data, ShipmentChangeNotifier changes)
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasIntake), nameof(HasIntakeNotes), nameof(IntakePoint), nameof(IntakePhotoPath))]
+    private IntakeRecord? _intake;
+
+    public ShipmentDetailsViewModel(IShipmentDataService data, ShipmentChangeNotifier changes, IntakeStore intakeStore)
     {
         _data = data;
         _changes = changes;
+        _intakeStore = intakeStore;
     }
+
+    public bool HasIntake => Intake is not null;
+
+    public bool HasIntakeNotes => !string.IsNullOrWhiteSpace(Intake?.Notes);
+
+    public GeoPoint IntakePoint => new(Intake?.Latitude ?? 0, Intake?.Longitude ?? 0);
+
+    public string? IntakePhotoPath => Intake?.PhotoFile is { } file ? _intakeStore.PhotoPath(file) : null;
 
     public ObservableCollection<ScanEvent> Scans { get; } = [];
 
@@ -79,6 +93,7 @@ public sealed partial class ShipmentDetailsViewModel : ViewModelBase, IQueryAttr
         var scans = await _data.GetScansAsync(Shipment.TrackingNumber);
 
         Shipment = full;
+        Intake = await _intakeStore.GetAsync(full.TrackingNumber);
         Scans.Clear();
         foreach (var scan in scans)
         {
