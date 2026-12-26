@@ -86,10 +86,12 @@ public sealed partial class TrackingNumberBehavior : Behavior<Entry>
             // Not inside the TextChanged event: changing the text there fights with the two-way binding and the keyboard.
             entry.Dispatcher.Dispatch(() =>
             {
-                if (!string.Equals(entry.Text, clean, StringComparison.Ordinal))
+                // Work from the text as it is now: more characters may have arrived since this change was queued.
+                var latest = Normalize(entry.Text);
+                if (!string.Equals(entry.Text, latest, StringComparison.Ordinal))
                 {
-                    entry.Text = clean;
-                    entry.CursorPosition = clean.Length; // otherwise the next typed character lands before the text just written
+                    entry.Text = latest;
+                    entry.CursorPosition = latest.Length; // otherwise the next typed character lands before the text just written
                 }
             });
         }
