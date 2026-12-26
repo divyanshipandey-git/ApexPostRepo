@@ -28,7 +28,10 @@
                     <VerticalStackLayout Spacing="{StaticResource SpacingS}">
                         <Label Style="{StaticResource TitleLabel}" Text="Dispatch bag limit" />
                         <Label Style="{StaticResource CaptionLabel}" Text="{Binding BagLimit, StringFormat='A bag holds at most {0:F0} parcels'}" />
-                        <Stepper Minimum="1" Maximum="50" Increment="1" Value="{Binding BagLimit, Mode=TwoWay}" HorizontalOptions="Start" AutomationId="BagLimitStepper" />
+                        <HorizontalStackLayout Spacing="12">
+                            <Button Text="−" Style="{StaticResource SecondaryButton}" WidthRequest="64" Command="{Binding DecreaseBagLimitCommand}" AutomationId="BagLimitDecrease" />
+                            <Button Text="+" Style="{StaticResource SecondaryButton}" WidthRequest="64" Command="{Binding IncreaseBagLimitCommand}" AutomationId="BagLimitIncrease" />
+                        </HorizontalStackLayout>
                         <Label Style="{StaticResource TitleLabel}" Text="Location accuracy" />
                         <Border Style="{StaticResource InputBorder}">
                             <Picker ItemsSource="{Binding GpsAccuracies}" SelectedItem="{Binding GpsAccuracy, Mode=TwoWay}" AutomationId="GpsAccuracyPicker" />

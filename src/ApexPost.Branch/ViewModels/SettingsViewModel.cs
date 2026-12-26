@@ -51,6 +51,12 @@ public sealed partial class SettingsViewModel : ViewModelBase
     partial void OnGpsAccuracyChanged(GpsAccuracyChoice value) => AppSettings.GpsAccuracy = value;
 
     [RelayCommand]
+    private void IncreaseBagLimit() => BagLimit = Math.Min(AppConstants.MaxBagLimit, BagLimit + 1);
+
+    [RelayCommand]
+    private void DecreaseBagLimit() => BagLimit = Math.Max(1, BagLimit - 1);
+
+    [RelayCommand]
     private void SignOut()
     {
         _data.SignOut();

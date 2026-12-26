@@ -32,4 +32,5 @@ public static class AppConstants
     public const int CsvMaxRows = 200;
 
     public const int DefaultBagLimit = 12;
+    public const int MaxBagLimit = 50;
 }

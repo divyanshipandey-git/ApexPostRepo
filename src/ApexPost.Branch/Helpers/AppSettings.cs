@@ -40,8 +40,8 @@ public static class AppSettings
 
     public static int BagLimit
     {
-        get => Math.Clamp(Preferences.Default.Get(BagLimitKey, AppConstants.DefaultBagLimit), 1, 99);
-        set => Preferences.Default.Set(BagLimitKey, Math.Clamp(value, 1, 99));
+        get => Math.Clamp(Preferences.Default.Get(BagLimitKey, AppConstants.DefaultBagLimit), 1, AppConstants.MaxBagLimit);
+        set => Preferences.Default.Set(BagLimitKey, Math.Clamp(value, 1, AppConstants.MaxBagLimit));
     }
 
     public static GpsAccuracyChoice GpsAccuracy
