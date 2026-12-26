@@ -62,6 +62,18 @@ public sealed partial class DashboardViewModel : ViewModelBase
     [RelayCommand]
     private Task NewShipmentAsync() => Navigator.GoToAsync(Routes.Absolute(Routes.NewShipment));
 
+    [RelayCommand]
+    private Task OpenDispatchBagAsync() => Navigator.GoToAsync(Routes.DispatchBag);
+
+    [RelayCommand]
+    private Task OpenCsvImportAsync() => Navigator.GoToAsync(Routes.CsvImport);
+
+    [RelayCommand]
+    private Task OpenBranchFinderAsync() => Navigator.GoToAsync(Routes.BranchFinder);
+
+    [RelayCommand]
+    private Task OpenDayReportAsync() => Navigator.GoToAsync(Routes.DayReport);
+
     // The status travels as a query parameter: //shipments?status=InTransit. The list ViewModel reads it (IQueryAttributable).
     private static Task ShowAsync(ShipmentStatus? status) =>
         Navigator.GoToAsync($"{Routes.Absolute(Routes.Shipments)}?{QueryKeys.Status}={status?.ToString() ?? "All"}");

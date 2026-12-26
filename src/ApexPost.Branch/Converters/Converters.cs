@@ -104,9 +104,12 @@ public sealed class CoordinatesConverter : IValueConverter
 /// <summary>Metres become "850 m" below one kilometre and "2.4 km" from there.</summary>
 public sealed class DistanceConverter : IValueConverter
 {
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is double metres ? Format(metres, culture) : "-";
+
+    public static string Format(double metres, CultureInfo culture)
     {
-        if (value is not double metres)
+        if (double.IsNaN(metres) || double.IsInfinity(metres))
         {
             return "-";
         }

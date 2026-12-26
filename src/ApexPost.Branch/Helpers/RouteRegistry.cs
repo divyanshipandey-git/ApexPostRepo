@@ -15,6 +15,8 @@ public static class RouteRegistry
         Routing.RegisterRoute(Routes.Scanner, typeof(ScannerPage));
         Routing.RegisterRoute(Routes.Intake, typeof(IntakePage));
         Routing.RegisterRoute(Routes.Label, typeof(LabelPage));
+        Routing.RegisterRoute(Routes.BranchFinder, typeof(BranchFinderPage));
+        Routing.RegisterRoute(Routes.DayReport, typeof(DayReportPage));
         Routing.RegisterRoute(Routes.CsvImport, typeof(CsvImportPage));
         Routing.RegisterRoute(Routes.DispatchBag, typeof(DispatchBagPage));
         Routing.RegisterRoute(Routes.BagSummary, typeof(BagSummaryPage));

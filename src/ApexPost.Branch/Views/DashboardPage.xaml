@@ -85,6 +85,10 @@
                     <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="All shipments" Subtitle="Search and filter" Command="{Binding ShowAllCommand}" />
                     <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="In transit" Subtitle="On the way" Command="{Binding ShowInTransitCommand}" />
                     <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="Failed" Subtitle="Needs attention" Command="{Binding ShowFailedCommand}" />
+                    <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="Dispatch bag" Subtitle="Scan parcels into a bag" Command="{Binding OpenDispatchBagCommand}" AutomationId="TileDispatchBag" />
+                    <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="Import CSV" Subtitle="Create many shipments" Command="{Binding OpenCsvImportCommand}" AutomationId="TileCsvImport" />
+                    <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="Nearest branch" Subtitle="Find a branch" Command="{Binding OpenBranchFinderCommand}" AutomationId="TileBranchFinder" />
+                    <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="Day report" Subtitle="Today's intake" Command="{Binding OpenDayReportCommand}" AutomationId="TileDayReport" />
                 </FlexLayout>
             </VerticalStackLayout>
         </ScrollView>

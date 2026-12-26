@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.BranchFinderPage"
+             x:DataType="vm:BranchFinderViewModel"
+             Title="Nearest branch">
+
+    <ContentPage.Resources>
+        <conv:DistanceConverter x:Key="Distance" />
+        <conv:CoordinatesConverter x:Key="Coordinates" />
+        <conv:SelectionChangedToItemConverter x:Key="SelectionToItem" />
+    </ContentPage.Resources>
+
+    <ContentPage.Behaviors>
+        <toolkit:EventToCommandBehavior EventName="Appearing" Command="{Binding LoadCommand}" />
+    </ContentPage.Behaviors>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10" Padding="{OnIdiom Phone='16,12,16,12', Desktop='40,16,40,16'}">
+        <HorizontalStackLayout Grid.Row="0" Spacing="8">
+            <Label Text="{Binding StatusText}" VerticalOptions="Center" AutomationId="FinderStatus" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+        </HorizontalStackLayout>
+
+        <controls:ErrorBanner Grid.Row="1" Message="{Binding ErrorMessage}" ShowRetry="False" />
+
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Branches}" SelectionMode="Single" SelectedItem="{Binding Selected, Mode=TwoWay}">
+            <CollectionView.Behaviors>
+                <toolkit:EventToCommandBehavior EventName="SelectionChanged"
+                                                Command="{Binding ShowDetailsCommand}"
+                                                EventArgsConverter="{StaticResource SelectionToItem}" />
+            </CollectionView.Behaviors>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:BranchDistance">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                <Label Text="{Binding Name}" FontFamily="OpenSansSemibold" />
+                                <Label Text="{Binding City}" Style="{StaticResource CaptionLabel}" />
+                                <Label Text="{Binding Point, Converter={StaticResource Coordinates}}" Style="{StaticResource CaptionLabel}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="1" Text="{Binding Metres, Converter={StaticResource Distance}}" VerticalOptions="Center" FontFamily="OpenSansSemibold" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.EmptyView>
+                <Label Text="No branches to show." HorizontalTextAlignment="Center" VerticalOptions="Center" />
+            </CollectionView.EmptyView>
+        </CollectionView>
+
+        <Grid Grid.Row="3" ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Button Grid.Column="0" Style="{StaticResource SecondaryButton}" Text="Back" Command="{Binding BackCommand}" />
+            <Button Grid.Column="1" Text="Refresh position" Command="{Binding LoadCommand}" />
+        </Grid>
+    </Grid>
+</ContentPage>
