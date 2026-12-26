@@ -25,10 +25,10 @@
                                   RetryCommand="{Binding RetryCommand}" />
 
             <controls:FormField Caption="Tracking number (APX-12345678)" Text="{Binding TrackingNumber, Mode=TwoWay}"
-                                ErrorText="{Binding TrackingNumberError}" Placeholder="APX-00000000"
+                                ErrorText="{Binding TrackingNumberError}" Placeholder="APX-00000000" Rule="TrackingNumber"
                                 IsEditable="{Binding IsCreateMode}" />
             <controls:FormField Caption="Weight (kg)" Text="{Binding Weight, Mode=TwoWay}"
-                                ErrorText="{Binding WeightError}" Placeholder="2.50" InputKeyboard="Numeric" />
+                                ErrorText="{Binding WeightError}" Placeholder="2.50" InputKeyboard="Numeric" Rule="Weight" />
             <controls:FormField Caption="Recipient name" Text="{Binding RecipientName, Mode=TwoWay}"
                                 ErrorText="{Binding RecipientNameError}" />
             <controls:FormField Caption="Recipient phone" Text="{Binding RecipientPhone, Mode=TwoWay}"

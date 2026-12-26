@@ -23,7 +23,8 @@
                     <Setter Property="StrokeThickness" Value="2" />
                 </DataTrigger>
             </Border.Triggers>
-            <Entry Text="{Binding Text, Mode=TwoWay}"
+            <Entry x:Name="Input"
+                   Text="{Binding Text, Mode=TwoWay}"
                    Placeholder="{Binding Placeholder}"
                    Keyboard="{Binding InputKeyboard}"
                    IsEnabled="{Binding IsEditable}"
