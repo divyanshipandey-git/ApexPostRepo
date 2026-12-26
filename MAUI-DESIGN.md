@@ -11,13 +11,13 @@ One MAUI project, `src/ApexPost.Branch`, in the existing solution. It references
 | `Platforms/Android`, `Platforms/Windows` | Entry points, manifests, and the per-platform API address (`ApiAddress.Android.cs`, `ApiAddress.Windows.cs`) |
 | `Resources` | App icon, splash, images, fonts (Open Sans, SIL OFL licence in `Resources/Fonts/OFL.txt`) and `Styles/` (Colors, Styles, LightTheme, DarkTheme) |
 | `Models` | `Shipment`, `ScanEvent`, `ShipmentStatus`, paging and draft records |
-| `Helpers` | Own MVVM code: `ObservableObject`, `RelayCommand`, `AsyncRelayCommand`; also `ThemeManager`, the markup extension `AppText`, a page-appearing behaviour, and two classes of constants read with `{x:Static}`: `Routes` (Shell route names, app name) and `AppConstants` (page size, timeout, shared font sizes) |
+| `Helpers` | `ThemeManager`, `AppSettings`, the markup extension `AppText`, a page-appearing behaviour, and two classes of constants read with `{x:Static}`: `Routes` (Shell route names, app name) and `AppConstants` (page size, timeout, shared font sizes) |
 | `Validation` | `LoginValidator` and `ShipmentFormValidator`: the form rules and their messages, outside the ViewModels |
 | `Services` | `IShipmentDataService` with `InMemoryShipmentDataService` and `ApiShipmentDataService`, `ApiClientFactory` (builds the typed client once), `SessionState`, `Navigator`, error mapping |
 | `ViewModels` | One per screen (`LoginViewModel`, `DashboardViewModel`, `ShipmentListViewModel`, `ShipmentDetailsViewModel`, `ShipmentEditViewModel`, `SettingsViewModel`) plus `ShellViewModel` and `ViewModelBase` |
 | `Views`, `Controls`, `Converters` | Pages and ContentViews; reusable controls; value converters |
 
-No MVVM NuGet package is used (no CommunityToolkit.Mvvm) and there is no dependency-injection container. `App` creates the session and the data service once and passes them down through constructors.
+CommunityToolkit.Mvvm and CommunityToolkit.Maui were added in week 9 (see [WEEK9-DESIGN.md](WEEK9-DESIGN.md)); services, ViewModels and pages are registered in `MauiProgram` and `App` no longer builds them by hand.
 
 ### Platform abstraction
 The API base address differs per platform, so it lives in one partial class: `ApiAddress` (shared) with `PlatformBaseAddress()` implemented in `Platforms/Android` (`http://10.0.2.2:54403/`, the emulator's name for the PC) and `Platforms/Windows` (`https://localhost:54402/`). Nothing else in the app knows the address.
@@ -88,7 +88,7 @@ View (XAML page)  ->  ViewModel  ->  IShipmentDataService  ->  ApiShipmentDataSe
                                        \-> InMemoryShipmentDataService (sample data, same shapes)
 ```
 
-* `ObservableObject` (own `SetProperty` with `[CallerMemberName]`), `RelayCommand`, `AsyncRelayCommand` (blocks a second run while one is running, so a double tap sends one request).
+* CommunityToolkit.Mvvm: `[ObservableProperty]` and `[RelayCommand]` (a command with `AllowConcurrentExecutions = false` blocks a second run while one is running, so a double tap sends one request).
 * One ViewModel per screen; lists are `ObservableCollection<T>`; `ViewModelBase` has `IsBusy`, `ErrorMessage`, `CanRetry`, `RetryCommand`.
 * `CanExecute` of **Save** comes from the form validation; **Sign in** is disabled until both fields have text. The rules and their wording live in two small static classes in `Validation/` (`LoginValidator.IsComplete`, `ShipmentFormValidator.IsComplete` and `.Check`), so the ViewModels only ask them and show the result. They are a convenience only: the API still answers 400 with a message per field, which is shown next to the matching box.
 * Taps are commands: the list uses `SelectionChangedCommand`; the floating bar uses its own command; chips use a `TapGestureRecognizer` command.
