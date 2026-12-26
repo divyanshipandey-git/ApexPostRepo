@@ -16,7 +16,7 @@ public partial class App : Application
     public App(SessionState session, IShipmentDataService data, ShipmentChangeNotifier changes, IServiceProvider services)
     {
         InitializeComponent();
-        ThemeManager.Apply(ThemeManager.IsDark);
+        ThemeManager.Initialize();
 
         _session = session;
         _data = data;

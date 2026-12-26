@@ -5,21 +5,36 @@ using ApexPost.Branch.Services;
 
 namespace ApexPost.Branch.ViewModels;
 
-/// <summary>Settings: the theme switch, the API address in use, who is signed in, and Sign out.</summary>
+/// <summary>
+/// Settings: theme (System, Light or Dark), the dispatch bag limit and GPS accuracy (all remembered between runs),
+/// the API address in use, who is signed in, and Sign out.
+/// </summary>
 public sealed partial class SettingsViewModel : ViewModelBase
 {
     private readonly IShipmentDataService _data;
     private readonly SessionState _session;
 
     [ObservableProperty]
-    private bool _isDarkTheme;
+    private ThemeMode _themeMode;
+
+    [ObservableProperty]
+    private double _bagLimit;
+
+    [ObservableProperty]
+    private GpsAccuracyChoice _gpsAccuracy;
 
     public SettingsViewModel(IShipmentDataService data, SessionState session)
     {
         _data = data;
         _session = session;
-        _isDarkTheme = ThemeManager.IsDark;
+        _themeMode = AppSettings.ThemeMode;
+        _bagLimit = AppSettings.BagLimit;
+        _gpsAccuracy = AppSettings.GpsAccuracy;
     }
+
+    public IReadOnlyList<ThemeMode> ThemeModes { get; } = Enum.GetValues<ThemeMode>();
+
+    public IReadOnlyList<GpsAccuracyChoice> GpsAccuracies { get; } = Enum.GetValues<GpsAccuracyChoice>();
 
     public string ApiAddress => Services.ApiAddress.Display;
 
@@ -29,7 +44,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     public string AppVersion => $"Version {AppInfo.Current.VersionString}";
 
-    partial void OnIsDarkThemeChanged(bool value) => ThemeManager.Apply(value);
+    partial void OnThemeModeChanged(ThemeMode value) => ThemeManager.Apply(value);
+
+    partial void OnBagLimitChanged(double value) => AppSettings.BagLimit = (int)Math.Round(value);
+
+    partial void OnGpsAccuracyChanged(GpsAccuracyChoice value) => AppSettings.GpsAccuracy = value;
 
     [RelayCommand]
     private void SignOut()

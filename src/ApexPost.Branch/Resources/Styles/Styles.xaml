@@ -10,6 +10,18 @@
       {OnPlatform ...} gives the visible Android / Windows differences: font size, corner radius, padding, button height.
     -->
 
+    <!--
+      Fixed values (they never change with the theme or the platform) are plain StaticResources:
+      spacing, corner radius and padding. Values that change with the theme are DynamicResources (LightTheme / DarkTheme).
+    -->
+    <x:Double x:Key="SpacingS">8</x:Double>
+    <x:Double x:Key="SpacingM">12</x:Double>
+    <x:Double x:Key="SpacingL">16</x:Double>
+    <x:Double x:Key="ChipCornerRadius">20</x:Double>
+    <x:Double x:Key="AimFrameSize">250</x:Double>
+    <Thickness x:Key="InputPadding">12,0</Thickness>
+    <Thickness x:Key="ChipPadding">14,8</Thickness>
+
     <!-- ===== Pages ===== -->
     <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
         <Setter Property="BackgroundColor" Value="{DynamicResource PageBackground}" />
@@ -35,6 +47,12 @@
     <Style x:Key="CaptionLabel" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
         <Setter Property="TextColor" Value="{DynamicResource TextSecondary}" />
         <Setter Property="FontSize" Value="{OnPlatform Android=13, WinUI=12, Default=12}" />
+    </Style>
+    <!-- Text drawn over the camera preview: white, larger on a phone held at arm's length than on a desktop window. -->
+    <Style x:Key="HintOverlayLabel" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
+        <Setter Property="TextColor" Value="{StaticResource White}" />
+        <Setter Property="FontSize" Value="{OnPlatform Android=16, WinUI=14, Default=14}" />
+        <Setter Property="HorizontalTextAlignment" Value="Center" />
     </Style>
     <Style x:Key="ErrorLabel" TargetType="Label" BasedOn="{StaticResource CaptionLabel}">
         <Setter Property="TextColor" Value="{DynamicResource Danger}" />
@@ -144,7 +162,7 @@
         <Setter Property="BackgroundColor" Value="{DynamicResource InputBackground}" />
         <Setter Property="Stroke" Value="{DynamicResource InputStroke}" />
         <Setter Property="StrokeThickness" Value="1" />
-        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Padding" Value="{StaticResource InputPadding}" />
         <Setter Property="StrokeShape">
             <Setter.Value>
                 <RoundRectangle CornerRadius="{OnPlatform Android=14, WinUI=6, Default=8}" />
@@ -152,11 +170,11 @@
         </Setter>
     </Style>
     <Style x:Key="ChipBorder" TargetType="Border" BasedOn="{StaticResource InputBorder}">
-        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="Padding" Value="{StaticResource ChipPadding}" />
         <Setter Property="Margin" Value="0,0,8,8" />
         <Setter Property="StrokeShape">
             <Setter.Value>
-                <RoundRectangle CornerRadius="20" />
+                <RoundRectangle CornerRadius="{StaticResource ChipCornerRadius}" />
             </Setter.Value>
         </Setter>
     </Style>

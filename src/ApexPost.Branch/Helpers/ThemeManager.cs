@@ -4,17 +4,43 @@ namespace ApexPost.Branch.Helpers;
 /// Switches the light and dark themes at runtime. LightTheme.xaml and DarkTheme.xaml hold the same keys; styles use
 /// {DynamicResource}. Apply copies the chosen theme's values into Application.Resources key by key: setting an existing
 /// key raises a change for exactly that key, so every open screen (also the ones that are not visible, and controls
-/// inside lists) repaints. Only the on/off choice is stored (in Preferences); nothing sensitive.
+/// inside lists) repaints. The choice (System, Light or Dark) is stored in Preferences by <see cref="AppSettings"/>;
+/// System follows the device theme and changes with it while the app runs.
 /// </summary>
 public static class ThemeManager
 {
-    private const string PreferenceKey = "branch.dark-theme";
+    private static bool _watching;
 
-    public static bool IsDark => Preferences.Default.Get(PreferenceKey, false);
-
-    public static void Apply(bool dark)
+    /// <summary>True when the dark colours are showing now (the user's choice, or the device theme under System).</summary>
+    public static bool IsDark => AppSettings.ThemeMode switch
     {
-        Preferences.Default.Set(PreferenceKey, dark);
+        ThemeMode.Dark => true,
+        ThemeMode.Light => false,
+        _ => Application.Current?.RequestedTheme == AppTheme.Dark,
+    };
+
+    /// <summary>Called once at start-up: applies the stored choice and starts following the device theme.</summary>
+    public static void Initialize()
+    {
+        var app = Application.Current;
+        if (app is not null && !_watching)
+        {
+            _watching = true;
+            app.RequestedThemeChanged += (_, _) => MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (AppSettings.ThemeMode == ThemeMode.System)
+                {
+                    ApplyColors();
+                }
+            });
+        }
+
+        Apply(AppSettings.ThemeMode);
+    }
+
+    public static void Apply(ThemeMode mode)
+    {
+        AppSettings.ThemeMode = mode;
 
         var app = Application.Current;
         if (app is null)
@@ -22,6 +48,26 @@ public static class ThemeManager
             return;
         }
 
+        // Unspecified hands the decision back to the device, which is what System means.
+        app.UserAppTheme = mode switch
+        {
+            ThemeMode.Light => AppTheme.Light,
+            ThemeMode.Dark => AppTheme.Dark,
+            _ => AppTheme.Unspecified,
+        };
+
+        ApplyColors();
+    }
+
+    private static void ApplyColors()
+    {
+        var app = Application.Current;
+        if (app is null)
+        {
+            return;
+        }
+
+        var dark = IsDark;
         ResourceDictionary source = dark ? new DarkTheme() : new LightTheme();
         foreach (var entry in source)
         {
@@ -30,9 +76,6 @@ public static class ThemeManager
 
         UpdateShellIconColor(dark);
         UpdateStatusBar();
-
-        // Also tell the OS-drawn parts (status bar, system dialogs) which theme the app uses.
-        app.UserAppTheme = dark ? AppTheme.Dark : AppTheme.Light;
     }
 
     private static bool _onSignIn;

@@ -49,6 +49,16 @@ public static class HandlerCustomizations
             handler.PlatformView.UseSystemFocusVisuals = false;
 #endif
         });
+        // 4. Editor (the intake notes box): flat on both platforms, the Border around it draws the frame.
+        EditorHandler.Mapper.AppendToMapping("ApexEditorLook", (handler, view) =>
+        {
+#if ANDROID
+            handler.PlatformView.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+            handler.PlatformView.Gravity = Android.Views.GravityFlags.Top | Android.Views.GravityFlags.Start;
+#elif WINDOWS
+            handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
+#endif
+        });
     }
 
 #if WINDOWS

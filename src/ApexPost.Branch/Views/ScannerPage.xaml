@@ -34,10 +34,10 @@
 
             <Border x:Name="AimFrame"
                     BackgroundColor="Transparent"
-                    Stroke="{DynamicResource Accent}"
+                    Stroke="{AppThemeBinding Light={StaticResource BrandAmber}, Dark={StaticResource White}}"
                     StrokeThickness="3"
-                    WidthRequest="{OnIdiom Phone=250, Desktop=280}"
-                    HeightRequest="{OnIdiom Phone=250, Desktop=280}"
+                    WidthRequest="{StaticResource AimFrameSize}"
+                    HeightRequest="{StaticResource AimFrameSize}"
                     HorizontalOptions="Center"
                     VerticalOptions="Center"
                     InputTransparent="True">
@@ -47,9 +47,8 @@
             </Border>
 
             <Label Text="{Binding Hint}"
-                   TextColor="White"
+                   Style="{StaticResource HintOverlayLabel}"
                    Margin="16,12"
-                   HorizontalTextAlignment="Center"
                    VerticalOptions="Start"
                    InputTransparent="True" />
 
@@ -72,7 +71,7 @@
             </Border>
         </Grid>
 
-        <VerticalStackLayout Grid.Row="1" Spacing="10" Padding="{OnIdiom Phone='16,12,16,16', Desktop='120,14,120,18'}">
+        <VerticalStackLayout Grid.Row="1" Spacing="{StaticResource SpacingM}" Padding="{OnIdiom Phone='16,12,16,16', Desktop='120,14,120,18'}">
             <Label Text="{Binding StatusText}" AutomationId="ScanStatus" />
 
             <controls:ErrorBanner Message="{Binding ErrorMessage}"
@@ -80,7 +79,7 @@
                                   RetryCommand="{Binding RetryCommand}" />
 
             <!-- Manual entry: the fallback when the camera is off, refused, or missing (Windows). -->
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpacingS}">
                 <Border Grid.Column="0" Style="{StaticResource InputBorder}">
                     <Entry Text="{Binding ManualEntry, Mode=TwoWay}"
                            Placeholder="APX-12345678"
