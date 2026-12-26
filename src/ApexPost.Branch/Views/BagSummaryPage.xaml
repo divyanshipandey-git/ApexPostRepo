@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.BagSummaryPage"
+             x:DataType="vm:BagSummaryViewModel"
+             Title="Bag summary">
+
+    <ContentPage.Resources>
+        <conv:LocalDateTimeConverter x:Key="LocalDate" />
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10" Padding="{OnIdiom Phone='16,12,16,12', Desktop='40,16,40,16'}">
+        <Border Grid.Row="0" Style="{StaticResource CardBorder}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" RowSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                <Label Grid.Row="0" Style="{StaticResource CaptionLabel}" Text="Parcels in the bag" />
+                <Label Grid.Row="0" Grid.Column="1" Text="{Binding Count}" FontFamily="OpenSansSemibold" AutomationId="SummaryCount" />
+                <Label Grid.Row="1" Style="{StaticResource CaptionLabel}" Text="Bag limit" />
+                <Label Grid.Row="1" Grid.Column="1" Text="{Binding Limit}" />
+                <Label Grid.Row="2" Style="{StaticResource CaptionLabel}" Text="Started" />
+                <Label Grid.Row="2" Grid.Column="1" Text="{Binding StartedAt, Converter={StaticResource LocalDate}}" />
+                <Label Grid.Row="3" Style="{StaticResource CaptionLabel}" Text="Closed" />
+                <Label Grid.Row="3" Grid.Column="1" Text="{Binding ClosedAt, Converter={StaticResource LocalDate}}" />
+                <Label Grid.Row="4" Style="{StaticResource CaptionLabel}" Text="Time taken" />
+                <Label Grid.Row="4" Grid.Column="1" Text="{Binding Duration}" />
+                <Label Grid.Row="5" Style="{StaticResource CaptionLabel}" Text="Rejected scans" />
+                <Label Grid.Row="5" Grid.Column="1">
+                    <Label.Text>
+                        <MultiBinding StringFormat="{}{0} duplicate, {1} unknown">
+                            <Binding Path="DuplicateCount" />
+                            <Binding Path="UnknownCount" />
+                        </MultiBinding>
+                    </Label.Text>
+                </Label>
+            </Grid>
+        </Border>
+
+        <CollectionView Grid.Row="1" ItemsSource="{Binding Items}" SelectionMode="None">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:BagEntry">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,6" Padding="12,8">
+                        <Label Text="{Binding TrackingNumber}" />
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.EmptyView>
+                <Label Text="No parcels were added." HorizontalTextAlignment="Center" VerticalOptions="Center" />
+            </CollectionView.EmptyView>
+        </CollectionView>
+
+        <Button Grid.Row="2" Text="Done" Command="{Binding DoneCommand}" AutomationId="BagDoneButton" />
+    </Grid>
+</ContentPage>

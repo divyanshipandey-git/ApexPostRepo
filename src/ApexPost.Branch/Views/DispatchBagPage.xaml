@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.DispatchBagPage"
+             x:DataType="vm:DispatchBagViewModel"
+             Title="Dispatch bag">
+
+    <ContentPage.Resources>
+        <conv:BagCountToColorConverter x:Key="BagCountColor" />
+        <conv:LocalDateTimeConverter x:Key="LocalDate" />
+    </ContentPage.Resources>
+
+    <ContentPage.Behaviors>
+        <toolkit:EventToCommandBehavior EventName="Appearing" Command="{Binding ListenCommand}" />
+    </ContentPage.Behaviors>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10" Padding="{OnIdiom Phone='16,12,16,12', Desktop='40,16,40,16'}">
+
+        <Border Grid.Row="0" Style="{StaticResource CardBorder}">
+            <VerticalStackLayout Spacing="6">
+                <HorizontalStackLayout Spacing="6">
+                    <Label Text="{Binding Count}" FontSize="34" FontFamily="OpenSansSemibold"
+                           TextColor="{Binding Count, Converter={StaticResource BagCountColor}}" AutomationId="BagCount" />
+                    <Label Text="{Binding Limit, StringFormat='of {0} parcels (limit set in Settings)'}" VerticalOptions="End" Style="{StaticResource CaptionLabel}" />
+                </HorizontalStackLayout>
+                <ProgressBar Progress="{Binding Progress}" />
+            </VerticalStackLayout>
+        </Border>
+
+        <controls:ErrorBanner Grid.Row="1" Message="{Binding ErrorMessage}" ShowRetry="False" />
+
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Groups}" IsGrouped="True" SelectionMode="None">
+            <CollectionView.GroupHeaderTemplate>
+                <DataTemplate x:DataType="vm:BagGroup">
+                    <Label Style="{StaticResource SectionLabel}" Margin="0,10,0,4">
+                        <Label.Text>
+                            <MultiBinding StringFormat="{}{0} ({1})">
+                                <Binding Path="Name" />
+                                <Binding Path="Count" />
+                            </MultiBinding>
+                        </Label.Text>
+                    </Label>
+                </DataTemplate>
+            </CollectionView.GroupHeaderTemplate>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:BagEntry">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,6" Padding="12,8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <VerticalStackLayout Grid.Column="0">
+                                <Label Text="{Binding TrackingNumber}" FontFamily="OpenSansSemibold" />
+                                <Label Text="{Binding Reason}" Style="{StaticResource CaptionLabel}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="1" Text="{Binding ScannedAtUtc, Converter={StaticResource LocalDate}}" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.EmptyView>
+                <VerticalStackLayout VerticalOptions="Center" Spacing="6">
+                    <Label Text="The bag is empty" Style="{StaticResource TitleLabel}" HorizontalTextAlignment="Center" />
+                    <Label Text="Press Scan parcels and scan each label." Style="{StaticResource CaptionLabel}" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+        </CollectionView>
+
+        <Grid Grid.Row="3" ColumnDefinitions="*,*,*" ColumnSpacing="8">
+            <Button Grid.Column="0" Style="{StaticResource SecondaryButton}" Text="Discard" Command="{Binding DiscardCommand}" />
+            <Button Grid.Column="1" Text="Scan parcels" Command="{Binding ScanCommand}" AutomationId="ScanParcelsButton" />
+            <Button Grid.Column="2" Text="Close bag" Command="{Binding CloseBagCommand}" AutomationId="CloseBagButton" />
+        </Grid>
+    </Grid>
+</ContentPage>
