@@ -1,3 +1,4 @@
+using ApexPost.Branch.Helpers;
 using System.ComponentModel;
 using ApexPost.Branch.Controls;
 using ApexPost.Branch.ViewModels;
@@ -15,6 +16,7 @@ public partial class LabelPage : ContentPage
         InitializeComponent();
         _viewModel = viewModel;
         BindingContext = viewModel;
+        this.ShareBindingContextWithBehaviors();
         QrView.Drawable = _qr;
         BarView.Drawable = _bar;
         viewModel.PropertyChanged += OnViewModelChanged;
