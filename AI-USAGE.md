@@ -63,6 +63,14 @@ Where an AI tool helped in those weeks (GitHub Copilot) it is disclosed above, i
 
 Claude Code (Anthropic) wrote the app (`src/ApexPost.Branch`), `MAUI-DESIGN.md` and the README section, and installed the MAUI workloads and the Open Sans fonts (SIL OFL licence kept next to them) after I approved each step. It built both targets and started the Windows app to check that it opens. I signed in with the demo account and took most of the Windows screenshots in `docs/week7-8/` myself. Claude Code captured two Windows screens (the shipment details tabs, to avoid the "Activate Windows" watermark), all the Android screens and the 404 and 429 error screens, by driving the emulator with adb after I had signed in; I clicked through the Windows light-theme screens and Claude Code captured each window on my say-so, and it found and fixed two Android layout bugs on the way (overlapping City/Postal code/Country fields on the edit form, and the dark "Sign out" text in the flyout). I checked every screenshot for visible secrets and report anything that does not work. The work is on one branch, `week7-8-maui`, merged by a pull request.
 
+## Week 9: Branch Operations Toolkit
+
+**Tool:** Claude Code (Anthropic), used as a coding assistant on the single branch `week9-branch-ops`.
+
+**What it was used for:** helping to implement the Week 9 features in `src/ApexPost.Branch` (Toolkit migration, Shell routes, scanner, intake, dispatch bag, label, CSV import, nearest branch, day report, themes), the sample CSV, `WEEK9-DESIGN.md` and the README section. It built both targets and ran the app on the Android emulator to check the scanner, permission refusals, theme choice and nearest branch; it also found and fixed two bugs this way (pages not loading on appearing, and `branches.json` not packaged).
+
+**What I did:** set the scope and the rules for the week (one branch, small commits, no secrets, nothing committed that is internal), decided what to keep, and review the changes before they are pushed. `DECISIONS.md`, the handwritten summary and the personal evidence are my own work and are not written by a tool. Parts of the app that have not been run yet are listed in the pull request description.
+
 ## Checking
 I read and ran the generated code and can explain it. Every claim in the
 reports comes from a real run on my machine; where something could not be
