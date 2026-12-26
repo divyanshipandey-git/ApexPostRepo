@@ -4,7 +4,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
              xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
-             x:Class="ApexPost.Branch.Views.OverviewView">
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.OverviewView"
+             x:DataType="vm:ShipmentDetailsViewModel">
 
     <ContentView.Resources>
         <conv:LocalDateTimeConverter x:Key="LocalDate" />

@@ -5,7 +5,9 @@
              xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
              xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
              xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
              x:Class="ApexPost.Branch.Views.ShipmentEditPage"
+             x:DataType="vm:ShipmentEditViewModel"
              Title="{Binding Title}">
 
     <ContentPage.Resources>
@@ -67,7 +69,7 @@
             <VerticalStackLayout Spacing="4" IsVisible="{Binding IsEditMode}">
                 <Label Style="{StaticResource CaptionLabel}" Text="Status" />
                 <Border Style="{StaticResource InputBorder}">
-                    <Picker ItemsSource="{Binding StatusOptions}" ItemDisplayBinding="{Binding Text}"
+                    <Picker ItemsSource="{Binding StatusOptions}"
                             SelectedItem="{Binding SelectedStatus, Mode=TwoWay}" Title="Status" />
                 </Border>
             </VerticalStackLayout>

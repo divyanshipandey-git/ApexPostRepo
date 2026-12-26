@@ -10,14 +10,17 @@ namespace ApexPost.Branch.ViewModels;
 /// <summary>One status filter chip. IsNotSelected exists for the XAML, which shows one look or the other.</summary>
 public sealed partial class FilterChip : ObservableObject
 {
+    private readonly Func<FilterChip, Task> _onSelect;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotSelected))]
     private bool _isSelected;
 
-    public FilterChip(string label, ShipmentStatus? status)
+    public FilterChip(string label, ShipmentStatus? status, Func<FilterChip, Task> onSelect)
     {
         Label = label;
         Status = status;
+        _onSelect = onSelect;
     }
 
     public string Label { get; }
@@ -25,6 +28,9 @@ public sealed partial class FilterChip : ObservableObject
     public ShipmentStatus? Status { get; }
 
     public bool IsNotSelected => !IsSelected;
+
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task SelectAsync() => _onSelect(this);
 }
 
 /// <summary>The shipments list: search by city, status chips, paging, and opening a shipment.</summary>
@@ -63,13 +69,13 @@ public sealed partial class ShipmentListViewModel : ViewModelBase, IQueryAttribu
 
         Filters =
         [
-            new FilterChip("All", null) { IsSelected = true },
-            new FilterChip("Booked", ShipmentStatus.Created),
-            new FilterChip("Picked up", ShipmentStatus.PickedUp),
-            new FilterChip("In transit", ShipmentStatus.InTransit),
-            new FilterChip("Out for delivery", ShipmentStatus.OutForDelivery),
-            new FilterChip("Delivered", ShipmentStatus.Delivered),
-            new FilterChip("Failed", ShipmentStatus.Failed),
+            new FilterChip("All", null, SelectChipAsync) { IsSelected = true },
+            new FilterChip("Booked", ShipmentStatus.Created, SelectChipAsync),
+            new FilterChip("Picked up", ShipmentStatus.PickedUp, SelectChipAsync),
+            new FilterChip("In transit", ShipmentStatus.InTransit, SelectChipAsync),
+            new FilterChip("Out for delivery", ShipmentStatus.OutForDelivery, SelectChipAsync),
+            new FilterChip("Delivered", ShipmentStatus.Delivered, SelectChipAsync),
+            new FilterChip("Failed", ShipmentStatus.Failed, SelectChipAsync),
         ];
     }
 
@@ -163,8 +169,7 @@ public sealed partial class ShipmentListViewModel : ViewModelBase, IQueryAttribu
         });
     }
 
-    [RelayCommand(AllowConcurrentExecutions = false)]
-    private Task SelectStatusAsync(FilterChip? chip) => chip is null ? Task.CompletedTask : ShowStatusAsync(chip.Status);
+    private Task SelectChipAsync(FilterChip chip) => ShowStatusAsync(chip.Status);
 
     private bool CanGoNextPage() => CanGoNext && !IsBusy;
 

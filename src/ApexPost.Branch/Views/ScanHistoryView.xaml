@@ -4,7 +4,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
              xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
-             x:Class="ApexPost.Branch.Views.ScanHistoryView">
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.ScanHistoryView"
+             x:DataType="vm:ShipmentDetailsViewModel">
 
     <ContentView.Resources>
         <conv:LocalDateTimeConverter x:Key="LocalDate" />
@@ -19,7 +22,7 @@
             </VerticalStackLayout>
         </CollectionView.EmptyView>
         <CollectionView.ItemTemplate>
-            <DataTemplate>
+            <DataTemplate x:DataType="models:ScanEvent">
                 <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
                     <VerticalStackLayout Spacing="2">
                         <Label Style="{StaticResource TitleLabel}" Text="{Binding Headline}" />

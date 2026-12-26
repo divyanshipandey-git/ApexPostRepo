@@ -34,6 +34,8 @@ public sealed partial class DashboardViewModel : ViewModelBase
         changes.Changed += LoadAsync;
     }
 
+    public DateTime Today => DateTime.Now;
+
     public string Greeting => string.IsNullOrEmpty(_session.UserName) ? "Welcome" : $"Welcome, {_session.UserName}";
 
     [RelayCommand(AllowConcurrentExecutions = false)]

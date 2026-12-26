@@ -4,7 +4,9 @@
        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
        xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
        xmlns:views="clr-namespace:ApexPost.Branch.Views"
+       xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
        x:Class="ApexPost.Branch.AppShell"
+       x:DataType="vm:ShellViewModel"
        FlyoutBehavior="Flyout"
        Shell.BackgroundColor="{DynamicResource ChromeBackground}"
        Shell.TitleColor="{DynamicResource ChromeText}"
@@ -28,7 +30,7 @@
     </Shell.FlyoutHeader>
 
     <Shell.ItemTemplate>
-        <DataTemplate>
+        <DataTemplate x:DataType="BaseShellItem">
             <Grid ColumnDefinitions="48,*" HeightRequest="48">
                 <Image Grid.Column="0" Source="{Binding FlyoutIcon}" HeightRequest="22" WidthRequest="22" VerticalOptions="Center" HorizontalOptions="Center" />
                 <Label Grid.Column="1" Text="{Binding Title}" TextColor="{DynamicResource ChromeText}" VerticalOptions="Center" />
@@ -36,12 +38,12 @@
         </DataTemplate>
     </Shell.ItemTemplate>
 
-    <!-- Same look as the flyout items, so Sign out keeps its colour in both themes on Android. -->
+    <!-- Same look as the flyout items, so Sign out keeps its colour in both themes on Android. Sign out is the only menu item. -->
     <Shell.MenuItemTemplate>
-        <DataTemplate>
+        <DataTemplate x:DataType="BaseShellItem">
             <Grid ColumnDefinitions="48,*" HeightRequest="48">
-                <Image Grid.Column="0" Source="{Binding Icon}" HeightRequest="22" WidthRequest="22" VerticalOptions="Center" HorizontalOptions="Center" />
-                <Label Grid.Column="1" Text="{Binding Text}" TextColor="{DynamicResource ChromeText}" VerticalOptions="Center" />
+                <Image Grid.Column="0" Source="icon_logout.png" HeightRequest="22" WidthRequest="22" VerticalOptions="Center" HorizontalOptions="Center" />
+                <Label Grid.Column="1" Text="Sign out" TextColor="{DynamicResource ChromeText}" VerticalOptions="Center" />
             </Grid>
         </DataTemplate>
     </Shell.MenuItemTemplate>

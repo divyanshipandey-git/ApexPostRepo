@@ -32,10 +32,13 @@
 
     <!-- XAML compilation (XamlC) turns every XAML file into IL at build time; see MAUI-DESIGN.md. -->
     <MauiXamlCValidateOnly>false</MauiXamlCValidateOnly>
+    <MauiXamlInflator>XamlC</MauiXamlInflator>
 
     <!-- MAUI generates code that the solution-wide analyzers flag; warnings stay visible but do not fail the build here. -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-    <NoWarn>$(NoWarn);XC0022;XC0025;CA1416;MVVMTK0045</NoWarn>
+    <NoWarn>$(NoWarn);CA1416;MVVMTK0045</NoWarn>
+    <!-- Compiled bindings everywhere: a binding without x:DataType (XC0022, XC0025) fails the build. -->
+    <WarningsAsErrors>$(WarningsAsErrors);XC0022;XC0025</WarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>

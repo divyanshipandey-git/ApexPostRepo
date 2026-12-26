@@ -8,7 +8,11 @@ using ApexPost.Branch.Validation;
 
 namespace ApexPost.Branch.ViewModels;
 
-public sealed record StatusOption(ShipmentStatus Status, string Text);
+public sealed record StatusOption(ShipmentStatus Status, string Text)
+{
+    // A Picker shows ToString() of each item.
+    public override string ToString() => Text;
+}
 
 /// <summary>
 /// The create / edit form. The same ViewModel serves the "New shipment" flyout page and the pushed shipment-edit page.

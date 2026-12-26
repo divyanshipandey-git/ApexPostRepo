@@ -61,3 +61,12 @@ public sealed class DashIfEmptyConverter : IValueConverter
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
+
+/// <summary>Turns the SelectionChanged event of a CollectionView into the item that was picked (null when the selection is cleared).</summary>
+public sealed class SelectionChangedToItemConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is SelectionChangedEventArgs args ? args.CurrentSelection.FirstOrDefault() : null;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
