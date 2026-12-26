@@ -65,6 +65,8 @@ public static class MauiProgram
         services.AddTransient<ShipmentEditViewModel>();
         services.AddSingleton<IntakeStore>();
         services.AddSingleton<BranchDirectory>();
+        services.AddTransient<CsvImportPage>();
+        services.AddTransient<CsvImportViewModel>();
         services.AddTransient<DispatchBagPage>();
         services.AddTransient<DispatchBagViewModel>();
         services.AddTransient<BagSummaryPage>();
