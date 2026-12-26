@@ -20,6 +20,12 @@ public static partial class CsvShipmentReader
         "recipientCity", "recipientPostalCode", "recipientCountry", "specialInstructions", "declaredValue",
     ];
 
+    [GeneratedRegex(@"^\+[1-9]\d{7,14}$")]
+    private static partial Regex PhonePattern();
+
+    /// <summary>Removes the spaces, dashes and brackets people type in a phone number and keeps a leading +.</summary>
+    private static string PhoneDigits(string value) => new(value.Where(c => char.IsDigit(c) || c == '+').ToArray());
+
     [GeneratedRegex(@"^APX-\d{8}$")]
     private static partial Regex TrackingPattern();
 
@@ -72,7 +78,7 @@ public static partial class CsvShipmentReader
                 Cell("trackingNumber").ToUpperInvariant(),
                 Cell("weightKg"),
                 Cell("recipientName"),
-                Cell("recipientPhone"),
+                PhoneDigits(Cell("recipientPhone")),
                 Cell("recipientAddress"),
                 Cell("recipientCity"),
                 Cell("recipientPostalCode"),
@@ -113,6 +119,11 @@ public static partial class CsvShipmentReader
         if (string.IsNullOrWhiteSpace(record.RecipientPhone))
         {
             return "Recipient phone is missing.";
+        }
+
+        if (!PhonePattern().IsMatch(record.RecipientPhone))
+        {
+            return "Recipient phone must start with + and the country code, for example +15551234567.";
         }
 
         if (string.IsNullOrWhiteSpace(record.RecipientAddress))
