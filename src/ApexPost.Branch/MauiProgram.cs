@@ -3,6 +3,9 @@ using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels;
 using ApexPost.Branch.Views;
 using CommunityToolkit.Maui;
+#if ANDROID
+using ZXing.Net.Maui.Controls;
+#endif
 using Microsoft.Extensions.Logging;
 
 namespace ApexPost.Branch;
@@ -15,6 +18,9 @@ public static class MauiProgram
         builder
             .UseMauiApp<App>()
             .UseMauiCommunityToolkit()
+#if ANDROID
+            .UseBarcodeReader()
+#endif
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
@@ -57,6 +63,8 @@ public static class MauiProgram
         services.AddTransient<ShipmentDetailsViewModel>();
         services.AddTransient<ShipmentEditPage>();
         services.AddTransient<ShipmentEditViewModel>();
+        services.AddTransient<ScannerPage>();
+        services.AddTransient<ScannerViewModel>();
         services.AddTransient<SettingsPage>();
         services.AddTransient<SettingsViewModel>();
     }

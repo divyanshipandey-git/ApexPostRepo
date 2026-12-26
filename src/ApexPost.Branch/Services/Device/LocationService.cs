@@ -15,7 +15,7 @@ public static class LocationService
         ? GeolocationAccuracy.Best
         : GeolocationAccuracy.Medium;
 
-    /// <summary>Returns the fix, or null with <paramref name="problem"/> saying why there is none.</summary>
+    /// <summary>Returns the fix, or no fix and a Problem text saying why there is none.</summary>
     public static async Task<(LocationFix? Fix, string? Problem)> GetFixAsync(CancellationToken cancellationToken = default)
     {
         var permission = await PermissionService.EnsureLocationAsync();
