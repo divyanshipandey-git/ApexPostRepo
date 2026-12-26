@@ -35,7 +35,7 @@
 
     <!-- MAUI generates code that the solution-wide analyzers flag; warnings stay visible but do not fail the build here. -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-    <NoWarn>$(NoWarn);XC0022;XC0025;CA1416</NoWarn>
+    <NoWarn>$(NoWarn);XC0022;XC0025;CA1416;MVVMTK0045</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -49,6 +49,10 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+    <!-- The only extra packages this app uses: the Toolkit MVVM generators, the MAUI Community Toolkit and one barcode library (see DECISIONS.md). -->
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="CommunityToolkit.Maui" Version="16.0.0" />
+    <PackageReference Include="ZXing.Net.Maui.Controls" Version="0.10.4" />
   </ItemGroup>
 
   <ItemGroup>
