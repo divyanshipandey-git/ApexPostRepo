@@ -1,0 +1,159 @@
+# Design Decisions (Week 9)
+
+## D1 – Barcode Library
+
+**Options considered:** ZXing.Net.Maui and BarcodeScanning.Native.Maui with QRCoder.
+
+**My decision:** I selected ZXing.Net.Maui because it handles both barcode scanning and barcode generation. Using one library also makes the implementation easier to manage instead of depending on two different libraries.
+
+**Trade-off:** ZXing may not give the best results in every scanning condition, but using a single library keeps the code simpler and easier to maintain.
+
+**What I would improve:** I would test more barcode types and compare the results under different lighting conditions.
+
+**Measurements:**
+
+| Attempt | ZXing (screen) | ZXing (paper) | BarcodeScanning.Native.Maui |
+|---|---|---|---|
+| 1 | not measured | not measured | not tested |
+| 2 | not measured | not measured | not tested |
+| 3 | not measured | not measured | not tested |
+
+Scan times are not measured yet: the emulator camera shows a fixed scene and the Windows PC has no camera, so a label has to be scanned on a phone. BarcodeScanning.Native.Maui is not installed in the project, so it was not compared.
+
+Windows support: on Windows the scanner shows "Camera scanning is not available on this device. Type the tracking number below instead." and the manual entry box works. A manually typed APX-90000014 opened the shipment.
+
+**Screenshot:** docs/week9/uc1-scanner-light.png, docs/week9/uc1-scanner-manual-light.png
+
+---
+
+## D2 – Photo Quality vs Size
+
+**Options considered:** Saving the original photo, resizing it without compression, or resizing and compressing it.
+
+**My decision:** I kept the photo size at a maximum of 1280 pixels with JPEG quality set to 75. I chose this because the photo remains clear enough for normal use without taking up too much storage. Photos are stored in the application's private data folder and automatically deleted after 30 days.
+
+**Trade-off:** The compressed photo loses some original quality, but the reduction in file size makes storage management easier.
+
+**What I would improve:** I would test different image quality settings to see if the file size can be reduced further without affecting readability.
+
+**Measurements:**
+
+| Same photo | File size |
+|---|---|
+| Original photo (1440 x 1920 px) | 64,418 bytes (63 KB) |
+| 1280 px, quality 75 (saved as 960 x 1280 px) | 13,482 bytes (13 KB) |
+
+The photo was taken with the Android emulator camera, so it is a simple picture and the saving is smaller than a real phone photo would give. The saved file is about 21% of the original.
+
+**Screenshot:** docs/week9/uc2-intake-photo-light.png
+
+---
+
+## D3 – GPS Accuracy vs Speed
+
+**Options considered:** Medium accuracy, High accuracy, and using the last known location.
+
+**My decision:** I kept Medium accuracy as the default because it is sufficient for normal location tracking and helps avoid unnecessary battery usage. High accuracy is also available in Settings when a more precise location is needed. I kept the GPS timeout at 15 seconds so the user does not have to wait too long if a location cannot be found.
+
+The app currently waits for a fresh location fix rather than falling back to the last known location.
+
+**Trade-off:** Medium accuracy may not always give the most precise result, but it is a reasonable choice for everyday usage.
+
+**What I would improve:** I would test the GPS behaviour on more devices and in different environments to find the most suitable accuracy and timeout settings.
+
+**Measurements:** I tested Medium and High accuracy on the Android emulator with a fixed test position (York). The results are recorded below. Indoor and outdoor results are not included because the emulator has no real signal.
+
+| Try | Medium (emulator) | High (emulator) |
+|---|---|---|
+| 1 | 8.0 s / 5 m | 4.8 s / 5 m |
+| 2 | 5.7 s / 5 m | 5.3 s / 5 m |
+| 3 | 4.9 s / 5 m | 6.2 s / 5 m |
+
+*Each result includes fix time in seconds and reported accuracy in metres.*
+
+On the Windows app the same button found a position in 0.1 s with a reported accuracy of about 7985 m (28.6520° N, 77.1680° E).
+
+**Screenshot:** docs/week9/uc2-intake-location-light.png
+
+---
+
+## D4 – Permission Timing and Denial
+
+**Options considered:** Requesting all permissions when the app starts or asking for them only when the user needs a particular feature.
+
+**My decision:** I chose to request permissions only when they are needed. For example, camera permission is requested when the user opens a scanning or photo feature, while location permission is requested when capturing a location. If the user permanently denies a permission, the app provides an option to open device settings.
+
+**Trade-off:** Users may see permission requests at different stages, but they know why the permission is needed instead of being asked for everything at startup.
+
+**What I would improve:** I would add a short explanation before each permission request so users understand why the app needs access.
+
+**Screenshots:**
+
+- Permission refused once: docs/week9/perm-camera-denied-once-light.png (camera), docs/week9/perm-location-denied-once-light.png (location)
+- Permission refused permanently: docs/week9/perm-camera-denied-permanent-light.png (camera), docs/week9/perm-location-denied-permanent-light.png (location)
+
+---
+
+## D5 – CSV Import Error Handling
+
+**Options considered:** Stopping the complete import when an invalid row is found or continuing with the remaining valid rows.
+
+**My decision:** I chose to continue importing valid rows even when some rows contain errors. This way, one incorrect record does not stop the entire import. Duplicate records and HTTP 409 conflicts are handled separately, with errors reported for the affected rows. I also added a limit of 200 rows and 512 KB per file to avoid processing unnecessarily large files.
+
+**Trade-off:** Handling errors for individual rows requires additional logic, but it makes the import process more useful because valid records can still be imported.
+
+**What I would improve:** I would add an option to download an error report showing the row number and the reason it was rejected.
+
+**Result of importing `samples/shipments.csv`:** the file has 14 rows. The preview showed 9 ready and 5 not valid in the file (for example a bad tracking number, a weight that is not above 0 and a missing recipient). This import was run after the file had already been imported once, so the server rejected all 9 ready rows with 409 (tracking number already exists): 0 created, 9 rejected by the server, 0 skipped, 5 not valid in the file.
+
+**Screenshot:** docs/week9/uc5-import-result-light.png
+
+---
+
+## D6 – Pass the Object or Pass an ID
+
+**Options considered:** Passing the complete object between ViewModels or passing only its ID and loading the data again.
+
+**My decision:** I used both approaches depending on the navigation requirement. The complete dispatch bag object is passed to the bag summary page because that page needs its information immediately. For other navigation, only the tracking number is passed and the required data is loaded again.
+
+**Trade-off:** Loading data again can take an additional operation, but it avoids passing unnecessary data between screens and helps keep the information up to date.
+
+**What I would improve:** I would review the remaining navigation flows to see whether any unnecessary data loading can be avoided.
+
+---
+
+## D7 – Dispatch Bag Rules
+
+**Options considered:** Keeping a fixed bag limit or allowing users to configure it, and either accepting or rejecting unknown and duplicate tracking numbers.
+
+**My decision:** I kept 12 as the default bag limit and made it configurable through Settings. Unknown tracking numbers and duplicate entries are rejected so that incorrect or repeated shipments are not added to the dispatch bag. When a duplicate is entered, the app informs the user that the tracking number is already present.
+
+**Trade-off:** Users may need to correct a tracking number before adding it, but this helps maintain accurate dispatch records.
+
+**What I would improve:** I would add a separate view where users can review the tracking numbers that were rejected.
+
+---
+
+## D8 – Windows Fallback
+
+**Options considered:** Disabling device-specific features on Windows or providing alternative ways to complete the same tasks.
+
+**My decision:** I kept alternative options for features that may not be available on Windows:
+
+- Camera: Users can enter the tracking number manually.
+- Photo: Users can select an existing image through the file picker.
+- GPS: Location is used only when the Windows device supports it.
+
+This allows users to continue with the main workflow even when some device features are unavailable.
+
+**What I saw when running the Windows app:** the scanner showed the manual entry message and opened a shipment from a typed number. "Choose file" opened the Windows file picker. "Take photo" opened the Windows Camera app, and this PC has no camera, so no photo could be taken. "Mark received here" recorded a position (about 7985 m accuracy). Saving a chosen photo on Windows was not completed.
+
+**Trade-off:** The Windows experience is slightly different from mobile, but the main tasks can still be completed.
+
+**What I would improve:** I would test these alternatives on different Windows devices and make unsupported-feature messages clearer.
+
+---
+
+## My Overall Summary
+
+While making these decisions, I mainly focused on keeping the application simple to use and maintain. I tried to balance performance, storage, accuracy and error handling rather than choosing an approach based only on technical features. I also considered what should happen when permissions are denied or device features are unavailable. These decisions helped keep the application usable across different devices.
