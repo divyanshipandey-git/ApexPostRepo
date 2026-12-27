@@ -331,6 +331,8 @@ To use the sample data instead of the API, switch the line marked SWITCH in `src
 
 ## Week 9: Branch Operations Toolkit
 
+Repository: https://github.com/divyanshipandey-git/ApexPostRepo (Week 9 work is on branch `week9-branch-ops` and is delivered by pull request).
+
 Design, route table and permission flows: [WEEK9-DESIGN.md](WEEK9-DESIGN.md). The API is unchanged. Extra packages: CommunityToolkit.Mvvm, CommunityToolkit.Maui, ZXing.Net.Maui.Controls.
 
 * **Run on Android** (camera and location need an emulator with a camera and a location, or a phone): start the API and the app as in the table for weeks 7 and 8. The camera and location are asked for when a screen needs them.
