@@ -122,17 +122,17 @@ public sealed class DistanceConverter : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>The state of a CSV row becomes a colour: green for ready or imported, red for invalid or failed, and so on.</summary>
+/// <summary>The state of a CSV row becomes a theme colour: green for ready or imported, red for invalid or failed, and so on.</summary>
 public sealed class CsvRowStateToColorConverter : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         var key = value switch
         {
-            CsvRowState.Valid or CsvRowState.Imported => "StatusDelivered",
-            CsvRowState.Invalid or CsvRowState.Failed => "StatusFailed",
-            CsvRowState.Importing => "StatusPickedUp",
-            _ => "StatusCreated",
+            CsvRowState.Valid or CsvRowState.Imported => "Success",
+            CsvRowState.Invalid or CsvRowState.Failed => "Danger",
+            CsvRowState.Importing => "Primary",
+            _ => "TextSecondary",
         };
         return Application.Current?.Resources.TryGetValue(key, out var color) == true && color is Color c ? c : Colors.Gray;
     }
