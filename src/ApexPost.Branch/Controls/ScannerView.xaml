@@ -2,7 +2,9 @@
 <?xaml-comp compile="true" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="ApexPost.Branch.Controls.ScannerView">
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             x:Class="ApexPost.Branch.Controls.ScannerView"
+             x:DataType="controls:ScannerView">
     <!-- Android: the camera preview is placed in this grid in code. Elsewhere only the message below is shown. -->
     <Grid x:Name="Host" BackgroundColor="#0F172A">
         <Label x:Name="UnavailableLabel"
