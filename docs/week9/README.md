@@ -4,7 +4,7 @@ Android app screenshots (emulator, Pixel 7 profile, API 36) for the Branch Opera
 
 | Use case | Light | Dark |
 |---|---|---|
-| UC1 scanner, manual entry, not-found prompt, tracking number validation | `uc1-scanner-light`, `uc1-scanner-manual-light`, `uc1-notfound-light`, `uc1-create-prefilled-light`, `uc1-existing-result-light`, `uc1-trackingnumber-invalid-light` | `uc1-scanner-manual-dark`, `uc1-notfound-dark`, `uc1-create-prefilled-dark`, `uc1-existing-result-dark` |
+| UC1 scanner, manual entry, not-found prompt, tracking number validation | `uc1-scanner-light`, `uc1-scanner-manual-light`, `uc1-notfound-light`, `uc1-create-prefilled-light`, `uc1-existing-result-light`, `uc1-scanner-label-light`, `uc1-scan-result-light`, `uc1-trackingnumber-invalid-light` | `uc1-scanner-manual-dark`, `uc1-notfound-dark`, `uc1-create-prefilled-dark`, `uc1-existing-result-dark` |
 | UC2 parcel intake: empty, condition picker, photo, location, saved, details | `uc2-intake-empty-light`, `uc2-condition-picker-light`, `uc2-intake-photo-light`, `uc2-intake-location-light`, `uc2-intake-complete-light`, `uc2-details-intake-light` | `uc2-intake-dark`, `uc2-details-intake-dark` |
 | UC3 dispatch bag: scanner, list, summary | `uc3-scanner-bag-light`, `uc3-bag-list-light`, `uc3-bag-summary-light` | `uc3-scanner-bag-dark`, `uc3-scanner-bag-dup-dark`, `uc3-bag-list-dark`, `uc3-bag-summary-dark` |
 | UC4 label | `uc4-label-light` | `uc4-label-dark` |

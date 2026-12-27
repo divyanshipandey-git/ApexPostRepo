@@ -12,17 +12,17 @@
 
 **Measurements:**
 
-| Attempt | ZXing (screen) | ZXing (paper) | BarcodeScanning.Native.Maui |
+| Attempt | ZXing, label on a poster in the emulator camera | ZXing, label on screen | BarcodeScanning.Native.Maui |
 |---|---|---|---|
-| 1 | not measured | not measured | not tested |
-| 2 | not measured | not measured | not tested |
-| 3 | not measured | not measured | not tested |
+| 1 | 17 s | not tested | not tested |
+| 2 | 19 s | not tested | not tested |
+| 3 | 19 s | not tested | not tested |
 
-Scan times are not measured yet: the emulator camera shows a fixed scene and the Windows PC has no camera, so a label has to be scanned on a phone. BarcodeScanning.Native.Maui is not installed in the project, so it was not compared.
+How these were measured: in the Android emulator the camera shows a virtual room. I replaced the poster in that room with the label the app generated for APX-90000001 (QR code and barcode) and pointed the camera at it. Each time is from tapping Scan until the shipment lookup reached the API, taken from the API log, so it includes opening the scanner and starting the camera, not only the decoding. The emulator is slow, so these are not phone times. The app read the label every time and opened the shipment (docs/week9/uc1-scanner-label-light.png and docs/week9/uc1-scan-result-light.png). The screen case could not be tested in the emulator, and BarcodeScanning.Native.Maui is not installed in the project, so it was not compared.
 
 Windows support: on Windows the scanner shows "Camera scanning is not available on this device. Type the tracking number below instead." and the manual entry box works. A manually typed APX-90000014 opened the shipment.
 
-**Screenshot:** docs/week9/uc1-scanner-light.png, docs/week9/uc1-scanner-manual-light.png
+**Screenshot:** docs/week9/uc1-scanner-light.png, docs/week9/uc1-scanner-manual-light.png, docs/week9/uc1-scanner-label-light.png, docs/week9/uc1-scan-result-light.png
 
 ---
 
