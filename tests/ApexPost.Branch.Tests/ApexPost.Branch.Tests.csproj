@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- The Branch app targets Android and Windows only, so the plain C# rules (no MAUI types) are compiled into this project directly. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\ApexPost.Branch\Models\DispatchBag.cs" Link="App\DispatchBag.cs" />
+    <Compile Include="..\..\src\ApexPost.Branch\Models\CsvImportRow.cs" Link="App\CsvImportRow.cs" />
+    <Compile Include="..\..\src\ApexPost.Branch\Models\ShipmentModels.cs" Link="App\ShipmentModels.cs" />
+    <Compile Include="..\..\src\ApexPost.Branch\Models\ShipmentStatus.cs" Link="App\ShipmentStatus.cs" />
+    <Compile Include="..\..\src\ApexPost.Branch\Models\Shipment.cs" Link="App\Shipment.cs" />
+    <Compile Include="..\..\src\ApexPost.Branch\Models\BranchTag.cs" Link="App\BranchTag.cs" />
+    <Compile Include="..\..\src\ApexPost.Branch\Services\CsvShipmentReader.cs" Link="App\CsvShipmentReader.cs" />
+    <Compile Include="..\..\src\ApexPost.Branch\Helpers\AppConstants.cs" Link="App\AppConstants.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\samples\shipments.csv" Link="shipments.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
