@@ -65,11 +65,15 @@ Claude Code (Anthropic) wrote the app (`src/ApexPost.Branch`), `MAUI-DESIGN.md` 
 
 ## Week 9: Branch Operations Toolkit
 
-**Tool:** Claude Code (Anthropic), used as a coding assistant on the single branch `week9-branch-ops`.
+**Tool:** Claude Code (Anthropic), used as a coding assistant. The app work was on the branch `week9-branch-ops`; later documentation, test and decision-file changes went through four small pull requests (50 to 53).
 
-**What it was used for:** helping to implement the Week 9 features in `src/ApexPost.Branch` (Toolkit migration, Shell routes, scanner, intake, dispatch bag, label, CSV import, nearest branch, day report, themes), the sample CSV, `WEEK9-DESIGN.md` and the README section. It built both targets and ran the app on the Android emulator to check the scanner, permission refusals, theme choice and nearest branch; it also found and fixed two bugs this way (pages not loading on appearing, and `branches.json` not packaged).
+**Code and tests:** Claude Code wrote the Week 9 features in `src/ApexPost.Branch` (Toolkit migration, Shell routes, scanner, intake, dispatch bag, label, CSV import, nearest branch, day report, themes), the sample CSV, and the unit tests in `tests/ApexPost.Branch.Tests`. It built both targets, ran the app on the Android emulator and the Windows app, and found and fixed bugs this way (pages not loading on appearing, `branches.json` not packaged, a label left in view being rejected again and again in bag mode).
 
-**What I did:** set the scope and the rules for the week (one branch, small commits, no secrets, nothing committed that is internal), decided what to keep, and review the changes before they are pushed. `DECISIONS.md`, the handwritten summary and the personal evidence are my own work and are not written by a tool. The measurements and screenshots in `DECISIONS.md` and `docs/week9/` come from the Android emulator and the Windows app, not from a physical phone.
+**Evidence:** Claude Code took the emulator and Windows screenshots in `docs/week9/`, made the screen recording `docs/week9/demo.mp4` from the Windows app, and ran the emulator measurements in `DECISIONS.md` (scan times, photo sizes, GPS fix times, the CSV import result). Those numbers come from the Android emulator and simulated positions, not from a physical phone. The test code `1234` and the generated labels were used instead of the trainer's personal code.
+
+**`DECISIONS.md`:** the choices in it are mine (library, photo size, GPS accuracy, when to ask for permissions, CSV rules, bag limit, Windows fallback). Claude Code listed which facts each decision still needed, put the sections together into one file, restored the screenshot lines and tables, and fixed the layout and a few numbers and table headings so they match the measurements. The wording of the decisions is mine, edited by me, and I am responsible for it. The handwritten summary photo was dropped by the trainer.
+
+**What I did:** set the scope and the rules for the week (one branch for the app, small commits, no secrets, nothing internal committed), decided what to keep, approved every push and merge, and reviewed the changes before they were pushed.
 
 ## Checking
 I read and ran the generated code and can explain it. Every claim in the
