@@ -137,16 +137,19 @@ On the Windows app the same button found a position in 0.1 s with a reported acc
 
 **My decision:** I decided to request permissions only when the user opens a feature that needs them. Camera permission is requested when opening the scanner or taking a photo. Location permission is requested when marking a shipment as received or using the branch finder.
 
-On my physical phone, I tested the camera and location permission prompts and the permanent-denial flow. When permission was permanently denied, the app explained that Android would not ask again and provided an Open Settings option. I also checked the Android app permission settings to confirm the permission state.
+On my physical phone, I tested both camera and location permission denial. When I denied permission once, the app showed the permission message and allowed me to try the feature again. I also tested the camera denial from the scanner screen. To capture the permission prompts again, I first went to the Android app settings and changed the permission to "Ask every time". After resetting it, the permission popup appeared again when I opened the feature.
 
-I tested the "denied once" flow separately in the emulator. In that case, the app showed a message explaining that the feature could not run and that permission would be requested again next time.
+I also tested permanent denial on my phone. In that case, Android did not show the normal permission popup again, and the app provided an Open Settings option. I checked the Android app permission settings to confirm the permission state.
 
-**Trade-off:** Users may see permission requests at different stages, but they know why the application needs each permission. The app also provides a way to open Settings when permission cannot be requested again through the normal popup.
+**Trade-off:** Users may see permission requests at different stages, but they know why the application needs each permission. If permission is permanently denied, they can open Settings and allow it again.
 
 **What I would improve:** I would add a short explanation before showing the Android permission popup so users understand why the app needs each permission.
 
 **Screenshots:**
 
+- Camera denied once on phone: `docs/week9/phone-perm-camera-denied-once.png`, `docs/week9/phone-perm-camera-denied-once-scanner.png`
+- Location denied once on phone: `docs/week9/phone-perm-location-denied-once.png`
+- Permission prompts after resetting to "Ask every time": `docs/week9/phone-perm-camera-prompt-after-reset.png`, `docs/week9/phone-perm-location-prompt-after-reset.png`
 - Permission refused once – emulator: `docs/week9/perm-camera-denied-once-light.png` (camera), `docs/week9/perm-location-denied-once-light.png` (location)
 - Permission refused permanently – existing screenshots: `docs/week9/perm-camera-denied-permanent-light.png` (camera), `docs/week9/perm-location-denied-permanent-light.png` (location)
 
@@ -253,21 +256,21 @@ During my phone test, I added 3 parcels successfully. I also tested duplicate an
 
 ## D8 – Windows Fallback
 
-**Options considered:** Disabling device-specific features on Windows or providing alternative ways to complete the same tasks.
+**Options considered:** Disabling device-specific features on Windows or providing other ways to complete the same tasks.
 
-**My decision:** I kept alternative options for features that may not be available on Windows:
+**My decision:** I kept other options for features that are not available on every Windows device:
 
-- Camera: Users can enter the tracking number manually.
-- Photo: Users can select an existing image through the file picker.
-- GPS: Location is used only when the Windows device supports it.
+- Camera: Users can enter the tracking number manually instead of scanning.
+- Photo: Users can choose an existing image through the file picker.
+- GPS: The app uses location when the Windows device supports it.
+- File picker and file saver: The CSV import and report export use the Windows file dialogs to choose a file or save the report.
+- Vibration: Windows does not provide the phone vibration feedback, so the colour flash is still used to show whether a scan was accepted or rejected.
 
-This allows users to continue with the main workflow even when some device features are unavailable.
+**What I saw when running the Windows app:** The scanner showed the manual entry message and opened a shipment from a typed number. "Choose file" opened the Windows file picker. "Take photo" opened the Windows Camera app, but this PC has no camera, so I could not take a photo. "Mark received here" recorded a position with about 7985 m reported accuracy. The CSV import and report file operations use the Windows file dialogs. Vibration is not available on this PC, but the scan result can still be identified from the colour flash.
 
-**What I saw when running the Windows app:** The scanner showed the manual entry message and opened a shipment from a typed number. "Choose file" opened the Windows file picker. "Take photo" opened the Windows Camera app, and this PC has no camera, so no photo could be taken. "Mark received here" recorded a position (about 7985 m accuracy). Saving a chosen photo on Windows was not completed.
+**Trade-off:** The Windows experience is a little different from mobile because some devices do not have a camera or vibration support. The file dialogs and manual entry still let users continue with the main tasks, and the colour flash gives scan feedback without vibration.
 
-**Trade-off:** The Windows experience is slightly different from mobile, but the main tasks can still be completed.
-
-**What I would improve:** I would test these alternatives on different Windows devices and make unsupported-feature messages clearer.
+**What I would improve:** I would test the file picker and report saving on more Windows devices and make unsupported-feature messages clearer.
 
 **Screenshots:** `docs/week9/win-uc1-scanner-fallback.png`, `docs/week9/win-uc1-manual-entry.png`, `docs/week9/win-uc2-intake-photo-options.png`
 
@@ -281,7 +284,7 @@ This allows users to continue with the main workflow even when some device featu
 
 * **D3 – GPS:** I selected Medium accuracy as the default and kept High accuracy as an option. The emulator tests showed no clear difference between the two settings. My six phone readings took between 0.2 and 10.5 seconds, with reported accuracy ranging from 15 m to 102 m. The two immediate readings had larger accuracy values, around 100 m, which means they were less precise and may have been recent positions returned by Android.
 
-* **D4 – Permissions:** I requested camera and location permissions only when their features were used. I tested the permanent-denial flow on my physical phone, where the app showed a message and an option to open Android Settings. I tested the denied-once flow separately in the emulator, where permission was requested again when I tried the feature later.
+* **D4 – Permissions:** I requested camera and location permissions only when their features were used. I tested denied-once and permanent-denial cases on my phone. For the after-reset prompts, I first changed the permission setting to "Ask every time". When permission was permanently denied, the app showed an option to open Android Settings.
 
 * **D5 – CSV Import:** I allowed valid rows to import even when some rows contained errors. In the phone sample-data test, 9 records were created and 5 were marked invalid. In the emulator/API test, all 9 valid rows returned HTTP 409 because the file had already been imported.
 
@@ -289,4 +292,4 @@ This allows users to continue with the main workflow even when some device featu
 
 * **D7 – Dispatch Bag Rules:** I kept 12 as the default bag limit and made it configurable through Settings. On my phone, 3 parcels were added successfully, while 4 duplicate scans and 1 unknown tracking number were rejected. Accepted scans gave green feedback with a short vibration, while rejected scans gave red feedback with a longer vibration.
 
-* **D8 – Windows Fallback:** I provided manual tracking number entry instead of camera scanning, and Choose file next to Take photo. The Windows app opened the file picker and Windows Camera app, although this PC did not have a camera. GPS was used where supported. The main workflow remained available, but the Windows experience was different from mobile.
+* **D8 – Windows Fallback:** I provided manual tracking number entry instead of camera scanning, and file picker and file saver dialogs for CSV import and report export. The Windows app opened the file picker and Windows Camera app, although this PC did not have a camera. GPS was used where supported. Vibration was not available, but the colour flash still showed the scan result. The main workflow remained available, with some differences from mobile.
