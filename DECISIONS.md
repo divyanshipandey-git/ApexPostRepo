@@ -12,11 +12,11 @@
 
 **Measurements:**
 
-| Test | ZXing – screen poster | ZXing – paper poster |
-|---|---|---|
-| Attempt 1 | 17 s | Not tested |
-| Attempt 2 | 19 s | Not tested |
-| Attempt 3 | 19 s | Not tested |
+| Test | ZXing – emulator poster | ZXing – printed paper | BarcodeScanning.Native.Maui |
+|---|---|---|---|
+| Attempt 1 | 17 s | Not tested | Not tested |
+| Attempt 2 | 19 s | Not tested | Not tested |
+| Attempt 3 | 19 s | Not tested | Not tested |
 
 *The ZXing timings include opening the camera and scanning in the emulator.*
 
