@@ -1,0 +1,15 @@
+trackingNumber,weightKg,recipientName,recipientPhone,recipientAddress,recipientCity,recipientPostalCode,recipientCountry,specialInstructions,declaredValue
+APX-90000001,2.50,Asha Verma,+91 98765 43210,12 Lake Road,Pune,411001,IN,Leave with the neighbour,1500
+APX-90000002,0.80,Ben Carter,+44 20 7946 0001,4 Mill Lane,Leeds,LS1 4AB,GB,,
+APX-90000003,12.00,Chloe Dubois,+33 1 23 45 67 89,8 Rue des Fleurs,Lyon,69001,FR,Fragile,320.50
+APX-90000004,5.25,Dev Patel,+91 91234 56789,"Flat 3, Harbour View",Mumbai,400001,IN,Call before delivery,
+APX-90000005,1.10,Elena Rossi,+39 06 1234 5678,Via Roma 21,Rome,00184,IT,,75
+APX-90000006,3.60,Farid Khan,+971 4 123 4567,Marina Walk 9,Dubai,,AE,,
+APX-90000007,7.00,Grace Lee,+1 212 555 0100,350 Fifth Avenue,New York,10118,US,,2200
+APX-90000008,0.35,Hiro Tanaka,+81 3 1234 5678,1-2-3 Shibuya,Tokyo,150-0002,JP,,
+APX-1234,2.00,Ivy Brooks,+1 415 555 0101,1 Market Street,San Francisco,94105,US,,
+APX-90000010,0,Jon Smith,+44 161 496 0002,22 Canal Street,Manchester,M1 1AA,GB,,
+APX-90000011,4.00,,+49 30 1234567,Unter den Linden 5,Berlin,10117,DE,,
+APX-90000003,6.00,Kara Novak,+420 2 1234 5678,Nerudova 10,Prague,11800,CZ,,
+APX-90000013,2.20,Liam O'Neil,+353 1 234 5678,5 Quay Street,Dublin,D02,IE,,abc
+APX-90000014,3.30,Mei Chen,+65 6123 4567,18 Orchard Road,Singapore,238840,SG,,950

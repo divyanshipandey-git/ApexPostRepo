@@ -50,7 +50,6 @@ public static class UiText
         ["Delete"] = "Delete",
         ["Retry"] = "Retry",
         ["SignOut"] = "Sign out",
-        ["DarkTheme"] = "Dark theme",
         ["ApiAddress"] = "API address",
         ["DataSource"] = "Data",
         ["SignedInAs"] = "Signed in as",

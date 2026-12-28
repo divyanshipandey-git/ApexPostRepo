@@ -1,77 +1,44 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using ApexPost.Branch.Helpers;
 using ApexPost.Branch.Models;
 using ApexPost.Branch.Services;
 
 namespace ApexPost.Branch.ViewModels;
 
-/// <summary>Dashboard: today's totals and quick actions.</summary>
-public sealed class DashboardViewModel : ViewModelBase
+/// <summary>The dashboard: today's totals from the API and the quick actions.</summary>
+public sealed partial class DashboardViewModel : ViewModelBase
 {
     private readonly IShipmentDataService _data;
     private readonly SessionState _session;
-    private readonly ShipmentListViewModel _list;
+
+    [ObservableProperty]
     private int _createdToday;
+
+    [ObservableProperty]
     private int _inTransit;
+
+    [ObservableProperty]
     private int _delivered;
+
+    [ObservableProperty]
     private int _failed;
+
+    [ObservableProperty]
     private bool _hasLoaded;
 
-    public DashboardViewModel(IShipmentDataService data, SessionState session, ShipmentListViewModel list, ShipmentChangeNotifier changes)
+    public DashboardViewModel(IShipmentDataService data, SessionState session, ShipmentChangeNotifier changes)
     {
         _data = data;
         _session = session;
-        _list = list;
         changes.Changed += LoadAsync;
-
-        LoadCommand = new AsyncRelayCommand(LoadAsync);
-        ShowAllCommand = new AsyncRelayCommand(() => ShowAsync(null));
-        ShowInTransitCommand = new AsyncRelayCommand(() => ShowAsync(ShipmentStatus.InTransit));
-        ShowFailedCommand = new AsyncRelayCommand(() => ShowAsync(ShipmentStatus.Failed));
-        NewShipmentCommand = new AsyncRelayCommand(() => Navigator.GoToAsync(Routes.Absolute(Routes.NewShipment)));
     }
+
+    public DateTime Today => DateTime.Now;
 
     public string Greeting => string.IsNullOrEmpty(_session.UserName) ? "Welcome" : $"Welcome, {_session.UserName}";
 
-    public int CreatedToday
-    {
-        get => _createdToday;
-        private set => SetProperty(ref _createdToday, value);
-    }
-
-    public int InTransit
-    {
-        get => _inTransit;
-        private set => SetProperty(ref _inTransit, value);
-    }
-
-    public int Delivered
-    {
-        get => _delivered;
-        private set => SetProperty(ref _delivered, value);
-    }
-
-    public int Failed
-    {
-        get => _failed;
-        private set => SetProperty(ref _failed, value);
-    }
-
-    public bool HasLoaded
-    {
-        get => _hasLoaded;
-        private set => SetProperty(ref _hasLoaded, value);
-    }
-
-    public AsyncRelayCommand LoadCommand { get; }
-
-    public AsyncRelayCommand ShowAllCommand { get; }
-
-    public AsyncRelayCommand ShowInTransitCommand { get; }
-
-    public AsyncRelayCommand ShowFailedCommand { get; }
-
-    public AsyncRelayCommand NewShipmentCommand { get; }
-
+    [RelayCommand(AllowConcurrentExecutions = false)]
     private Task LoadAsync() => RunAsync(async () =>
     {
         var summary = await _data.GetDashboardAsync();
@@ -83,9 +50,31 @@ public sealed class DashboardViewModel : ViewModelBase
         OnPropertyChanged(nameof(Greeting));
     });
 
-    private async Task ShowAsync(ShipmentStatus? status)
-    {
-        await Navigator.GoToAsync(Routes.Absolute(Routes.Shipments));
-        await _list.ShowStatusAsync(status);
-    }
+    [RelayCommand]
+    private Task ShowAllAsync() => ShowAsync(null);
+
+    [RelayCommand]
+    private Task ShowInTransitAsync() => ShowAsync(ShipmentStatus.InTransit);
+
+    [RelayCommand]
+    private Task ShowFailedAsync() => ShowAsync(ShipmentStatus.Failed);
+
+    [RelayCommand]
+    private Task NewShipmentAsync() => Navigator.GoToAsync(Routes.Absolute(Routes.NewShipment));
+
+    [RelayCommand]
+    private Task OpenDispatchBagAsync() => Navigator.GoToAsync(Routes.DispatchBag);
+
+    [RelayCommand]
+    private Task OpenCsvImportAsync() => Navigator.GoToAsync(Routes.CsvImport);
+
+    [RelayCommand]
+    private Task OpenBranchFinderAsync() => Navigator.GoToAsync(Routes.BranchFinder);
+
+    [RelayCommand]
+    private Task OpenDayReportAsync() => Navigator.GoToAsync(Routes.DayReport);
+
+    // The status travels as a query parameter: //shipments?status=InTransit. The list ViewModel reads it (IQueryAttributable).
+    private static Task ShowAsync(ShipmentStatus? status) =>
+        Navigator.GoToAsync($"{Routes.Absolute(Routes.Shipments)}?{QueryKeys.Status}={status?.ToString() ?? "All"}");
 }

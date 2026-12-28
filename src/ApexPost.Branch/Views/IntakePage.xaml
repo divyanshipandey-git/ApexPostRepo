@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.IntakePage"
+             x:DataType="vm:IntakeViewModel"
+             Title="Receive at counter">
+
+    <ContentPage.Resources>
+        <conv:PhotoPathToImageSourceConverter x:Key="PhotoSource" />
+        <conv:CoordinatesConverter x:Key="Coordinates" />
+        <conv:LocalDateTimeConverter x:Key="LocalDate" />
+        <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
+    </ContentPage.Resources>
+
+    <ContentPage.Behaviors>
+        <toolkit:EventToCommandBehavior EventName="Appearing" Command="{Binding LoadCommand}" />
+    </ContentPage.Behaviors>
+
+    <ScrollView>
+        <VerticalStackLayout Spacing="14" Padding="{OnIdiom Phone='16,12,16,24', Desktop='80,16,80,24'}">
+
+            <Label Style="{StaticResource HeadlineLabel}" Text="{Binding TrackingNumber}" />
+
+            <controls:ErrorBanner Message="{Binding ErrorMessage}" ShowRetry="False" />
+
+            <!-- Photo -->
+            <Border Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Style="{StaticResource SectionLabel}" Text="Photo of the parcel" />
+                    <Image Source="{Binding PhotoPath, Converter={StaticResource PhotoSource}}"
+                           HeightRequest="{OnIdiom Phone=200, Desktop=260}"
+                           Aspect="AspectFit"
+                           SemanticProperties.Description="Photo of the parcel, or a grey camera icon when there is none"
+                           AutomationId="IntakePhoto" />
+                    <Label Style="{StaticResource CaptionLabel}" Text="{Binding PhotoInfo}" IsVisible="{Binding PhotoInfo, Converter={StaticResource HasText}}" />
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                        <Button Grid.Column="0" Command="{Binding TakePhotoCommand}" AutomationId="TakePhotoButton">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding HasPhoto}" Value="True">
+                                    <Setter Property="Text" Value="Retake" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="Button" Binding="{Binding HasPhoto}" Value="False">
+                                    <Setter Property="Text" Value="Take photo" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Text="Choose file" Command="{Binding ChoosePhotoCommand}" />
+                        <Button Grid.Column="2" Style="{StaticResource DangerButton}" Text="Remove" IsEnabled="{Binding HasPhoto}" Command="{Binding RemovePhotoCommand}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Condition and notes -->
+            <Border Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Style="{StaticResource SectionLabel}" Text="Condition" />
+                    <Border Style="{StaticResource InputBorder}">
+                        <Picker ItemsSource="{Binding Conditions}" SelectedItem="{Binding Condition, Mode=TwoWay}" AutomationId="ConditionPicker" />
+                    </Border>
+                    <Label Style="{StaticResource SectionLabel}" Text="Notes (optional)" />
+                    <Border Style="{StaticResource InputBorder}">
+                        <Editor Text="{Binding Notes, Mode=TwoWay}" MaxLength="300" HeightRequest="90" Placeholder="Anything the next person should know" AutomationId="IntakeNotes" />
+                    </Border>
+                    <Label Style="{StaticResource CaptionLabel}" HorizontalOptions="End" Text="{Binding NotesCounter}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Location -->
+            <Border Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Style="{StaticResource SectionLabel}" Text="Where it was received" />
+                    <Label Text="{Binding LocationStatus}" AutomationId="LocationStatus" />
+                    <Label IsVisible="{Binding HasLocation}" Text="{Binding LocationPoint, Converter={StaticResource Coordinates}}" AutomationId="LocationCoordinates" />
+                    <Label IsVisible="{Binding HasLocation}" Style="{StaticResource CaptionLabel}"
+                           Text="{Binding AccuracyMeters, StringFormat='Accuracy about {0:F0} m'}" />
+                    <Label IsVisible="{Binding HasLocation}" Style="{StaticResource CaptionLabel}"
+                           Text="{Binding LocationAt, Converter={StaticResource LocalDate}, StringFormat='Position time {0}'}" />
+                    <Label IsVisible="{Binding HasLocation}" Style="{StaticResource CaptionLabel}"
+                           Text="{Binding FixSeconds, StringFormat='Found in {0:F1} s'}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Button Grid.Column="0" Text="Mark received here" Command="{Binding MarkLocationCommand}" AutomationId="MarkLocationButton" />
+                        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Text="Stop"
+                                IsVisible="{Binding IsLocating}" Command="{Binding CancelLocationCommand}" />
+                    </Grid>
+                    <ActivityIndicator IsRunning="{Binding IsLocating}" IsVisible="{Binding IsLocating}" HorizontalOptions="Start" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="{Binding ScanCheck}" IsVisible="{Binding ScanCheck, Converter={StaticResource HasText}}" />
+
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                <Button Grid.Column="0" Style="{StaticResource SecondaryButton}" Text="Cancel" Command="{Binding CancelCommand}" />
+                <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Text="Scan label" Command="{Binding ScanLabelCommand}" />
+                <Button Grid.Column="2" Text="Save" Command="{Binding SaveCommand}" AutomationId="SaveIntakeButton" />
+            </Grid>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

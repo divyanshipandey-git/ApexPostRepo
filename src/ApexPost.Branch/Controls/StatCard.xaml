@@ -2,22 +2,21 @@
 <?xaml-comp compile="true" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
              x:Class="ApexPost.Branch.Controls.StatCard"
+             x:DataType="controls:StatCard"
              x:Name="Root">
-
     <!-- A coloured dot and the caption, then the big number, and a thin accent bar along the bottom. -->
-    <Border Style="{StaticResource CardBorder}" Padding="0">
+    <Border Style="{StaticResource CardBorder}" Padding="0" BindingContext="{x:Reference Root}">
         <Grid RowDefinitions="Auto,4">
             <VerticalStackLayout Grid.Row="0" Spacing="6" Padding="{OnPlatform Android=16, WinUI=14, Default=14}">
                 <HorizontalStackLayout Spacing="8">
-                    <BoxView WidthRequest="10" HeightRequest="10" CornerRadius="5" VerticalOptions="Center"
-                             Color="{Binding Source={x:Reference Root}, Path=Accent}" />
-                    <Label Style="{StaticResource CaptionLabel}" VerticalOptions="Center"
-                           Text="{Binding Source={x:Reference Root}, Path=Title}" />
+                    <BoxView WidthRequest="10" HeightRequest="10" CornerRadius="5" VerticalOptions="Center" Color="{Binding Accent}" />
+                    <Label Style="{StaticResource CaptionLabel}" VerticalOptions="Center" Text="{Binding Title}" />
                 </HorizontalStackLayout>
-                <Label Style="{StaticResource StatValueLabel}" Text="{Binding Source={x:Reference Root}, Path=Value}" />
+                <Label Style="{StaticResource StatValueLabel}" Text="{Binding Value}" />
             </VerticalStackLayout>
-            <BoxView Grid.Row="1" Color="{Binding Source={x:Reference Root}, Path=Accent}" />
+            <BoxView Grid.Row="1" Color="{Binding Accent}" />
         </Grid>
     </Border>
 </ContentView>

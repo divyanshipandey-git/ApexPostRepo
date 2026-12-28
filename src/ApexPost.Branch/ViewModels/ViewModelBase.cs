@@ -1,66 +1,36 @@
-using ApexPost.Branch.Helpers;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using ApexPost.Branch.Services;
 
 namespace ApexPost.Branch.ViewModels;
 
 /// <summary>
 /// State every screen shares: IsBusy while a call runs, an error message, and a Retry for network failures.
-/// <see cref="RunAsync"/> wraps a call so API errors become messages and never crash the app.
+/// <see cref="RunAsync"/> wraps an API call: it sets IsBusy, clears the old error, and turns any exception into a message.
 /// </summary>
-public abstract class ViewModelBase : ObservableObject
+public abstract partial class ViewModelBase : ObservableObject
 {
-    private bool _isBusy;
-    private string? _errorMessage;
-    private bool _canRetry;
     private Func<Task>? _lastOperation;
 
-    protected ViewModelBase()
-    {
-        RetryCommand = new AsyncRelayCommand(RetryAsync, () => _lastOperation is not null);
-    }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNotBusy))]
+    private bool _isBusy;
 
-    public bool IsBusy
-    {
-        get => _isBusy;
-        private set
-        {
-            if (SetProperty(ref _isBusy, value))
-            {
-                OnPropertyChanged(nameof(IsNotBusy));
-                OnBusyChanged();
-            }
-        }
-    }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    private string? _errorMessage;
 
-    public bool IsNotBusy => !_isBusy;
+    [ObservableProperty]
+    private bool _canRetry;
 
-    public string? ErrorMessage
-    {
-        get => _errorMessage;
-        protected set
-        {
-            if (SetProperty(ref _errorMessage, value))
-            {
-                OnPropertyChanged(nameof(HasError));
-            }
-        }
-    }
+    public bool IsNotBusy => !IsBusy;
 
-    public bool HasError => !string.IsNullOrEmpty(_errorMessage);
+    public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
-    /// <summary>True after a network failure: the screen offers a Retry button.</summary>
-    public bool CanRetry
-    {
-        get => _canRetry;
-        private set => SetProperty(ref _canRetry, value);
-    }
-
-    public AsyncRelayCommand RetryCommand { get; }
-
-    /// <summary>Runs one API operation with IsBusy on, and turns any failure into <see cref="ErrorMessage"/>.</summary>
     protected async Task RunAsync(Func<Task> operation)
     {
         _lastOperation = operation;
+        RetryCommand.NotifyCanExecuteChanged();
         ErrorMessage = null;
         CanRetry = false;
         IsBusy = true;
@@ -78,13 +48,14 @@ public abstract class ViewModelBase : ObservableObject
         }
     }
 
+    /// <summary>Turns an API problem into the text on screen; a ViewModel overrides it to react to a particular kind of problem.</summary>
     protected virtual void HandleProblem(ApiProblemException problem)
     {
         ErrorMessage = problem.UserMessage;
         CanRetry = problem.Kind == ApiErrorKind.Network;
     }
 
-    /// <summary>Lets a ViewModel re-evaluate its commands when IsBusy changes.</summary>
+    /// <summary>Called when IsBusy changes, so a ViewModel can refresh the commands that depend on it.</summary>
     protected virtual void OnBusyChanged()
     {
     }
@@ -95,5 +66,10 @@ public abstract class ViewModelBase : ObservableObject
         CanRetry = false;
     }
 
+    partial void OnIsBusyChanged(bool value) => OnBusyChanged();
+
+    private bool HasLastOperation() => _lastOperation is not null;
+
+    [RelayCommand(CanExecute = nameof(HasLastOperation))]
     private Task RetryAsync() => _lastOperation is null ? Task.CompletedTask : RunAsync(_lastOperation);
 }

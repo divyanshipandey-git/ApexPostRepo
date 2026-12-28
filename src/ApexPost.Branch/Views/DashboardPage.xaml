@@ -2,14 +2,16 @@
 <?xaml-comp compile="true" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
              xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
              x:Class="ApexPost.Branch.Views.DashboardPage"
+             x:DataType="vm:DashboardViewModel"
              Title="Dashboard">
 
     <ContentPage.Behaviors>
-        <helpers:AppearingCommandBehavior Command="{Binding LoadCommand}" />
+        <toolkit:EventToCommandBehavior EventName="Appearing" Command="{Binding LoadCommand}" />
     </ContentPage.Behaviors>
 
     <!-- AbsoluteLayout: the floating bottom bar is drawn over the page content, pinned near the bottom edge. -->
@@ -34,7 +36,7 @@
                         <Label Style="{StaticResource HeroSubLabel}" FontSize="{x:Static helpers:AppConstants.CaptionFontSize}" CharacterSpacing="1" Text="BRANCH OVERVIEW" />
                         <Label Style="{StaticResource HeroTitleLabel}" Text="{Binding Greeting}" />
                         <Label Style="{StaticResource HeroSubLabel}"
-                               Text="{Binding Source={x:Static sys:DateTime.Now}, StringFormat={helpers:AppText LongDateFormat}}" />
+                               Text="{Binding Today, StringFormat={helpers:AppText LongDateFormat}}" />
                     </VerticalStackLayout>
                 </Border>
 
@@ -83,6 +85,10 @@
                     <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="All shipments" Subtitle="Search and filter" Command="{Binding ShowAllCommand}" />
                     <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="In transit" Subtitle="On the way" Command="{Binding ShowInTransitCommand}" />
                     <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="Failed" Subtitle="Needs attention" Command="{Binding ShowFailedCommand}" />
+                    <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="Dispatch bag" Subtitle="Scan parcels into a bag" Command="{Binding OpenDispatchBagCommand}" AutomationId="TileDispatchBag" />
+                    <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="Import CSV" Subtitle="Create many shipments" Command="{Binding OpenCsvImportCommand}" AutomationId="TileCsvImport" />
+                    <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="Nearest branch" Subtitle="Find a branch" Command="{Binding OpenBranchFinderCommand}" AutomationId="TileBranchFinder" />
+                    <controls:ActionTile FlexLayout.Basis="{OnIdiom Phone='48%', Desktop='23.5%'}" Margin="0,0,0,12" Title="Day report" Subtitle="Today's intake" Command="{Binding OpenDayReportCommand}" AutomationId="TileDayReport" />
                 </FlexLayout>
             </VerticalStackLayout>
         </ScrollView>

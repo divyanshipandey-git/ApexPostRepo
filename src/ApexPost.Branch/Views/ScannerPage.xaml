@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:behaviors="clr-namespace:ApexPost.Branch.Behaviors"
+             xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.ScannerPage"
+             x:DataType="vm:ScannerViewModel"
+             Title="{Binding Title}">
+
+    <ContentPage.Resources>
+        <toolkit:BoolToObjectConverter x:Key="TorchText" TrueObject="Torch: on" FalseObject="Torch: off" />
+        <conv:BagCountToColorConverter x:Key="BagCountColor" />
+    </ContentPage.Resources>
+
+    <!-- Grid: the camera area takes the height that is left, the controls sit below it. -->
+    <Grid RowDefinitions="*,Auto">
+
+        <!-- Grid with children on top of each other: preview, flash, the aiming frame, the hint and the bag counter. -->
+        <Grid Grid.Row="0" BackgroundColor="#0F172A">
+            <controls:ScannerView IsActive="{Binding CameraActive}"
+                                  IsTorchOn="{Binding IsTorchOn}"
+                                  DetectedCommand="{Binding DetectedCommand}" />
+
+            <BoxView Color="{Binding FlashColor}" Opacity="{Binding FlashOpacity}" InputTransparent="True" />
+
+            <Border x:Name="AimFrame"
+                    BackgroundColor="Transparent"
+                    Stroke="{AppThemeBinding Light={StaticResource BrandAmber}, Dark={StaticResource White}}"
+                    StrokeThickness="3"
+                    WidthRequest="{StaticResource AimFrameSize}"
+                    HeightRequest="{StaticResource AimFrameSize}"
+                    HorizontalOptions="Center"
+                    VerticalOptions="Center"
+                    InputTransparent="True">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="{OnPlatform Android=24, WinUI=8, Default=16}" />
+                </Border.StrokeShape>
+            </Border>
+
+            <Label Text="{Binding Hint}"
+                   Style="{StaticResource HintOverlayLabel}"
+                   Margin="16,12"
+                   VerticalOptions="Start"
+                   InputTransparent="True" />
+
+            <Border IsVisible="{Binding IsBagMode}"
+                    BackgroundColor="{DynamicResource CardBackground}"
+                    StrokeThickness="0"
+                    Padding="14,6"
+                    Margin="12"
+                    HorizontalOptions="End"
+                    VerticalOptions="End"
+                    InputTransparent="True">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="16" />
+                </Border.StrokeShape>
+                <HorizontalStackLayout Spacing="4">
+                    <Label Text="{Binding BagCount}" FontSize="22" FontFamily="OpenSansSemibold"
+                           TextColor="{Binding BagCount, Converter={StaticResource BagCountColor}}" />
+                    <Label Text="{Binding BagLimit, StringFormat='of {0} in the bag'}" VerticalOptions="End" Style="{StaticResource CaptionLabel}" />
+                </HorizontalStackLayout>
+            </Border>
+        </Grid>
+
+        <VerticalStackLayout Grid.Row="1" Spacing="{StaticResource SpacingM}" Padding="{OnIdiom Phone='16,12,16,16', Desktop='120,14,120,18'}">
+            <Label Text="{Binding StatusText}" AutomationId="ScanStatus" />
+
+            <controls:ErrorBanner Message="{Binding ErrorMessage}"
+                                  ShowRetry="{Binding CanRetry}"
+                                  RetryCommand="{Binding RetryCommand}" />
+
+            <!-- Manual entry: the fallback when the camera is off, refused, or missing (Windows). -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpacingS}">
+                <Border Grid.Column="0" Style="{StaticResource InputBorder}">
+                    <Entry Text="{Binding ManualEntry, Mode=TwoWay}"
+                           Placeholder="APX-12345678"
+                           ReturnType="Done"
+                           ReturnCommand="{Binding UseManualEntryCommand}"
+                           AutomationId="ManualEntry">
+                        <Entry.Behaviors>
+                            <behaviors:TrackingNumberBehavior />
+                        </Entry.Behaviors>
+                    </Entry>
+                </Border>
+                <Button Grid.Column="1" Text="Use number" Command="{Binding UseManualEntryCommand}" AutomationId="UseManualButton" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                <Button Grid.Column="0"
+                        Style="{StaticResource SecondaryButton}"
+                        Text="{Binding IsTorchOn, Converter={StaticResource TorchText}}"
+                        IsEnabled="{Binding CameraActive}"
+                        Command="{Binding ToggleTorchCommand}"
+                        AutomationId="TorchButton" />
+                <Button Grid.Column="1"
+                        Style="{StaticResource SecondaryButton}"
+                        Text="Try again"
+                        IsVisible="{Binding IsCameraSupported}"
+                        Command="{Binding StartCommand}" />
+                <Button Grid.Column="2" Text="Done" Command="{Binding DoneCommand}" AutomationId="DoneButton" />
+            </Grid>
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

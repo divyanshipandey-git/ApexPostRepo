@@ -5,7 +5,9 @@
              xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
              xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
              xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
              x:Class="ApexPost.Branch.Views.ShipmentEditPage"
+             x:DataType="vm:ShipmentEditViewModel"
              Title="{Binding Title}">
 
     <ContentPage.Resources>
@@ -23,10 +25,10 @@
                                   RetryCommand="{Binding RetryCommand}" />
 
             <controls:FormField Caption="Tracking number (APX-12345678)" Text="{Binding TrackingNumber, Mode=TwoWay}"
-                                ErrorText="{Binding TrackingNumberError}" Placeholder="APX-00000000"
+                                ErrorText="{Binding TrackingNumberError}" Placeholder="APX-00000000" Rule="TrackingNumber"
                                 IsEditable="{Binding IsCreateMode}" />
             <controls:FormField Caption="Weight (kg)" Text="{Binding Weight, Mode=TwoWay}"
-                                ErrorText="{Binding WeightError}" Placeholder="2.50" InputKeyboard="Numeric" />
+                                ErrorText="{Binding WeightError}" Placeholder="2.50" InputKeyboard="Numeric" Rule="Weight" />
             <controls:FormField Caption="Recipient name" Text="{Binding RecipientName, Mode=TwoWay}"
                                 ErrorText="{Binding RecipientNameError}" />
             <controls:FormField Caption="Recipient phone" Text="{Binding RecipientPhone, Mode=TwoWay}"
@@ -67,7 +69,7 @@
             <VerticalStackLayout Spacing="4" IsVisible="{Binding IsEditMode}">
                 <Label Style="{StaticResource CaptionLabel}" Text="Status" />
                 <Border Style="{StaticResource InputBorder}">
-                    <Picker ItemsSource="{Binding StatusOptions}" ItemDisplayBinding="{Binding Text}"
+                    <Picker ItemsSource="{Binding StatusOptions}"
                             SelectedItem="{Binding SelectedStatus, Mode=TwoWay}" Title="Status" />
                 </Border>
             </VerticalStackLayout>

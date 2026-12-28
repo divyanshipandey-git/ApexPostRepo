@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.DayReportPage"
+             x:DataType="vm:DayReportViewModel"
+             Title="End-of-day report">
+
+    <ContentPage.Resources>
+        <conv:LocalDateTimeConverter x:Key="LocalDate" />
+        <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
+    </ContentPage.Resources>
+
+    <ContentPage.Behaviors>
+        <toolkit:EventToCommandBehavior EventName="Appearing" Command="{Binding LoadCommand}" />
+    </ContentPage.Behaviors>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10" Padding="{OnIdiom Phone='16,12,16,12', Desktop='40,16,40,16'}">
+
+        <Border Grid.Row="0" Style="{StaticResource CardBorder}">
+            <VerticalStackLayout Spacing="6">
+                <Label Style="{StaticResource SectionLabel}" Text="{Binding Day, StringFormat='Parcels received on {0:dddd d MMMM yyyy}'}" />
+                <Label Text="{Binding Total, StringFormat='{0} in total'}" FontFamily="OpenSansSemibold" AutomationId="ReportTotal" />
+                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Summary}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ConditionCount">
+                            <Label Margin="0,0,16,0">
+                                <Label.Text>
+                                    <MultiBinding StringFormat="{}{0}: {1}">
+                                        <Binding Path="Condition" />
+                                        <Binding Path="Count" />
+                                    </MultiBinding>
+                                </Label.Text>
+                            </Label>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+            </VerticalStackLayout>
+        </Border>
+
+        <VerticalStackLayout Grid.Row="1" Spacing="4">
+            <controls:ErrorBanner Message="{Binding ErrorMessage}" ShowRetry="False" />
+            <Label Text="{Binding StatusText}" IsVisible="{Binding StatusText, Converter={StaticResource HasText}}" />
+        </VerticalStackLayout>
+
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Rows}" SelectionMode="None">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:IntakeRecord">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,6" Padding="12,8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <VerticalStackLayout Grid.Column="0">
+                                <Label Text="{Binding TrackingNumber}" FontFamily="OpenSansSemibold" />
+                                <Label Style="{StaticResource CaptionLabel}" Text="{Binding ReceivedAtUtc, Converter={StaticResource LocalDate}}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="1" Text="{Binding Condition}" VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.EmptyView>
+                <VerticalStackLayout VerticalOptions="Center" Spacing="6">
+                    <Label Text="Nothing received today" Style="{StaticResource TitleLabel}" HorizontalTextAlignment="Center" />
+                    <Label Text="Receive a parcel at the counter and it appears here." Style="{StaticResource CaptionLabel}" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+        </CollectionView>
+
+        <Grid Grid.Row="3" ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Button Grid.Column="0" Style="{StaticResource SecondaryButton}" Text="Back" Command="{Binding BackCommand}" />
+            <Button Grid.Column="1" Text="Export CSV" Command="{Binding ExportCommand}" AutomationId="ExportCsvButton" />
+        </Grid>
+    </Grid>
+</ContentPage>

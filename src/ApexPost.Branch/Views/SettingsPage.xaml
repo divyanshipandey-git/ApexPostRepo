@@ -4,7 +4,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
              xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
              x:Class="ApexPost.Branch.Views.SettingsPage"
+             x:DataType="vm:SettingsViewModel"
              Title="Settings">
 
     <AbsoluteLayout>
@@ -13,13 +15,28 @@
                 <Label Style="{StaticResource HeadlineLabel}" Text="{helpers:AppText SettingsTitle}" />
 
                 <Border Style="{StaticResource CardBorder}">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <VerticalStackLayout Grid.Column="0" Spacing="2">
-                            <Label Style="{StaticResource TitleLabel}" Text="{helpers:AppText DarkTheme}" />
-                            <Label Style="{StaticResource CaptionLabel}" Text="Takes effect immediately on every screen" />
-                        </VerticalStackLayout>
-                        <Switch Grid.Column="1" IsToggled="{Binding IsDarkTheme, Mode=TwoWay}" VerticalOptions="Center" AutomationId="DarkThemeSwitch" />
-                    </Grid>
+                    <VerticalStackLayout Spacing="{StaticResource SpacingS}">
+                        <Label Style="{StaticResource TitleLabel}" Text="Theme" />
+                        <Label Style="{StaticResource CaptionLabel}" Text="System follows the device and changes with it. Takes effect at once on every screen." />
+                        <Border Style="{StaticResource InputBorder}">
+                            <Picker ItemsSource="{Binding ThemeModes}" SelectedItem="{Binding ThemeMode, Mode=TwoWay}" AutomationId="ThemeModePicker" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource CardBorder}">
+                    <VerticalStackLayout Spacing="{StaticResource SpacingS}">
+                        <Label Style="{StaticResource TitleLabel}" Text="Dispatch bag limit" />
+                        <Label Style="{StaticResource CaptionLabel}" Text="{Binding BagLimit, StringFormat='A bag holds at most {0:F0} parcels'}" />
+                        <HorizontalStackLayout Spacing="12">
+                            <Button Text="−" Style="{StaticResource SecondaryButton}" WidthRequest="64" Command="{Binding DecreaseBagLimitCommand}" AutomationId="BagLimitDecrease" />
+                            <Button Text="+" Style="{StaticResource SecondaryButton}" WidthRequest="64" Command="{Binding IncreaseBagLimitCommand}" AutomationId="BagLimitIncrease" />
+                        </HorizontalStackLayout>
+                        <Label Style="{StaticResource TitleLabel}" Text="Location accuracy" />
+                        <Border Style="{StaticResource InputBorder}">
+                            <Picker ItemsSource="{Binding GpsAccuracies}" SelectedItem="{Binding GpsAccuracy, Mode=TwoWay}" AutomationId="GpsAccuracyPicker" />
+                        </Border>
+                    </VerticalStackLayout>
                 </Border>
 
                 <Border Style="{StaticResource CardBorder}">

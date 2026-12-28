@@ -8,7 +8,8 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Resources/Styles/Colors.xaml" />
-                <!-- The active theme dictionary (LightTheme or DarkTheme) is added in code by ThemeManager.Apply, before any page exists. -->
+                <!-- Light is the starting theme. ThemeManager.Apply copies the chosen theme's values over these keys at start-up and when the user switches. -->
+                <local:LightTheme />
                 <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

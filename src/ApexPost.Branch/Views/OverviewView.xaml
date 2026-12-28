@@ -4,16 +4,21 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
              xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
-             x:Class="ApexPost.Branch.Views.OverviewView">
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.OverviewView"
+             x:DataType="vm:ShipmentDetailsViewModel">
 
     <ContentView.Resources>
         <conv:LocalDateTimeConverter x:Key="LocalDate" />
         <conv:DashIfEmptyConverter x:Key="DashIfEmpty" />
         <conv:StatusToTextConverter x:Key="StatusText" />
+        <conv:PhotoPathToImageSourceConverter x:Key="PhotoSource" />
+        <conv:CoordinatesConverter x:Key="Coordinates" />
     </ContentView.Resources>
 
     <!-- ScrollView: long content. Grid: a label/value table (two columns; the label column is wider on desktop). -->
     <ScrollView>
+        <VerticalStackLayout Spacing="10">
         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8">
             <Grid ColumnDefinitions="{OnIdiom Phone='120,*', Desktop='200,*'}"
                   RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
@@ -59,5 +64,20 @@
                 <Label Grid.Row="12" Grid.Column="1" Text="{Binding Shipment.Branch, Converter={StaticResource DashIfEmpty}}" />
             </Grid>
         </Border>
+
+        <!-- Counter intake kept on this device (the API has no place for it). -->
+        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8" IsVisible="{Binding HasIntake}">
+            <VerticalStackLayout Spacing="8">
+                <Label Style="{StaticResource SectionLabel}" Text="Received at the counter" />
+                <Label Text="{Binding Intake.ReceivedAtUtc, Converter={StaticResource LocalDate}, StringFormat='Received {0}'}" />
+                <Label Text="{Binding Intake.Condition, StringFormat='Condition: {0}'}" />
+                <Label Text="{Binding Intake.Notes, StringFormat='Notes: {0}'}" IsVisible="{Binding HasIntakeNotes}" />
+                <Label Text="{Binding IntakePoint, Converter={StaticResource Coordinates}}" IsVisible="{Binding Intake.HasLocation}" />
+                <Image Source="{Binding IntakePhotoPath, Converter={StaticResource PhotoSource}}"
+                       HeightRequest="160" Aspect="AspectFit" IsVisible="{Binding Intake.HasPhoto}"
+                       SemanticProperties.Description="Photo taken when the parcel was received" />
+            </VerticalStackLayout>
+        </Border>
+        </VerticalStackLayout>
     </ScrollView>
 </ContentView>

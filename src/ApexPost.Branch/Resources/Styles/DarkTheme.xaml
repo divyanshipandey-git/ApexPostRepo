@@ -16,6 +16,7 @@
     <Color x:Key="Primary">#60A5FA</Color>
     <Color x:Key="OnPrimary">#0B1220</Color>
     <Color x:Key="Accent">#FBBF24</Color>
+    <Color x:Key="Success">#4ADE80</Color>
     <Color x:Key="Danger">#F87171</Color>
     <Color x:Key="DangerBackground">#3B1A1F</Color>
     <Color x:Key="Disabled">#5B6B86</Color>

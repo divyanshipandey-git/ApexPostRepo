@@ -1,12 +1,9 @@
 using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
 using ApexPost.Branch.Helpers;
 
 namespace ApexPost.Branch.Controls;
 
-/// <summary>
-/// The floating bottom bar. <see cref="ActiveRoute"/> ("dashboard", "shipments" or "settings") highlights the current tab.
-/// A tap goes to //route with Shell, except on the tab that is already active (no pointless navigation).
-/// </summary>
 public partial class FloatingBottomBar : ContentView
 {
     public static readonly BindableProperty ActiveRouteProperty = BindableProperty.Create(
@@ -20,9 +17,10 @@ public partial class FloatingBottomBar : ContentView
 
     public FloatingBottomBar()
     {
-        // The command must exist before InitializeComponent: the XAML bindings read NavigateCommand while it runs,
+        // The commands must exist before InitializeComponent: the XAML bindings read them while it runs,
         // and a plain property does not tell a binding when it changes later.
-        NavigateCommand = new AsyncRelayCommand(NavigateAsync);
+        NavigateCommand = new AsyncRelayCommand<string?>(NavigateAsync);
+        ScanCommand = new AsyncRelayCommand(ScanAsync);
         InitializeComponent();
         UpdateHighlight();
     }
@@ -35,15 +33,20 @@ public partial class FloatingBottomBar : ContentView
 
     public ICommand NavigateCommand { get; }
 
-    private Task NavigateAsync(object? parameter)
+    public ICommand ScanCommand { get; }
+
+    private Task NavigateAsync(string? route)
     {
-        if (parameter is not string route || string.Equals(route, ActiveRoute, StringComparison.OrdinalIgnoreCase))
+        if (route is null || string.Equals(route, ActiveRoute, StringComparison.OrdinalIgnoreCase))
         {
             return Task.CompletedTask;
         }
 
         return Shell.Current.GoToAsync(Routes.Absolute(route));
     }
+
+    // The global Scan action: the same scanner page every time, opened for "find a shipment".
+    private static Task ScanAsync() => Shell.Current.GoToAsync($"{Routes.Scanner}?{QueryKeys.Purpose}={ScanPurpose.Find}");
 
     // Purely visual: tint the active tab.
     private void UpdateHighlight()

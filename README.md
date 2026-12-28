@@ -328,3 +328,15 @@ dotnet build src/ApexPost.Branch -t:Run -f net10.0-android                  # An
 ```
 
 To use the sample data instead of the API, switch the line marked SWITCH in `src/ApexPost.Branch/App.xaml.cs`.
+
+## Week 9: Branch Operations Toolkit
+
+Repository: https://github.com/divyanshipandey-git/ApexPostRepo (Week 9 work is on branch `week9-branch-ops` and is delivered by pull request).
+
+Design, route table and permission flows: [WEEK9-DESIGN.md](WEEK9-DESIGN.md). The API is unchanged. Extra packages: CommunityToolkit.Mvvm, CommunityToolkit.Maui, ZXing.Net.Maui.Controls.
+
+* **Run on Android** (camera and location need an emulator with a camera and a location, or a phone): start the API and the app as in the table for weeks 7 and 8. The camera and location are asked for when a screen needs them.
+* **Windows:** every screen opens; where there is no camera the scanner offers a typed tracking number, and device features that are missing show a message instead of failing.
+* **Theme:** Settings, Theme: System, Light or Dark (System follows the device while the app is open).
+* **CSV import:** import [samples/shipments.csv](samples/shipments.csv) from the dashboard tile. It has 14 rows: valid rows, and rows with a bad tracking number, a zero weight, a missing name, a number repeated inside the file and a declared value that is not a number. A 409 per row appears when a tracking number already exists, so import the file twice, or create `APX-90000001` first.
+* Screenshots and evidence: [docs/week9/](docs/week9/README.md).

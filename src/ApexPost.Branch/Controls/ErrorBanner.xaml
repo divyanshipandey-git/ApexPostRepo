@@ -3,20 +3,22 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
              xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
              x:Class="ApexPost.Branch.Controls.ErrorBanner"
+             x:DataType="controls:ErrorBanner"
              x:Name="Root">
-
     <ContentView.Resources>
         <conv:StringNotEmptyConverter x:Key="NotEmpty" />
     </ContentView.Resources>
 
     <!-- Shown only while Message has text. The Retry button appears after a network failure. -->
-    <Border BackgroundColor="{DynamicResource DangerBackground}"
+    <Border BindingContext="{x:Reference Root}"
+            BackgroundColor="{DynamicResource DangerBackground}"
             Stroke="{DynamicResource Danger}"
             StrokeThickness="1"
             Padding="12,8"
-            IsVisible="{Binding Source={x:Reference Root}, Path=Message, Converter={StaticResource NotEmpty}}">
+            IsVisible="{Binding Message, Converter={StaticResource NotEmpty}}">
         <Border.StrokeShape>
             <RoundRectangle CornerRadius="8" />
         </Border.StrokeShape>
@@ -24,13 +26,13 @@
             <Label Grid.Column="0"
                    VerticalOptions="Center"
                    TextColor="{DynamicResource Danger}"
-                   Text="{Binding Source={x:Reference Root}, Path=Message}" />
+                   Text="{Binding Message}" />
             <Button Grid.Column="1"
                     Style="{StaticResource TextButton}"
                     Text="{helpers:AppText Retry}"
                     HeightRequest="36"
-                    Command="{Binding Source={x:Reference Root}, Path=RetryCommand}"
-                    IsVisible="{Binding Source={x:Reference Root}, Path=ShowRetry}" />
+                    Command="{Binding RetryCommand}"
+                    IsVisible="{Binding ShowRetry}" />
         </Grid>
     </Border>
 </ContentView>

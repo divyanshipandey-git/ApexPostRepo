@@ -1,3 +1,4 @@
+using ApexPost.Branch.Helpers;
 using ApexPost.Branch.ViewModels;
 
 namespace ApexPost.Branch.Views;
@@ -8,5 +9,6 @@ public partial class ShipmentsPage : ContentPage
     {
         InitializeComponent();
         BindingContext = viewModel;
+        this.ShareBindingContextWithBehaviors();
     }
 }

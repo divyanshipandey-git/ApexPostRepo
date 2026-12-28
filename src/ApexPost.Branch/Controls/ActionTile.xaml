@@ -2,18 +2,19 @@
 <?xaml-comp compile="true" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
              x:Class="ApexPost.Branch.Controls.ActionTile"
+             x:DataType="controls:ActionTile"
              x:Name="Root">
-
-    <!-- A tappable card: a bold title, a one-line description, and an arrow. -->
-    <Border Style="{StaticResource CardBorder}">
+    <!-- A tappable card: a bold title, a one-line description, and an arrow. The tile is the binding context of its own content. -->
+    <Border Style="{StaticResource CardBorder}" BindingContext="{x:Reference Root}">
         <Border.GestureRecognizers>
-            <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=Command}" />
+            <TapGestureRecognizer Command="{Binding Command}" />
         </Border.GestureRecognizers>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <VerticalStackLayout Grid.Column="0" Spacing="2">
-                <Label Style="{StaticResource TitleLabel}" Text="{Binding Source={x:Reference Root}, Path=Title}" />
-                <Label Style="{StaticResource CaptionLabel}" Text="{Binding Source={x:Reference Root}, Path=Subtitle}" />
+                <Label Style="{StaticResource TitleLabel}" Text="{Binding Title}" />
+                <Label Style="{StaticResource CaptionLabel}" Text="{Binding Subtitle}" />
             </VerticalStackLayout>
             <Label Grid.Column="1" Text="&#8250;" FontSize="26" VerticalOptions="Center" TextColor="{DynamicResource Primary}" />
         </Grid>

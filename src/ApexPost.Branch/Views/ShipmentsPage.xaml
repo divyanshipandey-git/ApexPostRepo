@@ -2,14 +2,22 @@
 <?xaml-comp compile="true" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
              xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             xmlns:conv="clr-namespace:ApexPost.Branch.Converters"
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
              xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
              x:Class="ApexPost.Branch.Views.ShipmentsPage"
+             x:DataType="vm:ShipmentListViewModel"
              Title="Shipments">
 
+    <ContentPage.Resources>
+        <conv:SelectionChangedToItemConverter x:Key="SelectionToItem" />
+    </ContentPage.Resources>
+
     <ContentPage.Behaviors>
-        <helpers:AppearingCommandBehavior Command="{Binding LoadCommand}" />
+        <toolkit:EventToCommandBehavior EventName="Appearing" Command="{Binding LoadIfNeededCommand}" />
     </ContentPage.Behaviors>
 
     <!-- AbsoluteLayout: the floating "New shipment" button and the bottom bar are drawn over the list. -->
@@ -36,14 +44,12 @@
             <FlexLayout Grid.Row="1" Wrap="Wrap" Direction="Row" JustifyContent="Start"
                         BindableLayout.ItemsSource="{Binding Filters}">
                 <BindableLayout.ItemTemplate>
-                    <DataTemplate>
+                    <DataTemplate x:DataType="vm:FilterChip">
                         <!-- The selected look is an overlay shown or hidden by IsSelected, not a trigger:
                              a trigger restores a stale colour after the theme is switched. -->
                         <Border Style="{StaticResource ChipBorder}" Padding="0">
                             <Border.GestureRecognizers>
-                                <TapGestureRecognizer
-                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ShipmentListViewModel}}, Path=SelectStatusCommand}"
-                                    CommandParameter="{Binding .}" />
+                                <TapGestureRecognizer Command="{Binding SelectCommand}" />
                             </Border.GestureRecognizers>
                             <Grid>
                                 <BoxView Color="{DynamicResource Primary}" IsVisible="{Binding IsSelected}" />
@@ -67,20 +73,23 @@
                 </HorizontalStackLayout>
             </VerticalStackLayout>
 
-            <!-- The row tap is a command (SelectionChangedCommand), not a code-behind event. -->
+            <!-- The row tap is a command: the Toolkit's EventToCommandBehavior turns SelectionChanged into OpenCommand. -->
             <CollectionView Grid.Row="3"
                             ItemsSource="{Binding Shipments}"
                             SelectionMode="Single"
-                            SelectedItem="{Binding SelectedShipment, Mode=TwoWay}"
-                            SelectionChangedCommand="{Binding OpenCommand}"
-                            SelectionChangedCommandParameter="{Binding Source={RelativeSource Self}, Path=SelectedItem}">
+                            SelectedItem="{Binding SelectedShipment, Mode=TwoWay}">
+                <CollectionView.Behaviors>
+                    <toolkit:EventToCommandBehavior EventName="SelectionChanged"
+                                                    Command="{Binding OpenCommand}"
+                                                    EventArgsConverter="{StaticResource SelectionToItem}" />
+                </CollectionView.Behaviors>
                 <CollectionView.EmptyView>
                     <VerticalStackLayout Padding="24" HorizontalOptions="Center">
                         <Label Style="{StaticResource CaptionLabel}" HorizontalTextAlignment="Center" Text="{helpers:AppText NoShipments}" />
                     </VerticalStackLayout>
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
-                    <DataTemplate>
+                    <DataTemplate x:DataType="models:Shipment">
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
                             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="2">
                                 <Label Grid.Row="0" Grid.Column="0" Style="{StaticResource TitleLabel}" Text="{Binding TrackingNumber}" />

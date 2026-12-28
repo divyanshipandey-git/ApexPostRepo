@@ -2,55 +2,64 @@
 <?xaml-comp compile="true" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
              xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
              x:Class="ApexPost.Branch.Controls.FloatingBottomBar"
+             x:DataType="controls:FloatingBottomBar"
              x:Name="Root">
-
     <!--
-      A custom floating bottom bar (a ContentView, not a Shell TabBar). Dashboard, Shipments and Settings.
-      ActiveRoute decides which tab is highlighted; tapping the active tab does nothing.
+      A custom floating bottom bar (a ContentView, not a Shell TabBar). Dashboard, Shipments and Settings are tabs;
+      ActiveRoute decides which one is highlighted and tapping the active tab does nothing.
+      Scan is not a tab but a global action: it always opens the scanner (scanner?purpose=find).
     -->
-    <Border BackgroundColor="{DynamicResource ChromeBackground}"
+    <Border BindingContext="{x:Reference Root}"
+            BackgroundColor="{DynamicResource ChromeBackground}"
             StrokeThickness="0"
             Padding="6">
         <Border.StrokeShape>
             <RoundRectangle CornerRadius="{OnPlatform Android=32, WinUI=16, Default=24}" />
         </Border.StrokeShape>
-        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
-
+        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="4">
             <Border x:Name="DashboardTab" Grid.Column="0" StrokeThickness="0" BackgroundColor="Transparent" Padding="0,8">
                 <Border.StrokeShape><RoundRectangle CornerRadius="20" /></Border.StrokeShape>
                 <Border.GestureRecognizers>
-                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}" CommandParameter="{x:Static helpers:Routes.Dashboard}" />
+                    <TapGestureRecognizer Command="{Binding NavigateCommand}" CommandParameter="{x:Static helpers:Routes.Dashboard}" />
                 </Border.GestureRecognizers>
                 <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
                     <Image Source="icon_dashboard.png" HeightRequest="22" WidthRequest="22" HorizontalOptions="Center" />
                     <Label Text="Dashboard" TextColor="White" FontSize="11" HorizontalOptions="Center" />
                 </VerticalStackLayout>
             </Border>
-
             <Border x:Name="ShipmentsTab" Grid.Column="1" StrokeThickness="0" BackgroundColor="Transparent" Padding="0,8">
                 <Border.StrokeShape><RoundRectangle CornerRadius="20" /></Border.StrokeShape>
                 <Border.GestureRecognizers>
-                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}" CommandParameter="{x:Static helpers:Routes.Shipments}" />
+                    <TapGestureRecognizer Command="{Binding NavigateCommand}" CommandParameter="{x:Static helpers:Routes.Shipments}" />
                 </Border.GestureRecognizers>
                 <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
                     <Image Source="icon_shipments.png" HeightRequest="22" WidthRequest="22" HorizontalOptions="Center" />
                     <Label Text="Shipments" TextColor="White" FontSize="11" HorizontalOptions="Center" />
                 </VerticalStackLayout>
             </Border>
-
-            <Border x:Name="SettingsTab" Grid.Column="2" StrokeThickness="0" BackgroundColor="Transparent" Padding="0,8">
+            <Border x:Name="ScanTab" Grid.Column="2" StrokeThickness="0" BackgroundColor="{DynamicResource Accent}" Padding="0,8" AutomationId="ScanAction">
                 <Border.StrokeShape><RoundRectangle CornerRadius="20" /></Border.StrokeShape>
                 <Border.GestureRecognizers>
-                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=NavigateCommand}" CommandParameter="{x:Static helpers:Routes.Settings}" />
+                    <TapGestureRecognizer Command="{Binding ScanCommand}" />
+                </Border.GestureRecognizers>
+                <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
+                    <Image Source="icon_scan.png" HeightRequest="22" WidthRequest="22" HorizontalOptions="Center" />
+                    <Label Text="Scan" TextColor="#0F172A" FontSize="11" FontFamily="OpenSansSemibold" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </Border>
+            <Border x:Name="SettingsTab" Grid.Column="3" StrokeThickness="0" BackgroundColor="Transparent" Padding="0,8">
+                <Border.StrokeShape><RoundRectangle CornerRadius="20" /></Border.StrokeShape>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding NavigateCommand}" CommandParameter="{x:Static helpers:Routes.Settings}" />
                 </Border.GestureRecognizers>
                 <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
                     <Image Source="icon_settings.png" HeightRequest="22" WidthRequest="22" HorizontalOptions="Center" />
                     <Label Text="Settings" TextColor="White" FontSize="11" HorizontalOptions="Center" />
                 </VerticalStackLayout>
             </Border>
-
         </Grid>
     </Border>
 </ContentView>

@@ -1,53 +1,66 @@
 using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using ApexPost.Branch.Helpers;
 using ApexPost.Branch.Models;
 using ApexPost.Branch.Services;
 
 namespace ApexPost.Branch.ViewModels;
 
-/// <summary>One status filter chip ("All", "In transit", ...).</summary>
-public sealed class FilterChip : ObservableObject
+/// <summary>One status filter chip. IsNotSelected exists for the XAML, which shows one look or the other.</summary>
+public sealed partial class FilterChip : ObservableObject
 {
+    private readonly Func<FilterChip, Task> _onSelect;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNotSelected))]
     private bool _isSelected;
 
-    public FilterChip(string label, ShipmentStatus? status)
+    public FilterChip(string label, ShipmentStatus? status, Func<FilterChip, Task> onSelect)
     {
         Label = label;
         Status = status;
+        _onSelect = onSelect;
     }
 
     public string Label { get; }
 
     public ShipmentStatus? Status { get; }
 
-    public bool IsSelected
-    {
-        get => _isSelected;
-        set
-        {
-            if (SetProperty(ref _isSelected, value))
-            {
-                OnPropertyChanged(nameof(IsNotSelected));
-            }
-        }
-    }
+    public bool IsNotSelected => !IsSelected;
 
-    public bool IsNotSelected => !_isSelected;
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task SelectAsync() => _onSelect(this);
 }
 
-/// <summary>Shipments list: search by city, status chips, paging, and opening a shipment.</summary>
-public sealed class ShipmentListViewModel : ViewModelBase
+/// <summary>The shipments list: search by city, status chips, paging, and opening a shipment.</summary>
+public sealed partial class ShipmentListViewModel : ViewModelBase, IQueryAttributable
 {
     private const int PageSize = AppConstants.PageSize;
 
     private readonly IShipmentDataService _data;
-    private string _searchText = string.Empty;
-    private int _page = 1;
-    private int _totalPages = 1;
-    private int _totalCount;
     private ShipmentStatus? _status;
-    private Shipment? _selectedShipment;
     private bool _loadedOnce;
+
+    [ObservableProperty]
+    private string _searchText = string.Empty;
+
+    [ObservableProperty]
+    private Shipment? _selectedShipment;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CountText))]
+    private int _totalCount;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PageText), nameof(CanGoPrevious), nameof(CanGoNext))]
+    [NotifyCanExecuteChangedFor(nameof(NextPageCommand), nameof(PreviousPageCommand))]
+    private int _page = 1;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PageText), nameof(CanGoNext))]
+    [NotifyCanExecuteChangedFor(nameof(NextPageCommand))]
+    private int _totalPages = 1;
 
     public ShipmentListViewModel(IShipmentDataService data, ShipmentChangeNotifier changes)
     {
@@ -56,77 +69,19 @@ public sealed class ShipmentListViewModel : ViewModelBase
 
         Filters =
         [
-            new FilterChip("All", null) { IsSelected = true },
-            new FilterChip("Booked", ShipmentStatus.Created),
-            new FilterChip("Picked up", ShipmentStatus.PickedUp),
-            new FilterChip("In transit", ShipmentStatus.InTransit),
-            new FilterChip("Out for delivery", ShipmentStatus.OutForDelivery),
-            new FilterChip("Delivered", ShipmentStatus.Delivered),
-            new FilterChip("Failed", ShipmentStatus.Failed),
+            new FilterChip("All", null, SelectChipAsync) { IsSelected = true },
+            new FilterChip("Booked", ShipmentStatus.Created, SelectChipAsync),
+            new FilterChip("Picked up", ShipmentStatus.PickedUp, SelectChipAsync),
+            new FilterChip("In transit", ShipmentStatus.InTransit, SelectChipAsync),
+            new FilterChip("Out for delivery", ShipmentStatus.OutForDelivery, SelectChipAsync),
+            new FilterChip("Delivered", ShipmentStatus.Delivered, SelectChipAsync),
+            new FilterChip("Failed", ShipmentStatus.Failed, SelectChipAsync),
         ];
-
-        LoadCommand = new AsyncRelayCommand(LoadIfNeededAsync);
-        RefreshCommand = new AsyncRelayCommand(() => LoadAsync(keepPage: true));
-        SearchCommand = new AsyncRelayCommand(() => LoadAsync(keepPage: false));
-        SelectStatusCommand = new AsyncRelayCommand(SelectStatusAsync);
-        NextPageCommand = new AsyncRelayCommand(NextPageAsync, () => CanGoNext && !IsBusy);
-        PreviousPageCommand = new AsyncRelayCommand(PreviousPageAsync, () => CanGoPrevious && !IsBusy);
-        OpenCommand = new AsyncRelayCommand(OpenAsync);
-        NewShipmentCommand = new AsyncRelayCommand(() => Navigator.GoToAsync(Routes.Absolute(Routes.NewShipment)));
     }
 
     public ObservableCollection<Shipment> Shipments { get; } = [];
 
     public ObservableCollection<FilterChip> Filters { get; }
-
-    /// <summary>The API filters by city (it has no free-text search), so the search box is a city filter.</summary>
-    public string SearchText
-    {
-        get => _searchText;
-        set => SetProperty(ref _searchText, value);
-    }
-
-    public Shipment? SelectedShipment
-    {
-        get => _selectedShipment;
-        set => SetProperty(ref _selectedShipment, value);
-    }
-
-    public int TotalCount
-    {
-        get => _totalCount;
-        private set
-        {
-            if (SetProperty(ref _totalCount, value))
-            {
-                OnPropertyChanged(nameof(CountText));
-            }
-        }
-    }
-
-    public int Page
-    {
-        get => _page;
-        private set
-        {
-            if (SetProperty(ref _page, value))
-            {
-                OnPagingChanged();
-            }
-        }
-    }
-
-    public int TotalPages
-    {
-        get => _totalPages;
-        private set
-        {
-            if (SetProperty(ref _totalPages, value))
-            {
-                OnPagingChanged();
-            }
-        }
-    }
 
     public string PageText => $"Page {Page} of {Math.Max(1, TotalPages)}";
 
@@ -136,23 +91,18 @@ public sealed class ShipmentListViewModel : ViewModelBase
 
     public bool CanGoNext => Page < TotalPages;
 
-    public AsyncRelayCommand LoadCommand { get; }
+    /// <summary>The dashboard tiles open this page with //shipments?status=InTransit (or All, Failed ...).</summary>
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        if (!query.TryGetValue(QueryKeys.Status, out var value) || value is not string text)
+        {
+            return;
+        }
 
-    public AsyncRelayCommand RefreshCommand { get; }
+        ShipmentStatus? status = Enum.TryParse<ShipmentStatus>(text, ignoreCase: true, out var parsed) ? parsed : null;
+        _ = ShowStatusAsync(status);
+    }
 
-    public AsyncRelayCommand SearchCommand { get; }
-
-    public AsyncRelayCommand SelectStatusCommand { get; }
-
-    public AsyncRelayCommand NextPageCommand { get; }
-
-    public AsyncRelayCommand PreviousPageCommand { get; }
-
-    public AsyncRelayCommand OpenCommand { get; }
-
-    public AsyncRelayCommand NewShipmentCommand { get; }
-
-    /// <summary>Used by the dashboard's quick actions: show the list filtered to one status.</summary>
     public Task ShowStatusAsync(ShipmentStatus? status)
     {
         foreach (var chip in Filters)
@@ -167,14 +117,21 @@ public sealed class ShipmentListViewModel : ViewModelBase
 
     protected override void OnBusyChanged()
     {
-        NextPageCommand.RaiseCanExecuteChanged();
-        PreviousPageCommand.RaiseCanExecuteChanged();
+        NextPageCommand.NotifyCanExecuteChanged();
+        PreviousPageCommand.NotifyCanExecuteChanged();
     }
 
     private Task ReloadAsync() => LoadAsync(keepPage: true);
 
     // The page runs this every time it appears; the first time loads, later visits keep what is on screen.
+    [RelayCommand(AllowConcurrentExecutions = false)]
     private Task LoadIfNeededAsync() => _loadedOnce ? Task.CompletedTask : LoadAsync(keepPage: true);
+
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task RefreshAsync() => LoadAsync(keepPage: true);
+
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task SearchAsync() => LoadAsync(keepPage: false);
 
     private async Task LoadAsync(bool keepPage)
     {
@@ -212,31 +169,30 @@ public sealed class ShipmentListViewModel : ViewModelBase
         });
     }
 
-    private Task SelectStatusAsync(object? parameter)
-    {
-        if (parameter is not FilterChip chip)
-        {
-            return Task.CompletedTask;
-        }
+    private Task SelectChipAsync(FilterChip chip) => ShowStatusAsync(chip.Status);
 
-        return ShowStatusAsync(chip.Status);
-    }
+    private bool CanGoNextPage() => CanGoNext && !IsBusy;
 
+    private bool CanGoPreviousPage() => CanGoPrevious && !IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanGoNextPage), AllowConcurrentExecutions = false)]
     private Task NextPageAsync()
     {
         Page++;
         return LoadAsync(keepPage: true);
     }
 
+    [RelayCommand(CanExecute = nameof(CanGoPreviousPage), AllowConcurrentExecutions = false)]
     private Task PreviousPageAsync()
     {
         Page--;
         return LoadAsync(keepPage: true);
     }
 
-    private async Task OpenAsync(object? parameter)
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private async Task OpenAsync(Shipment? shipment)
     {
-        if (parameter is not Shipment shipment)
+        if (shipment is null)
         {
             return;
         }
@@ -247,12 +203,6 @@ public sealed class ShipmentListViewModel : ViewModelBase
         SelectedShipment = null;
     }
 
-    private void OnPagingChanged()
-    {
-        OnPropertyChanged(nameof(PageText));
-        OnPropertyChanged(nameof(CanGoPrevious));
-        OnPropertyChanged(nameof(CanGoNext));
-        NextPageCommand.RaiseCanExecuteChanged();
-        PreviousPageCommand.RaiseCanExecuteChanged();
-    }
+    [RelayCommand]
+    private Task NewShipmentAsync() => Navigator.GoToAsync(Routes.Absolute(Routes.NewShipment));
 }
