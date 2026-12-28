@@ -93,6 +93,7 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
     private async Task StartAsync()
     {
         BagLimit = AppSettings.BagLimit;
+        _lastValue = string.Empty;
         if (!IsCameraSupported)
         {
             StatusText = "Camera scanning is not available on Windows. Type the tracking number below.";
@@ -147,7 +148,10 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
         }
 
         // The camera reports the same label many times a second; ignore a repeat of the last value for a moment.
-        if (value == _lastValue && DateTime.UtcNow - _lastAtUtc < TimeSpan.FromMilliseconds(1500))
+        // In bag mode a label that stays in view is ignored until another one is read, so it is rejected only once.
+        var isRepeat = value == _lastValue
+            && (Purpose == ScanPurpose.Bag || DateTime.UtcNow - _lastAtUtc < TimeSpan.FromMilliseconds(1500));
+        if (isRepeat)
         {
             return;
         }
