@@ -61,15 +61,17 @@ The app currently waits for a fresh location fix rather than falling back to the
 
 **What I would improve:** I would test the GPS behaviour on more devices and in different environments to find the most suitable accuracy and timeout settings.
 
-**Measurements:** I tested Medium and High accuracy on the Android emulator with a fixed test position (York). The results are recorded below. Indoor and outdoor results are not included because the emulator has no real signal.
+**Measurements:** I tested Medium and High accuracy on the Android emulator. Between tries I moved the emulator's test position (a spot in an open park for "outdoors", a spot inside a city building for "indoors"), the same way you would carry a device from place to place. The emulator has no real signal, so it reports the same accuracy everywhere; only the fix time changes. These are test positions, not my real location.
 
-| Try | Medium (emulator) | High (emulator) |
-|---|---|---|
-| 1 | 8.0 s / 5 m | 4.8 s / 5 m |
-| 2 | 5.7 s / 5 m | 5.3 s / 5 m |
-| 3 | 4.9 s / 5 m | 6.2 s / 5 m |
+| Try | Outdoors, Medium | Outdoors, High | Indoors, Medium | Indoors, High |
+|---|---|---|---|---|
+| 1 | 4.7 s / 5 m | 7.8 s / 5 m | 5.4 s / 5 m | 4.4 s / 5 m |
+| 2 | 7.1 s / 5 m | 4.6 s / 5 m | 5.7 s / 5 m | 5.8 s / 5 m |
+| 3 | 5.2 s / 5 m | 6.5 s / 5 m | 6.3 s / 5 m | 5.1 s / 5 m |
 
-*Each result includes fix time in seconds and reported accuracy in metres.*
+*Each result is the fix time in seconds and the reported accuracy in metres, read from the intake page. Averages: outdoors Medium 5.7 s, outdoors High 6.3 s, indoors Medium 5.8 s, indoors High 5.1 s. The times differ by about a second and no pattern shows between Medium and High on the emulator, so on this test the accuracy level made no real difference to speed or accuracy.*
+
+**Screenshots:** docs/week9/d3-medium-fix-light.png, docs/week9/d3-high-fix-light.png
 
 On the Windows app the same button found a position in 0.1 s with a reported accuracy of about 7985 m (28.6520° N, 77.1680° E).
 
