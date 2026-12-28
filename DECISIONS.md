@@ -122,6 +122,8 @@ On the Windows app the same button found a position in 0.1 s with a reported acc
 
 **What I would improve:** I would review the remaining navigation flows to see whether any unnecessary data loading can be avoided.
 
+
+**Screenshot:** docs/week9/uc3-bag-summary-light.png
 ---
 
 ## D7 – Dispatch Bag Rules
@@ -134,6 +136,8 @@ On the Windows app the same button found a position in 0.1 s with a reported acc
 
 **What I would improve:** I would add a separate view where users can review the tracking numbers that were rejected.
 
+
+**Screenshots:** docs/week9/uc3-scanner-bag-light.png, docs/week9/uc3-scanner-bag-dup-dark.png, docs/week9/uc3-bag-list-light.png
 ---
 
 ## D8 – Windows Fallback
@@ -154,6 +158,8 @@ This allows users to continue with the main workflow even when some device featu
 
 **What I would improve:** I would test these alternatives on different Windows devices and make unsupported-feature messages clearer.
 
+
+**Screenshots:** docs/week9/win-uc1-scanner-fallback.png, docs/week9/win-uc1-manual-entry.png, docs/week9/win-uc2-intake-photo-options.png
 ---
 
 ## My Overall Summary
