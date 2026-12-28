@@ -4,23 +4,27 @@
 
 **Options considered:** ZXing.Net.Maui and BarcodeScanning.Native.Maui with QRCoder.
 
-**My decision:** I selected ZXing.Net.Maui because it handles both barcode scanning and barcode generation. Using one library also makes the implementation easier to manage instead of depending on two different libraries.
+**My decision:** I selected ZXing.Net.Maui because it supports both barcode scanning and barcode generation. In my emulator testing, the scanning attempts took 17, 19 and 19 seconds, including the time required to open the camera. I decided to keep ZXing because using one library for both operations makes the implementation easier to manage. I did not test BarcodeScanning.Native.Maui because ZXing already covers both requirements and I did not find a strong enough reason to introduce another package.
 
-**Trade-off:** ZXing may not give the best results in every scanning condition, but using a single library keeps the code simpler and easier to maintain.
+**Trade-off:** I did not get a separate performance comparison with the other library, but using one package keeps the implementation simpler.
 
-**What I would improve:** I would test more barcode types and compare the results under different lighting conditions.
+**What I would improve:** I would compare both libraries with more barcode types and under different lighting conditions if I had more time.
 
 **Measurements:**
 
-| Attempt | ZXing, label on a poster in the emulator camera | ZXing, label on screen | BarcodeScanning.Native.Maui |
+| Test | ZXing – emulator poster | ZXing – printed paper | BarcodeScanning.Native.Maui |
 |---|---|---|---|
-| 1 | 17 s | not tested | not tested |
-| 2 | 19 s | not tested | not tested |
-| 3 | 19 s | not tested | not tested |
+| Attempt 1 | 17 s | Not tested | Not tested |
+| Attempt 2 | 19 s | Not tested | Not tested |
+| Attempt 3 | 19 s | Not tested | Not tested |
 
-How these were measured: in the Android emulator the camera shows a virtual room. I replaced the poster in that room with the label the app generated for APX-90000001 (QR code and barcode) and pointed the camera at it. Each time is from tapping Scan until the shipment lookup reached the API, taken from the API log, so it includes opening the scanner and starting the camera, not only the decoding. The emulator is slow, so these are not phone times. The app read the label every time and opened the shipment (docs/week9/uc1-scanner-label-light.png and docs/week9/uc1-scan-result-light.png). The screen case could not be tested in the emulator, and BarcodeScanning.Native.Maui is not installed in the project, so it was not compared.
+*The ZXing timings include opening the camera and scanning in the emulator.*
 
-Windows support: on Windows the scanner shows "Camera scanning is not available on this device. Type the tracking number below instead." and the manual entry box works. A manually typed APX-90000014 opened the shipment.
+**Additional observation:** I also checked the generated label using my phone's own scanner, and it was readable on the screen. I could not test a printed paper label because I was working in a VM without a printer or connected phone.
+
+**Windows support:** Camera scanning is replaced with manual tracking number entry on Windows.
+
+**Measurement note:** I measured the scanning time using a poster displayed in the Android emulator camera. Each measurement includes the camera start-up time and the time taken to scan the barcode.
 
 **Screenshot:** docs/week9/uc1-scanner-light.png, docs/week9/uc1-scanner-manual-light.png, docs/week9/uc1-scanner-label-light.png, docs/week9/uc1-scan-result-light.png
 
@@ -30,20 +34,20 @@ Windows support: on Windows the scanner shows "Camera scanning is not available 
 
 **Options considered:** Saving the original photo, resizing it without compression, or resizing and compressing it.
 
-**My decision:** I kept the photo size at a maximum of 1280 pixels with JPEG quality set to 75. I chose this because the photo remains clear enough for normal use without taking up too much storage. Photos are stored in the application's private data folder and automatically deleted after 30 days.
+**My decision:** I kept the photo size at a maximum of 1280 pixels with JPEG quality 75. In my test, the original photo was 64,418 bytes, while the processed photo was 13,482 bytes. The compressed photo was approximately 21% of the original size. This was a good balance for keeping the photo usable without taking too much storage.
 
-**Trade-off:** The compressed photo loses some original quality, but the reduction in file size makes storage management easier.
+Photos are stored in the application's private data folder and automatically deleted after 30 days.
 
-**What I would improve:** I would test different image quality settings to see if the file size can be reduced further without affecting readability.
+**Trade-off:** Some image quality is lost, but the file size is reduced significantly.
+
+**What I would improve:** I would test more photos with different resolutions and details because the sample photo used in the emulator was relatively simple. Real photos may give different compression results.
 
 **Measurements:**
 
 | Same photo | File size |
-|---|---|
-| Original photo (1440 x 1920 px) | 64,418 bytes (63 KB) |
-| 1280 px, quality 75 (saved as 960 x 1280 px) | 13,482 bytes (13 KB) |
-
-The photo was taken with the Android emulator camera, so it is a simple picture and the saving is smaller than a real phone photo would give. The saved file is about 21% of the original.
+|---|---:|
+| Original photo | 64,418 bytes |
+| 1280 px, quality 75 | 13,482 bytes |
 
 **Screenshot:** docs/week9/uc2-intake-photo-light.png
 
@@ -53,15 +57,17 @@ The photo was taken with the Android emulator camera, so it is a simple picture 
 
 **Options considered:** Medium accuracy, High accuracy, and using the last known location.
 
-**My decision:** I kept Medium accuracy as the default because it is sufficient for normal location tracking and helps avoid unnecessary battery usage. High accuracy is also available in Settings when a more precise location is needed. I kept the GPS timeout at 15 seconds so the user does not have to wait too long if a location cannot be found.
+**My decision:** I selected Medium accuracy as the default and kept High accuracy available in Settings. In my emulator tests, the location fix times were mostly between 4 and 8 seconds. The outdoor Medium readings were 4.7, 7.1 and 5.2 seconds, giving an average of around 5.7 seconds. Medium and High did not show a clear difference in my tests.
 
-The app currently waits for a fresh location fix rather than falling back to the last known location.
+I kept the timeout at 15 seconds because the slowest fix in my tests was 7.8 seconds. This gives some extra time to get a location without making the user wait too long.
 
-**Trade-off:** Medium accuracy may not always give the most precise result, but it is a reasonable choice for everyday usage.
+The app does not use the last known location. I chose this because an old location may not represent the user's current position, which could result in incorrect shipment or branch location details.
 
-**What I would improve:** I would test the GPS behaviour on more devices and in different environments to find the most suitable accuracy and timeout settings.
+**Trade-off:** A fresh location may take longer to obtain, but it avoids using an outdated location. The battery-saving benefit of Medium accuracy is the general reason for choosing it, but I did not measure battery consumption.
 
-**Measurements:** I tested Medium and High accuracy on the Android emulator. Between tries I moved the emulator's test position (a spot in an open park for "outdoors", a spot inside a city building for "indoors"), the same way you would carry a device from place to place. The emulator has no real signal, so it reports the same accuracy everywhere; only the fix time changes. These are test positions, not my real location.
+**What I would improve:** I would test GPS behaviour on more devices and in different environments to compare accuracy and response time.
+
+**Measurements:** The following are emulator readings using simulated indoor and outdoor positions.
 
 | Try | Outdoors, Medium | Outdoors, High | Indoors, Medium | Indoors, High |
 |---|---|---|---|---|
@@ -70,6 +76,7 @@ The app currently waits for a fresh location fix rather than falling back to the
 | 3 | 5.2 s / 5 m | 6.5 s / 5 m | 6.3 s / 5 m | 5.1 s / 5 m |
 
 *Each result is the fix time in seconds and the reported accuracy in metres, read from the intake page. Averages: outdoors Medium 5.7 s, outdoors High 6.3 s, indoors Medium 5.8 s, indoors High 5.1 s. The times differ by about a second and no pattern shows between Medium and High on the emulator, so on this test the accuracy level made no real difference to speed or accuracy.*
+
 
 **Screenshots:** docs/week9/d3-medium-fix-light.png, docs/week9/d3-high-fix-light.png
 
@@ -81,16 +88,19 @@ On the Windows app the same button found a position in 0.1 s with a reported acc
 
 ## D4 – Permission Timing and Denial
 
-**Options considered:** Requesting all permissions when the app starts or asking for them only when the user needs a particular feature.
+**Options considered:** Requesting all permissions when the application starts or asking for them only when a feature needs them.
 
-**My decision:** I chose to request permissions only when they are needed. For example, camera permission is requested when the user opens a scanning or photo feature, while location permission is requested when capturing a location. If the user permanently denies a permission, the app provides an option to open device settings.
+**My decision:** I decided to request permissions only when the user opens a feature that needs them. Camera permission is requested when opening the scanner or taking a photo. Location permission is requested when marking a shipment as received or using the branch finder.
 
-**Trade-off:** Users may see permission requests at different stages, but they know why the permission is needed instead of being asked for everything at startup.
+When a user refuses permission once, the app shows a message explaining that the feature cannot run and that permission will be requested again next time.
 
-**What I would improve:** I would add a short explanation before each permission request so users understand why the app needs access.
+If the user permanently denies permission, the app explains that Android will not ask again and provides an Open Settings button.
+
+**Trade-off:** Users may see permission requests at different stages, but they know why the application needs each permission.
+
+**What I would improve:** I would add a short explanation before showing the Android permission popup.
 
 **Screenshots:**
-
 - Permission refused once: docs/week9/perm-camera-denied-once-light.png (camera), docs/week9/perm-location-denied-once-light.png (location)
 - Permission refused permanently: docs/week9/perm-camera-denied-permanent-light.png (camera), docs/week9/perm-location-denied-permanent-light.png (location)
 
@@ -100,13 +110,17 @@ On the Windows app the same button found a position in 0.1 s with a reported acc
 
 **Options considered:** Stopping the complete import when an invalid row is found or continuing with the remaining valid rows.
 
-**My decision:** I chose to continue importing valid rows even when some rows contain errors. This way, one incorrect record does not stop the entire import. Duplicate records and HTTP 409 conflicts are handled separately, with errors reported for the affected rows. I also added a limit of 200 rows and 512 KB per file to avoid processing unnecessarily large files.
+**My decision:** I chose to continue importing valid rows even when some rows contain errors. During my sample file test, 9 rows were valid and 5 were marked invalid. One of the invalid rows was a duplicate because row 12 repeated tracking number `APX-90000003`, which had already appeared earlier in the file.
 
-**Trade-off:** Handling errors for individual rows requires additional logic, but it makes the import process more useful because valid records can still be imported.
+All 9 valid rows returned HTTP 409 because the same file had already been imported before. This showed that the duplicate records already present in the file and the records already existing on the server are handled separately.
 
-**What I would improve:** I would add an option to download an error report showing the row number and the reason it was rejected.
+I also kept a maximum limit of 200 rows and a file size limit of 512 KB.
 
-**Result of importing `samples/shipments.csv`:** the file has 14 rows. The preview showed 9 ready and 5 not valid in the file (for example a bad tracking number, a weight that is not above 0 and a missing recipient). This import was run after the file had already been imported once, so the server rejected all 9 ready rows with 409 (tracking number already exists): 0 created, 9 rejected by the server, 0 skipped, 5 not valid in the file.
+**Trade-off:** Handling errors row by row requires additional logic, but it allows valid records to be processed without stopping the entire import.
+
+**What I would improve:** I would add an option to download an error report showing the row number and reason for rejection.
+
+**Result of importing `samples/shipments.csv`:** 9 valid rows and 5 invalid rows. All 9 valid rows returned HTTP 409 because the file had already been imported.
 
 **Screenshot:** docs/week9/uc5-import-result-light.png
 
@@ -116,28 +130,36 @@ On the Windows app the same button found a position in 0.1 s with a reported acc
 
 **Options considered:** Passing the complete object between ViewModels or passing only its ID and loading the data again.
 
-**My decision:** I used both approaches depending on the navigation requirement. The complete dispatch bag object is passed to the bag summary page because that page needs its information immediately. For other navigation, only the tracking number is passed and the required data is loaded again.
+**My decision:** I used both approaches depending on the requirement. I passed the complete dispatch bag object to the bag summary page because the bag exists only on the device and does not have an API ID that can be used to load it again from the server.
 
-**Trade-off:** Loading data again can take an additional operation, but it avoids passing unnecessary data between screens and helps keep the information up to date.
+For other navigation, I passed only the tracking number and loaded the shipment details from the API. This helps ensure that the latest shipment information is displayed.
 
-**What I would improve:** I would review the remaining navigation flows to see whether any unnecessary data loading can be avoided.
+**Trade-off:** Passing the complete bag avoids needing to recreate it, while reloading shipment details requires an additional API call.
 
+**What I would improve:** I would review the remaining navigation flows to see if any unnecessary data loading can be reduced.
 
 **Screenshot:** docs/week9/uc3-bag-summary-light.png
+
 ---
 
 ## D7 – Dispatch Bag Rules
 
 **Options considered:** Keeping a fixed bag limit or allowing users to configure it, and either accepting or rejecting unknown and duplicate tracking numbers.
 
-**My decision:** I kept 12 as the default bag limit and made it configurable through Settings. Unknown tracking numbers and duplicate entries are rejected so that incorrect or repeated shipments are not added to the dispatch bag. When a duplicate is entered, the app informs the user that the tracking number is already present.
+**My decision:** I kept 12 as the default bag limit and made it configurable through Settings.
 
-**Trade-off:** Users may need to correct a tracking number before adding it, but this helps maintain accurate dispatch records.
+When the bag already contains 12 parcels, adding another parcel is rejected with the message "The bag is full (12 parcels)".
 
-**What I would improve:** I would add a separate view where users can review the tracking numbers that were rejected.
+Unknown tracking numbers are rejected with the message "No shipment with this number" instead of being added or just flagged.
 
+If a tracking number is already in the bag, the app displays "Already scanned into this bag". It also gives colour flash and vibration feedback so the user can easily notice the duplicate.
+
+**Trade-off:** Some entries may need to be checked again by the user, but these rules help prevent incorrect and duplicate shipments.
+
+**What I would improve:** I would add a separate view to review rejected tracking numbers.
 
 **Screenshots:** docs/week9/uc3-scanner-bag-light.png, docs/week9/uc3-scanner-bag-dup-dark.png, docs/week9/uc3-bag-list-light.png
+
 ---
 
 ## D8 – Windows Fallback
@@ -160,13 +182,14 @@ This allows users to continue with the main workflow even when some device featu
 
 
 **Screenshots:** docs/week9/win-uc1-scanner-fallback.png, docs/week9/win-uc1-manual-entry.png, docs/week9/win-uc2-intake-photo-options.png
+
 ---
 
 ## My Overall Summary
 
 * D1 – Barcode Library: I selected ZXing.Net.Maui because it supports both barcode scanning and generation. I tested the generated label using my phone's scanner, and it was readable on screen. I preferred using one library, although I have not compared its internal decoding speed with the other library.
 * D2 – Photo Quality: I kept the photo size at 1280 pixels with quality 75. The original photo was 64,418 bytes and the compressed photo was 13,482 bytes. I accepted some loss in image quality to save storage space.
-* D3 – GPS: I selected Medium accuracy as the default and kept High accuracy as an option. In my emulator test, Medium accuracy took 8.0, 5.7 and 4.9 seconds with 5 metres of reported accuracy. I accepted slightly lower precision in exchange for a quicker position.
+* D3 – GPS: I selected Medium accuracy as the default and kept High accuracy as an option. In my emulator test, Medium accuracy took 4.7, 7.1 and 5.2 seconds with 5 metres of reported accuracy. I tested both Medium and High accuracy settings. Both showed the same 5 m accuracy, and I did not observe a clear difference in the time taken to get a location fix.
 * D4 – Permissions: I requested camera and location permissions only when their features were used. I also tested permission denial and provided an option to open settings after permanent denial. This means users may see permission requests at different stages instead of all at once.
 * D5 – CSV Import: I allowed valid rows to import even when some rows contained errors. My sample import processed 9 valid rows and 5 invalid rows. I accepted additional error-handling logic to avoid stopping the complete import because of a few incorrect records.
 * D6 – Object or ID: I passed the complete dispatch bag object to the summary page and used only the tracking number for other navigation. This avoids passing unnecessary data, although reloading data requires an additional operation.
