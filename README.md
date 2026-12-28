@@ -79,7 +79,7 @@ dotnet test ApexPost.sln --collect:"XPlat Code Coverage" --results-directory cov
 
 ### Continuous integration and branches
 
-* `.github/workflows/tests.yml` runs `dotnet test ApexPost.sln` on every push and pull request (Windows runner, no SQL Server, no secrets).
+* `.github/workflows/tests.yml` runs `dotnet test ApexPost.CI.slnf` on every push and pull request (Windows runner, no SQL Server, no secrets). The filter leaves out the MAUI app, because the runner has no MAUI workload; `ApexPost.sln` includes it and needs the workloads from the Branch app section.
 * The default branch of this repository is **`master`** (the lab text says `main`). `week5-testing` was merged into it by pull request #12, and the completion work by #13; the `RED`/`GREEN`/`REFACTOR` commits are visible with `git log --grep="^RED\|^GREEN\|^REFACTOR"`.
 * Test run evidence: the raw runner output is `docs/evidence/test-run.txt`, and [docs/evidence/test-run-summary.svg](docs/evidence/test-run-summary.svg) is a picture rendered from that log (it is not a Visual Studio screenshot; Test Explorer shows the same tests). See also [SUBMISSION-NOTE.md](SUBMISSION-NOTE.md).
 

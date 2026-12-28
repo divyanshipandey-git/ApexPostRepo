@@ -69,7 +69,7 @@ Claude Code (Anthropic) wrote the app (`src/ApexPost.Branch`), `MAUI-DESIGN.md` 
 
 **What it was used for:** helping to implement the Week 9 features in `src/ApexPost.Branch` (Toolkit migration, Shell routes, scanner, intake, dispatch bag, label, CSV import, nearest branch, day report, themes), the sample CSV, `WEEK9-DESIGN.md` and the README section. It built both targets and ran the app on the Android emulator to check the scanner, permission refusals, theme choice and nearest branch; it also found and fixed two bugs this way (pages not loading on appearing, and `branches.json` not packaged).
 
-**What I did:** set the scope and the rules for the week (one branch, small commits, no secrets, nothing committed that is internal), decided what to keep, and review the changes before they are pushed. `DECISIONS.md`, the handwritten summary and the personal evidence are my own work and are not written by a tool. Parts of the app that have not been run yet are listed in the pull request description.
+**What I did:** set the scope and the rules for the week (one branch, small commits, no secrets, nothing committed that is internal), decided what to keep, and review the changes before they are pushed. `DECISIONS.md`, the handwritten summary and the personal evidence are my own work and are not written by a tool. The measurements and screenshots in `DECISIONS.md` and `docs/week9/` come from the Android emulator and the Windows app, not from a physical phone.
 
 ## Checking
 I read and ran the generated code and can explain it. Every claim in the
