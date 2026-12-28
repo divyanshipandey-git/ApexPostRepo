@@ -12,17 +12,19 @@
 
 **Measurements:**
 
-| Attempt | ZXing (screen) | ZXing (paper) | BarcodeScanning.Native.Maui |
-|---|---|---|---|
-| 1 | 17 seconds | Not tested | Not tested |
-| 2 | 19 seconds | Not tested | Not tested |
-| 3 | 19 seconds | Not tested | Not tested |
+| Test | ZXing – screen poster | ZXing – paper poster |
+|---|---|---|
+| Attempt 1 | 17 s | Not tested |
+| Attempt 2 | 19 s | Not tested |
+| Attempt 3 | 19 s | Not tested |
 
 *The ZXing timings include opening the camera and scanning in the emulator.*
 
 **Additional observation:** I also checked the generated label using my phone's own scanner, and it was readable on the screen. I could not test a printed paper label because I was working in a VM without a printer or connected phone.
 
 **Windows support:** Camera scanning is replaced with manual tracking number entry on Windows.
+
+**Measurement note:** I measured the scanning time using a poster displayed in the Android emulator camera. Each measurement includes the camera start-up time and the time taken to scan the barcode.
 
 **Screenshot:** docs/week9/uc1-scanner-light.png, docs/week9/uc1-scanner-manual-light.png, docs/week9/uc1-scanner-label-light.png, docs/week9/uc1-scan-result-light.png
 
@@ -187,7 +189,7 @@ This allows users to continue with the main workflow even when some device featu
 
 * D1 – Barcode Library: I selected ZXing.Net.Maui because it supports both barcode scanning and generation. I tested the generated label using my phone's scanner, and it was readable on screen. I preferred using one library, although I have not compared its internal decoding speed with the other library.
 * D2 – Photo Quality: I kept the photo size at 1280 pixels with quality 75. The original photo was 64,418 bytes and the compressed photo was 13,482 bytes. I accepted some loss in image quality to save storage space.
-* D3 – GPS: I selected Medium accuracy as the default and kept High accuracy as an option. In my emulator test, Medium accuracy took 8.0, 5.7 and 4.9 seconds with 5 metres of reported accuracy. I accepted slightly lower precision in exchange for a quicker position.
+* D3 – GPS: I selected Medium accuracy as the default and kept High accuracy as an option. In my emulator test, Medium accuracy took 4.7, 7.1 and 5.2 seconds with 5 metres of reported accuracy. I tested both Medium and High accuracy settings. Both showed the same 5 m accuracy, and I did not observe a clear difference in the time taken to get a location fix.
 * D4 – Permissions: I requested camera and location permissions only when their features were used. I also tested permission denial and provided an option to open settings after permanent denial. This means users may see permission requests at different stages instead of all at once.
 * D5 – CSV Import: I allowed valid rows to import even when some rows contained errors. My sample import processed 9 valid rows and 5 invalid rows. I accepted additional error-handling logic to avoid stopping the complete import because of a few incorrect records.
 * D6 – Object or ID: I passed the complete dispatch bag object to the summary page and used only the tracking number for other navigation. This avoids passing unnecessary data, although reloading data requires an additional operation.
