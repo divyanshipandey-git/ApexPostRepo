@@ -1,0 +1,12 @@
+[
+  { "name": "ApexPost Bath Central",      "city": "Bath",      "latitude": 51.3811, "longitude": -2.3590, "address": "12 Pulteney Road, Bath",         "phone": "+44 1225 555 0101", "hours": "Mon-Sat 08:00-18:00" },
+  { "name": "ApexPost Derby Depot",       "city": "Derby",     "latitude": 52.9225, "longitude": -1.4746, "address": "4 Siddals Road, Derby",           "phone": "+44 1332 555 0102", "hours": "Mon-Fri 07:00-19:00" },
+  { "name": "ApexPost Leeds Hub",         "city": "Leeds",     "latitude": 53.8008, "longitude": -1.5491, "address": "21 Wellington Street, Leeds",     "phone": "+44 113 555 0103",  "hours": "Mon-Sat 07:00-20:00" },
+  { "name": "ApexPost York Counter",      "city": "York",      "latitude": 53.9591, "longitude": -1.0815, "address": "8 Micklegate, York",              "phone": "+44 1904 555 0104", "hours": "Mon-Sat 09:00-17:30" },
+  { "name": "ApexPost Cardiff Bay",       "city": "Cardiff",   "latitude": 51.4816, "longitude": -3.1791, "address": "30 Bute Street, Cardiff",         "phone": "+44 29 5550 0105",  "hours": "Mon-Fri 08:00-18:00" },
+  { "name": "ApexPost Oxford Point",      "city": "Oxford",    "latitude": 51.7520, "longitude": -1.2577, "address": "5 Cowley Road, Oxford",           "phone": "+44 1865 555 0106", "hours": "Mon-Sat 08:30-18:00" },
+  { "name": "ApexPost Manchester North",  "city": "Manchester","latitude": 53.4808, "longitude": -2.2426, "address": "17 Oldham Street, Manchester",    "phone": "+44 161 555 0107",  "hours": "Mon-Sun 07:00-21:00" },
+  { "name": "ApexPost Bristol Docks",     "city": "Bristol",   "latitude": 51.4545, "longitude": -2.5879, "address": "2 Welsh Back, Bristol",           "phone": "+44 117 555 0108",  "hours": "Mon-Fri 07:30-18:30" },
+  { "name": "ApexPost Birmingham Gate",   "city": "Birmingham","latitude": 52.4862, "longitude": -1.8904, "address": "44 New Street, Birmingham",       "phone": "+44 121 555 0109",  "hours": "Mon-Sat 07:00-19:30" },
+  { "name": "ApexPost Nottingham Square", "city": "Nottingham","latitude": 52.9548, "longitude": -1.1581, "address": "9 Victoria Street, Nottingham",   "phone": "+44 115 555 0110",  "hours": "Mon-Sat 08:00-18:00" }
+]

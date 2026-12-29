@@ -16,6 +16,8 @@ secrets.json
 !**/appsettings.*.json
 # launch profiles hold only local URLs, no secrets: keep them so a fresh clone runs on the documented ports
 !**/launchSettings.json
+# the branch list the nearest-branch finder reads (fictional data, no secrets)
+!**/Resources/Raw/branches.json
 # environment files that could carry real values stay out of git
 appsettings.Production.json
 appsettings.*.local.json
