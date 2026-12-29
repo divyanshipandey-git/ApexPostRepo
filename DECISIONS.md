@@ -25,7 +25,9 @@ In my emulator testing, the scanning attempts took 17, 19 and 19 seconds, includ
 
 I also did one extra scan of `APX-20260102`, which took 1.4 seconds. I have kept this separate from the three main measurements.
 
-**Additional observation:** The phone successfully scanned the labels displayed on my laptop screen. I did not test a printed paper label, so I cannot compare screen-based and printed-label scanning.
+**Additional observation:** I also tested scanning a PDF barcode label displayed on my laptop screen. When the label was flat and fully visible, the phone scanned it in about 1.3 to 1.4 seconds. When I tilted the label or part of it was cut off, scanning took longer, around 3.7 to 9 seconds. This showed that keeping the barcode flat and fully visible made scanning faster. These were screen scans, not printed paper tests.
+
+**Evidence:** phone-scan-laptop-pdf-0101-try1-1.3s,phone-scan-laptop-pdf-0101-try2-7.0s, phone-scan-laptop-pdf-0102-try1-1.4s etc.. which are in docs/week9 folder.
 
 **Windows support:** Camera scanning is replaced with manual tracking number entry on Windows.
 
@@ -86,7 +88,7 @@ Photos are stored in the application's private data folder and automatically del
 
 **My decision:** I selected Medium accuracy as the default and kept High accuracy available in Settings. In my emulator tests, the location fix times were mostly between 4 and 8 seconds. The outdoor Medium readings were 4.7, 7.1 and 5.2 seconds, giving an average of around 5.7 seconds. Medium and High did not show a clear difference in my tests.
 
-I also tested GPS on my physical phone. I checked the returned locations during these tests and found the locations accurate for the places I tested. The reported accuracy values were different between readings, so I have recorded the actual readings rather than assigning them to indoor/outdoor or Medium/High categories. I do not remember which individual reading belonged to each condition.
+I also tested GPS on my physical phone. I checked the returned locations during these tests and found the locations accurate for the places I tested. The reported accuracy values were different between readings, so I have recorded the actual readings rather than assigning them to indoor/outdoor or Medium/High categories. I did not record which setting was used for each reading, so I cannot say which reading belongs to which condition.
 
 I kept the timeout at 15 seconds. The slowest phone fix in these tests was 10.5 seconds, so the timeout still gave the app some extra time to obtain a location without making the user wait too long.
 
@@ -173,6 +175,10 @@ I also tested permanent denial on my phone. In that case, Android did not show t
 All 9 valid rows returned HTTP 409 in my emulator/API test because the same file had already been imported before. This showed that duplicate records already present in the file and records already existing on the server are handled separately.
 
 I also tested the sample file on my physical phone using the sample-data build, which uses in-memory data and does not call the API. In that run, 9 records were created and 5 were marked invalid. The invalid records showed the reason they could not be imported.
+
+I also tested the same CSV file on Windows. The result was the same as on my phone, with 9 records ready to import and 5 records marked as unable to import. This gave me the same result on both devices.
+
+Evidence: win-uc5-import-result which is inside docs/week9.
 
 The invalid reasons included:
 
@@ -263,22 +269,22 @@ During my phone test, I added 3 parcels successfully. I also tested duplicate an
 - Camera: Users can enter the tracking number manually instead of scanning.
 - Photo: Users can choose an existing image through the file picker.
 - GPS: The app uses location when the Windows device supports it.
-- File picker and file saver: The CSV import and report export use the Windows file dialogs to choose a file or save the report.
+- File picker and file saver: I tested the CSV file picker on Windows and selected `shipments.csv`. The report export also uses a file dialog, but I did not capture that operation on Windows.
 - Vibration: Windows does not provide the phone vibration feedback, so the colour flash is still used to show whether a scan was accepted or rejected.
 
-**What I saw when running the Windows app:** The scanner showed the manual entry message and opened a shipment from a typed number. "Choose file" opened the Windows file picker. "Take photo" opened the Windows Camera app, but this PC has no camera, so I could not take a photo. "Mark received here" recorded a position with about 7985 m reported accuracy. The CSV import and report file operations use the Windows file dialogs. Vibration is not available on this PC, but the scan result can still be identified from the colour flash.
+**What I saw when running the Windows app:** The scanner showed the manual entry message, and I was able to open a shipment by entering its tracking number. When I selected "Choose file", the Windows file picker opened, and I selected `shipments.csv` for import. The import result showed 9 records ready and 5 that could not be imported. "Take photo" opened the Windows Camera app, but this PC does not have a camera, so I could not take a photo. "Mark received here" recorded a position with about 7985 m reported accuracy. The report export also uses a file dialog, but I did not capture it during my Windows testing. Vibration was not available on this PC, but the colour flash still showed whether a scan was accepted or rejected.
 
 **Trade-off:** The Windows experience is a little different from mobile because some devices do not have a camera or vibration support. The file dialogs and manual entry still let users continue with the main tasks, and the colour flash gives scan feedback without vibration.
 
 **What I would improve:** I would test the file picker and report saving on more Windows devices and make unsupported-feature messages clearer.
 
-**Screenshots:** `docs/week9/win-uc1-scanner-fallback.png`, `docs/week9/win-uc1-manual-entry.png`, `docs/week9/win-uc2-intake-photo-options.png`
+**Screenshots:** `docs/week9/win-uc1-scanner-fallback.png`, `docs/week9/win-uc1-manual-entry.png`, `docs/week9/win-uc2-intake-photo-options.png`, `docs/week9/win-uc5-csv-file-picker.png`, `docs/week9/win-uc5-import-result.png`
 
 ---
 
 ## My Overall Summary
 
-* **D1 – Barcode Library:** I selected ZXing.Net.Maui because it supports both barcode scanning and generation. On my phone, the three scans took 2.4, 1.5 and 5.2 seconds, with an average of 3 seconds. The emulator scans took 17, 19 and 19 seconds. I did not test printed labels or the other library.
+* **D1 – Barcode Library:** I selected ZXing.Net.Maui because it supports both barcode scanning and generation. On my phone, the three main scans took 2.4, 1.5 and 5.2 seconds, with an average of 3 seconds. I also tested scanning a PDF label from my laptop screen. It was faster when the label was flat and fully visible, and took longer when it was tilted or partly cut off. I did not test printed labels or the other library.
 
 * **D2 – Photo Quality:** I kept the photo size at 1280 pixels with quality 75. In the emulator test, the original photo was 64,418 bytes and the processed photo was 13,482 bytes. On my phone, processed photo sizes ranged from 47 KB to 120 KB. I could not calculate the phone compression ratio because I did not capture the original file sizes.
 
@@ -286,10 +292,10 @@ During my phone test, I added 3 parcels successfully. I also tested duplicate an
 
 * **D4 – Permissions:** I requested camera and location permissions only when their features were used. I tested denied-once and permanent-denial cases on my phone. For the after-reset prompts, I first changed the permission setting to "Ask every time". When permission was permanently denied, the app showed an option to open Android Settings.
 
-* **D5 – CSV Import:** I allowed valid rows to import even when some rows contained errors. In the phone sample-data test, 9 records were created and 5 were marked invalid. In the emulator/API test, all 9 valid rows returned HTTP 409 because the file had already been imported.
+* **D5 – CSV Import:** I allowed valid rows to import even when some rows contained errors. On my phone, 9 records were created and 5 were marked invalid. I also tested the file on Windows, where 9 records were ready to import and 5 could not be imported. In the emulator/API test, all 9 valid rows returned HTTP 409 because the file had already been imported.
 
 * **D6 – Object or ID:** I passed the complete dispatch bag object to the summary page and used only the tracking number for other navigation. This avoids passing unnecessary data, although reloading shipment details requires an additional API call.
 
 * **D7 – Dispatch Bag Rules:** I kept 12 as the default bag limit and made it configurable through Settings. On my phone, 3 parcels were added successfully, while 4 duplicate scans and 1 unknown tracking number were rejected. Accepted scans gave green feedback with a short vibration, while rejected scans gave red feedback with a longer vibration.
 
-* **D8 – Windows Fallback:** I provided manual tracking number entry instead of camera scanning, and file picker and file saver dialogs for CSV import and report export. The Windows app opened the file picker and Windows Camera app, although this PC did not have a camera. GPS was used where supported. Vibration was not available, but the colour flash still showed the scan result. The main workflow remained available, with some differences from mobile.
+* **D8 – Windows Fallback:** I provided manual tracking number entry instead of camera scanning and used the Windows file picker to select the CSV file for import. The import result showed 9 records ready and 5 that could not be imported. The report export also uses a file dialog, but I did not capture it on Windows. The Windows Camera app opened, but this PC did not have a camera. GPS worked with a reported accuracy of about 7985 m. Vibration was not available, but the colour flash still showed the scan result.
