@@ -86,7 +86,7 @@ Photos are stored in the application's private data folder and automatically del
 
 **Options considered:** Medium accuracy, High accuracy, and using the last known location.
 
-**My decision:** I selected Medium accuracy as the default and kept High accuracy available in Settings. In my emulator tests, the location fix times were mostly between 4 and 8 seconds. The outdoor Medium readings were 4.7, 7.1 and 5.2 seconds, giving an average of around 5.7 seconds. Medium and High did not show a clear difference in my tests.
+**My decision:** I selected Medium accuracy as the default and kept High accuracy available in Settings. In my emulator tests, Medium and High did not show a clear difference in location fix time. However, my physical phone tests showed a different result. Medium returned the location almost immediately, but the reported accuracy was around 100 m. High took a little longer but gave a more accurate location. I kept Medium as the default because it is faster and can be useful when an approximate location is enough. However, for recording the exact place where a parcel was received, High accuracy gives better results.
 
 I also tested GPS on my physical phone. I checked the returned locations during these tests and found the locations accurate for the places I tested. The reported accuracy values were different between readings, so I have recorded the actual readings rather than assigning them to indoor/outdoor or Medium/High categories. I did not record which setting was used for each reading, so I cannot say which reading belongs to which condition.
 
@@ -94,9 +94,9 @@ I kept the timeout at 15 seconds. The slowest phone fix in these tests was 10.5 
 
 The app does not use the last known location. I chose this because an old location may not represent the user's current position, which could result in incorrect shipment or branch location details. Two phone readings returned in 0.2 seconds but had accuracy values of about 100 m. These values are much larger, which means those positions were less precise. They look like recent positions that Android returned immediately, rather than a new precise fix.
 
-**Trade-off:** A fresh location may take longer to obtain, but it avoids using an outdated location. The battery-saving benefit of Medium accuracy is the general reason for choosing it, but I did not measure battery consumption.
+**Trade-off:** Medium accuracy is faster and may help save battery, but the location can be less precise. High accuracy takes a few more seconds but gives a more accurate location. For my phone tests, High was better when a more precise parcel location was needed. I did not measure battery consumption, so I cannot compare the actual battery usage of both settings.
 
-**What I would improve:** I would test GPS behaviour on more devices and in different environments, keeping a separate record of the selected accuracy setting and environment for every reading.
+**What I would improve:** I would test both accuracy settings on more devices and at different locations. I would also record the environment and selected accuracy setting for every test so that the results can be compared properly.
 
 **Measurements – Android emulator:**
 
@@ -108,7 +108,7 @@ The following are emulator readings using simulated indoor and outdoor positions
 | 2 | 7.1 s / 5 m | 4.6 s / 5 m | 5.7 s / 5 m | 5.8 s / 5 m |
 | 3 | 5.2 s / 5 m | 6.5 s / 5 m | 6.3 s / 5 m | 5.1 s / 5 m |
 
-*Each result is the fix time in seconds and the reported accuracy in metres, read from the intake page. Averages: outdoors Medium 5.7 s, outdoors High 6.3 s, indoors Medium 5.8 s, indoors High 5.1 s. The times differ by about a second and no pattern shows between Medium and High on the emulator, so on this test the accuracy level made no real difference to speed or accuracy.*
+*Each result is the fix time in seconds and the reported accuracy in metres, read from the intake page. The averages were 5.7 seconds for outdoors Medium, 6.3 seconds for outdoors High, 5.8 seconds for indoors Medium and 5.1 seconds for indoors High. The emulator results did not show a clear difference between Medium and High accuracy. However, the physical phone results showed a noticeable difference, with High giving better accuracy but taking longer to get a location.*
 
 **Screenshots:** `docs/week9/d3-medium-fix-light.png`, `docs/week9/d3-high-fix-light.png`
 
@@ -124,6 +124,30 @@ The following are emulator readings using simulated indoor and outdoor positions
 | 6 | 6.4 s | 16 m |
 
 *The average time across all six readings was 4.1 seconds. The reported accuracy ranged from 15 m to 102 m. The two readings that returned in 0.2 seconds had larger accuracy values (about 100 m), which means they were less precise. They may have been recent positions returned by Android immediately. I have kept all six readings as recorded and have not assigned an environment or accuracy setting to individual rows because I did not record that information separately.*
+
+**Additional phone tests – Medium and High accuracy:**
+
+I performed another test on my physical phone using both Medium and High accuracy settings. All six readings were taken indoors near a window.
+
+| Setting | Try | Fix time | Reported accuracy |
+|---|---:|---:|---:|
+| Medium | 1 | 0.2 s | About 100 m |
+| Medium | 2 | 0.1 s | About 100 m |
+| Medium | 3 | 0.1 s | About 100 m |
+| High | 1 | 3.6 s | About 17 m |
+| High | 2 | 2.5 s | About 17 m |
+| High | 3 | 2.4 s | About 10 m |
+
+**Average results:**
+
+- Medium: About 0.1 seconds with around 100 m accuracy.
+- High: About 2.8 seconds with around 15 m accuracy.
+
+The results show that Medium was much faster, but High gave a more accurate location. High took about 2.7 seconds longer on average, but its reported accuracy was around six times better.
+
+These results were different from my emulator tests, where Medium and High did not show a clear difference in fix time or reported accuracy. This shows that the results can vary between the emulator and a physical phone.
+
+**Phone evidence:** `phone-gps-medium-1.png`, `phone-gps-medium-2.png`, `phone-gps-medium-3.png`, `phone-gps-high-1.png`, `phone-gps-high-2.png`, `phone-gps-high-3.png`
 
 **Phone evidence:** `docs/week9/phone-gps-fix-1.png`, `docs/week9/phone-gps-fix-2.png`, `docs/week9/phone-gps-fix-3.png`, `docs/week9/phone-gps-fix-4.png`, `docs/week9/phone-gps-fix-5.png`, `docs/week9/phone-gps-fix-6.png`
 
@@ -288,7 +312,7 @@ During my phone test, I added 3 parcels successfully. I also tested duplicate an
 
 * **D2 – Photo Quality:** I kept the photo size at 1280 pixels with quality 75. In the emulator test, the original photo was 64,418 bytes and the processed photo was 13,482 bytes. On my phone, processed photo sizes ranged from 47 KB to 120 KB. I could not calculate the phone compression ratio because I did not capture the original file sizes.
 
-* **D3 – GPS:** I selected Medium accuracy as the default and kept High accuracy as an option. The emulator tests showed no clear difference between the two settings. My six phone readings took between 0.2 and 10.5 seconds, with reported accuracy ranging from 15 m to 102 m. The two immediate readings had larger accuracy values, around 100 m, which means they were less precise and may have been recent positions returned by Android.
+* **D3 – GPS:** I kept Medium accuracy as the default and High accuracy as an option. In my emulator tests, there was no clear difference between the two settings. However, on my physical phone, Medium returned a location in about 0.1 seconds with around 100 m accuracy, while High took about 2.8 seconds and gave around 15 m accuracy. High was slower but gave a much more precise location. I also kept my earlier six phone readings separately because I had not recorded which setting was used for each of them.
 
 * **D4 – Permissions:** I requested camera and location permissions only when their features were used. I tested denied-once and permanent-denial cases on my phone. For the after-reset prompts, I first changed the permission setting to "Ask every time". When permission was permanently denied, the app showed an option to open Android Settings.
 
