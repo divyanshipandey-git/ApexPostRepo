@@ -12,7 +12,7 @@ Android app screenshots (emulator, Pixel 7 profile, API 36) for the Branch Opera
 | UC6 nearest branch, and the list without distances when location is refused | `uc6-branch-finder-light`, `uc6-location-denied-fallback-light` | `uc6-branch-finder-dark` |
 | UC7 day report: empty, filled, save dialog, saved | `uc7-report-empty-light`, `uc7-report-light`, `uc7-save-dialog-light`, `uc7-report-saved-light` | `uc7-report-dark` |
 
-Windows (the same app run on Windows 11): `win-uc1-scanner-fallback`, `win-uc1-manual-entry`, `win-uc2-intake-photo-options`, `win-uc6-branch-finder`, `win-uc7-report-empty`. The scanner shows a message and a typed tracking number instead of the camera. The intake page keeps Take photo and Choose file, and the position comes from Windows location.
+Windows (the same app run on Windows 11): `win-uc1-scanner-fallback`, `win-uc1-manual-entry`, `win-uc2-intake-photo-options`, `win-uc5-csv-file-picker`, `win-uc5-import-result`, `win-uc6-branch-finder`, `win-uc7-report-empty`. The scanner shows a message and a typed tracking number instead of the camera. The intake page keeps Take photo and Choose file, and the position comes from Windows location. CSV import uses the Windows file dialog: `win-uc5-csv-file-picker` is the Open dialog with `shipments.csv` selected and `win-uc5-import-result` the preview after choosing it (9 ready, 5 cannot be imported). The report Save dialog was not captured on Windows.
 
 Permissions: `perm-camera-prompt-light`, `perm-camera-denied-once-light`, `perm-camera-denied-permanent-light`, `perm-location-prompt-light`, `perm-location-denied-once-light`, `perm-location-denied-permanent-light`.
 
