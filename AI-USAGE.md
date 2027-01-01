@@ -75,6 +75,18 @@ Claude Code (Anthropic) wrote the app (`src/ApexPost.Branch`), `MAUI-DESIGN.md` 
 
 **What I did:** set the scope and the rules for the week (one branch for the app, small commits, no secrets, nothing internal committed), decided what to keep, approved every push and merge, and reviewed the changes before they were pushed.
 
+## Week 10: Offline counter, push alerts and legacy migration
+
+**Tool:** Claude Code (Anthropic), used as a coding assistant. The trainer said the "no AI" declaration does not apply this week.
+
+**Code:** Claude Code wrote the API additions (intake endpoint, idempotency middleware, row version and ETag checks, migration), the Branch app's Couchbase layer, outbox, notifications, Firebase code and settings, the secure token storage, the Courier app (legacy copy, Upgrade Assistant run, manual single-project version), and the tests for them. It ran the builds and tests.
+
+**Documents:** Claude Code wrote `WEEK10-DESIGN.md`, `MIGRATION-ASSESSMENT.md` and the Week 10 parts of the README. The legacy Courier source in `legacy/` was written for this exercise from the description in the brief; it was not built, and the Upgrade Assistant was run on a copy of it.
+
+**`DECISIONS-W10.md`:** my own writing. Claude Code explained what each decision should cover and which measurements were needed; it did not write or edit the file.
+
+**What I did:** set the rules for the week (two branches, small commits, no secrets or personal data in the repository), created the Firebase project, ran the app on the phone, took the screenshots and measurements, and approved every push and merge.
+
 ## Checking
 I read and ran the generated code and can explain it. Every claim in the
 reports comes from a real run on my machine; where something could not be

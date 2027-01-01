@@ -340,3 +340,65 @@ Design, route table and permission flows: [WEEK9-DESIGN.md](WEEK9-DESIGN.md). Th
 * **Theme:** Settings, Theme: System, Light or Dark (System follows the device while the app is open).
 * **CSV import:** import [samples/shipments.csv](samples/shipments.csv) from the dashboard tile. It has 14 rows: valid rows, and rows with a bad tracking number, a zero weight, a missing name, a number repeated inside the file and a declared value that is not a number. A 409 per row appears when a tracking number already exists, so import the file twice, or create `APX-90000001` first.
 * Screenshots and evidence: [docs/week9/](docs/week9/README.md).
+
+## Week 10: Offline counter, push alerts and legacy migration
+
+Repository: https://github.com/divyanshipandey-git/ApexPostRepo. The Branch app and API work is on branch `week10-offline-push-migration` (delivered by pull request); the raw Upgrade Assistant output is on branch `week10-ua-automated`.
+
+Design, diagrams, the OWASP table and service lifetimes: [WEEK10-DESIGN.md](WEEK10-DESIGN.md). Migration: [MIGRATION-ASSESSMENT.md](MIGRATION-ASSESSMENT.md). My own decisions: DECISIONS-W10.md. Evidence (screenshots and logs): `docs/week10/`.
+
+Extra packages (Branch app): Couchbase.Lite 4.1.3, Plugin.Firebase.Core 4.2.0 and Plugin.Firebase.CloudMessaging 4.0.1 (Android only). Courier app: CommunityToolkit.Maui and CommunityToolkit.Mvvm.
+
+### Database migration (new tables)
+
+The API needs the new `Intakes` and `IdempotencyKeys` tables and the row version on `TrackedShipments`. Apply the migration with a connection string from your own configuration (user secrets or `APEXPOST_SQL_CONNECTION`), never a committed one:
+
+```powershell
+dotnet ef database update --project src/ApexPost.Infrastructure --startup-project src/ApexPost.Web
+```
+
+The same change as a script is in `database/schema/ApexPostDb-idempotent.sql`.
+
+### New and changed endpoints
+
+All of them are in [src/ApexPost.Api/ApexPost.Api.http](src/ApexPost.Api/ApexPost.Api.http) (section "Week 10"):
+
+* `POST /api/intakes`: saves a counter intake. Needs the `Idempotency-Key` header (400 without it); the same key returns the first answer again with `Idempotent-Replay: true`. Optional `X-Device-Id`.
+* `POST` and `PATCH` with an `Idempotency-Key` header on any other endpoint are also replayed by the idempotency middleware.
+* `GET /api/v{n}/shipments/{trackingNumber}` returns an `ETag`; `PATCH .../status` accepts `If-Match` and answers `409` with the current version and status when it does not match, and returns the new `ETag` on success.
+
+### Firebase setup (push messages, Android)
+
+`google-services.json` belongs to your own Firebase project and is **never committed** (it is git-ignored). Without it the app still builds and runs; only push messages are unavailable.
+
+1. In the [Firebase Console](https://console.firebase.google.com) create a project and add an **Android** app with the package name `com.apexpost.branch`.
+2. Download `google-services.json` and put it in `src/ApexPost.Branch/Platforms/Android/`. The project file adds it as `GoogleServicesJson` when the file exists. [google-services.sample.json](src/ApexPost.Branch/Platforms/Android/google-services.sample.json) shows the shape with placeholder values.
+3. Build and install the Android app, open **Settings**, turn **Push alerts** on and allow notifications (Android 13 and later ask at this moment). Choose your branch to subscribe to `branch-<city>`.
+4. In the Console open Messaging, create a notification, and add the custom data key `trackingNumber` with an existing tracking number. Send it to the app, or to the topic `branch-<city>`. With the app open it appears as a banner; in the background or closed it appears in the notification shade, and a tap opens that shipment.
+
+Firebase has no Windows support: the Windows build hides the alert settings and says so. Offline storage, the Notifications page and the app's own alerts work on Windows.
+
+### Running the Branch app offline
+
+* Browse shipments once while connected, then switch on airplane mode and restart the app: the lists, details and branch finder still open from the phone (with a "Last updated" line).
+* Creating a shipment, changing a status and saving an intake while offline adds entries to the outbox. The shipment list shows **Waiting to send (n)** with a **Send now** button; the full list is under Settings, **Waiting to send**.
+* When the connection is back the entries are sent oldest first. Each sent change, failure (400), conflict (409) and connection change also appears on the Notifications page.
+
+### Courier app
+
+`src/ApexPost.Courier` is the .NET MAUI version of the old courier app (Today's deliveries, Mark as delivered, Share summary; six deliveries from an embedded file, no sign-in). The old Xamarin.Forms source is kept in `legacy/` only as the starting point for the migration.
+
+```powershell
+dotnet build src/ApexPost.Courier -f net10.0-android
+dotnet run --project src/ApexPost.Courier -f net10.0-windows10.0.19041.0
+```
+
+### Tests
+
+```powershell
+dotnet test tests/ApexPost.IntegrationTests
+dotnet test tests/ApexPost.Branch.Tests
+```
+
+The integration tests include the intake, idempotency and conflict cases; the Branch tests cover the outbox processor, retry rules, cache masking and token storage.
+

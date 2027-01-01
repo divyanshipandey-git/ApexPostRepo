@@ -120,7 +120,7 @@ sandbox, on `allowBackup="false"`, and on keeping the personal data out of it.
 |---|---|---|
 | M1 Improper credential usage | JWT, FCM token, Firebase `google-services.json` | JWT only in memory and SecureStorage; FCM token shown as the last 6 characters and never logged; `google-services.json` is git-ignored, only `google-services.sample.json` with placeholders is committed; no key in the source |
 | M9 Insecure data storage | Couchbase cache, Preferences, backups | masked cache (see section 3), tokens not in Preferences, `allowBackup="false"` and extraction rules, the outbox holds business data only |
-| M10 Insufficient cryptography | stored secrets, transport | the token is protected by the Android Keystore through SecureStorage; the app does no home-made encryption; traffic to the API is HTTPS (cleartext is allowed only for the emulator alias 10.0.2.2 in `network_security_config.xml`) |
+| M10 Insufficient cryptography | stored secrets, transport | the token is protected by the Android Keystore through SecureStorage; the app does no home-made encryption; cleartext HTTP is allowed only for the emulator alias 10.0.2.2 (`network_security_config.xml`); every other host must use HTTPS |
 
 ## 5. Service lifetimes
 
