@@ -1,5 +1,6 @@
 using ApexPost.Branch.Helpers;
 using ApexPost.Branch.Services;
+using ApexPost.Branch.Services.Security;
 using ApexPost.Branch.ViewModels;
 using ApexPost.Branch.Views;
 using CommunityToolkit.Maui;
@@ -41,6 +42,9 @@ public static class MauiProgram
     // through the constructor. The data service is created once; the typed client inside it is built by ApiClientFactory.
     private static void RegisterServices(IServiceCollection services)
     {
+        services.AddSingleton<ISecureStore, MauiSecureStore>();
+        services.AddSingleton<ILegacySettings, MauiLegacySettings>();
+        services.AddSingleton<TokenStorageService>();
         services.AddSingleton<SessionState>();
         services.AddSingleton<ShipmentChangeNotifier>();
 
