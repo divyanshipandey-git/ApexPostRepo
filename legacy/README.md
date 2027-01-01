@@ -10,4 +10,4 @@ embedded in the assembly, so there is no API and no sign-in.
 | `ApexPost.Courier.Android` | classic (non-SDK) | MonoAndroid 11 (Xamarin.Android) |
 
 This folder is kept as the starting point and is **not built**: the Xamarin workloads are not installed for Visual Studio 2026 or the
-.NET 10 SDK. Nothing outside `legacy/` may reference `Xamarin.*` (see `MIGRATION-ASSESSMENT.md`).
+.NET 10 SDK. The migrated app in `src/` must not reference `Xamarin.*` (see `MIGRATION-ASSESSMENT.md`).

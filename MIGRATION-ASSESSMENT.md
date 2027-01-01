@@ -44,7 +44,7 @@ from an embedded JSON file, so there is no API and no sign-in.
 | 1 | `Device.BeginInvokeOnMainThread` | `DeliveriesViewModel.cs`: 2 | `MainThread.BeginInvokeOnMainThread` (or `IDispatcher`) | Upgrade Assistant may rename it; check by hand |
 | 2 | `Device.StartTimer` | `DeliveriesViewModel.cs`: 1 | `IDispatcherTimer` from `Dispatcher.CreateTimer()` | Manual |
 | 3 | `Device.RuntimePlatform` / `Device.Android` | `DeliveryDetailsPage.xaml.cs`: 2 | `DeviceInfo.Platform == DevicePlatform.Android` | Manual |
-| 4 | `Color.FromHex` | `App.xaml.cs`: 1, `Delivery.cs`: 1, `DeliveryDetailsPage.xaml.cs`: 1 | `Color.FromArgb` | Manual (the tool does not know the rename) |
+| 4 | `Color.FromHex` | `App.xaml.cs`: 1, `Delivery.cs`: 1, `DeliveryDetailsPage.xaml.cs`: 1 | `Color.FromArgb` | Upgrade Assistant (it did this one) |
 | 5 | `RelativeLayout` with constraint expressions | `DeliveriesPage.xaml`: 9 | `Grid` with two rows | Manual |
 | 6 | `Frame` | `DeliveriesPage.xaml`: 2, `DeliveryDetailsPage.xaml`: 1 | `Border` with a `RoundRectangle` stroke shape | Manual |
 | 7 | `ListView` with `ViewCell` and pull to refresh | `DeliveriesPage.xaml`: 2 | `CollectionView` inside a `RefreshView` | Manual |
@@ -74,3 +74,124 @@ from an embedded JSON file, so there is no API and no sign-in.
 | Three projects: shared .NET Standard library, Android head (and an iOS head) | One SDK-style project with `<TargetFrameworks>`, platform code under `Platforms/<platform>` |
 | `FormsAppCompatActivity`, `Forms.Init` | `MauiAppCompatActivity`, `MauiProgram.CreateMauiApp` |
 | `[assembly: Dependency]` services in the head project | partial classes in `Platforms/` or `#if` blocks, registered in `MauiProgram` |
+
+## Part E: Upgrade Assistant and manual conversion
+
+The converted copies are: the Upgrade Assistant result on branch `week10-ua-automated` (folder `automated/`), and the hand-written
+single project `src/ApexPost.Courier` on the main Week 10 branch.
+
+### E-1 Running the tool
+
+`upgrade-assistant` 1.0.518 was installed with `dotnet tool install -g upgrade-assistant`. On branch `week10-ua-automated` the
+legacy solution was copied to `automated/ApexPost.Courier.Automated/` (one commit), then the tool was run on it and its output was
+committed unchanged as a second commit, together with the console output in `docs/week10/upgrade-assistant-log.txt`.
+
+* The tool refused the `.sln` ("Project path is invalid"), so it was run once per project.
+* `ApexPost.Courier` (shared library): **succeeded** (16 steps succeeded, 0 failed, 6 skipped).
+* `ApexPost.Courier.Android` (classic Xamarin.Android project): **failed** to load; the stack trace is kept at the end of the log.
+  It is left untouched in the automated copy.
+
+### E-2 What the tool changed
+
+`git diff --stat` over the copy: 12 files changed, 70 insertions, 30 deletions (the tool's whole output is one commit).
+
+| Area | Change |
+|---|---|
+| Project format | stays SDK-style; `netstandard2.0` became a MAUI class library with `UseMaui` and `SingleProject` |
+| Target frameworks | `net8.0-ios;net8.0-android;net8.0` plus `net8.0-windows10.0.19041.0` on Windows (not `net10.0`: this version of the tool stops at net8.0) |
+| Packages removed | `Xamarin.Forms`, `Xamarin.Essentials`, `Xamarin.CommunityToolkit` |
+| Packages added | `Microsoft.Maui.Controls` (`$(MauiVersion)`), `Microsoft.Maui.Controls.Compatibility`, `CommunityToolkit.Maui` 5.3.0; `Newtonsoft.Json` raised to 13.0.4 |
+| XAML namespaces | `http://xamarin.com/schemas/2014/forms` changed to `http://schemas.microsoft.com/dotnet/2021/maui` in all 3 files; the `xct` namespace changed to the CommunityToolkit.Maui one |
+| C# namespaces | `using Xamarin.Forms;` replaced by `Microsoft.Maui`, `Microsoft.Maui.Controls`, `Microsoft.Maui.Controls.Compatibility`, `Microsoft.Maui.Graphics`; `Xamarin.Forms.Xaml` by `Microsoft.Maui.Controls.Xaml` |
+| Code | `Color.FromHex` to `Color.FromArgb` (3 places), `Color.White` to `Colors.White`; `// TODO` comments on `Device.StartTimer` and `Device.RuntimePlatform` |
+| New file | `MauiProgramExtensions.cs` (a `UseSharedMauiApp` extension that refers to an `AppShell` the app does not have) |
+
+### E-3 What it left for you
+
+The committed result does not build. Two builds are recorded in `docs/week10/build-automated.txt`.
+
+1. As committed (`-f net8.0-android`): restore fails with **3 errors, 0 warnings** and nothing is compiled.
+   `NETSDK1202` x2 (the net8.0 iOS and Android workloads are out of support in the .NET 10 SDK) and `NU1015` x1 (`Microsoft.Maui.Controls`
+   has no version because `MauiVersion` is not set outside a MAUI head project).
+2. To see the code errors, a second build overrides the framework, the MAUI version and the repository-wide "warnings as errors" setting
+   on the command line only (no file edited): **5 errors and 30 warnings**.
+
+| Code | Count | Meaning |
+|---|---|---|
+| CS0122 | 2 | `MessagingCenter` is inaccessible: MAUI hides it; use `WeakReferenceMessenger` |
+| CS0246 | 2 | `AppShell` not found: the generated `MauiProgramExtensions` assumes a Shell that the app does not have |
+| CS1061 | 1 | `UseMauiCommunityToolkit` not found: the toolkit version the tool chose does not match the MAUI version |
+
+Warnings by code: CS0618 x12 (obsolete controls and APIs such as `Frame`, `ListView`, `Device.*`, layout options), CS8618 x7,
+CS8625 x2, CS8602 x2, CS8612 x1, CS8604 x1 (nullable), CS0612 x5 (obsolete without a message). With only 5 errors, the "first 20"
+are all of them.
+
+What the tool left for a person: the `RelativeLayout` (9 lines), `Frame` (3), `ListView` (2), `MessagingCenter` (2), `DependencyService.Get`
+(3 plus 3 `[assembly: Dependency]`), `*AndExpand` (5), `Acr.UserDialogs` (6 lines), `Device.BeginInvokeOnMainThread` (2),
+`Device.StartTimer` (2, with a TODO), `Device.RuntimePlatform` (3, with a TODO), `Application.MainPage` (2) and the whole Android head
+(16 `Xamarin.` references, still a classic project).
+
+### E-4 Manual conversion and "Automated vs manual"
+
+`src/ApexPost.Courier` is a new single .NET 10 MAUI project (Android and Windows). The project file was written by hand.
+
+| | Automated (`automated/.../ApexPost.Courier.csproj`) | Manual (`src/ApexPost.Courier/ApexPost.Courier.csproj`) |
+|---|---|---|
+| Structure | library project plus the untouched Android head | one project, `Platforms/Android` and `Platforms/Windows` |
+| `TargetFrameworks` | `net8.0-ios;net8.0-android;net8.0` (+ windows) | `net10.0-android` (+ `net10.0-windows10.0.19041.0` on Windows) |
+| `OutputType` | `Library` | `Exe` |
+| `UseMaui` / `SingleProject` | yes / yes | yes / yes |
+| `ApplicationId`, version | none (no `ApplicationId`, no `ApplicationDisplayVersion`) | `com.apexpost.courier`, `2.0` / `2` |
+| `MauiIcon`, `MauiSplashScreen`, `MauiFont`, `MauiImage` | none | all four, plus `OpenSans` fonts |
+| Packages | Microsoft.Maui.Controls, **Controls.Compatibility**, CommunityToolkit.Maui 5.3.0, Newtonsoft.Json, **Acr.UserDialogs** | Microsoft.Maui.Controls, CommunityToolkit.Maui 16.0.0, CommunityToolkit.Mvvm 8.4.2 |
+| `SupportedOSPlatformVersion` | Android 21, iOS 11, Mac Catalyst 13.1, Tizen 6.5 | Android 24, Windows 10.0.17763 |
+| Builds? | no (see E-3) | yes, Android and Windows, 0 errors and 0 warnings |
+
+I continued with the manual project. The automated result was a useful list of what changes (namespaces, package names), but it kept
+the three-project layout, left every old control in place behind `Controls.Compatibility`, kept two packages with no MAUI version,
+and cannot be built without further edits.
+
+### E-5 Namespaces and old APIs
+
+| Old | New | Where |
+|---|---|---|
+| `Frame` | `Border` with `RoundRectangle` | `DeliveriesPage.xaml`, `DeliveryDetailsPage.xaml` |
+| `RelativeLayout` | `Grid` with two rows | `DeliveriesPage.xaml` |
+| `ListView` + `ViewCell` + pull to refresh | `RefreshView` + `CollectionView` | `DeliveriesPage.xaml` |
+| `Device.BeginInvokeOnMainThread` | `MainThread.BeginInvokeOnMainThread` (and plain code that already runs on the UI thread) | `DeliveriesViewModel.cs` |
+| `Device.StartTimer` | `IDispatcher.CreateTimer()` (`IDispatcherTimer`), started and stopped by the page | `DeliveriesViewModel.cs` |
+| `Device.RuntimePlatform` | `DeviceInfo.Current.Platform == DevicePlatform.Android` | `DeliveryDetailsViewModel.cs` |
+| `Color.FromHex` | `Color.FromArgb` | `Delivery.cs` |
+| `Application.MainPage = ...` | `CreateWindow` override | `App.xaml.cs` |
+| `*AndExpand` | removed; a `Grid` row that takes the rest of the space | both pages |
+| `Acr.UserDialogs` | `Shell.Current.DisplayAlertAsync` | `DeliveryDetailsViewModel.cs` |
+| `Newtonsoft.Json` | `System.Text.Json` | `DeliveryRepository.cs`, `Delivery.cs` |
+
+Check, run from the repository root after the conversion:
+
+```
+git grep -n "Xamarin\." -- src
+(no output)
+git grep -n "DependencyService\|MessagingCenter\|Device\.\|Color.FromHex\|RelativeLayout\|<Frame\|<ListView\|MainPage" -- src/ApexPost.Courier
+(no output)
+```
+
+All three XAML files in `src/ApexPost.Courier` use `http://schemas.microsoft.com/dotnet/2021/maui`. The Android build of the migrated
+app (`docs/week10/build-final.txt`) succeeds with 0 errors and 0 warnings and the project has no Xamarin package.
+
+## Part F: DependencyService replaced by dependency injection
+
+**F-1.** `git grep -n "DependencyService\|\[assembly: Dependency" -- src` returns nothing.
+
+**F-2.** The three interfaces stay (`IToastService`, `IDeviceInfoService`, `IFileShareService`) and are registered in `MauiProgram`.
+`ToastService` uses the CommunityToolkit.Maui toast, `FileShareService` uses `Share.Default.RequestAsync`, and `DeviceInfoService`
+wraps `DeviceInfo`; its platform-specific line is a partial method implemented in `Platforms/Android/DeviceInfoService.Android.cs`
+and `Platforms/Windows/DeviceInfoService.Windows.cs`.
+
+**F-3.** View models and pages take what they need in their constructors. `Shell` builds the pages from the service provider
+(`ContentTemplate="{DataTemplate views:DeliveriesPage}"` for the first page and `Routing.RegisterRoute` for the details page).
+There is no `new SomeViewModel()` in code-behind and no `IPlatformApplication.Current.Services` lookup. Shell's own static
+(`Shell.Current`) is used for navigation and for the confirmation dialog.
+
+**F-4.** Lifetimes and the messenger replacement are in `WEEK10-DESIGN.md`. `MessagingCenter` became `WeakReferenceMessenger`;
+`DeliveriesViewModel` registers in `Start()` when the page appears and calls `UnregisterAll` in `Stop()` when it goes away.

@@ -1,0 +1,11 @@
+> dotnet build src/ApexPost.Courier -f net10.0-android --no-incremental
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Sonar: (ApexPost.Courier.csproj) The analysis targets file not found: F:\DotNetTraining\Day1\ApexPost.CounterPlatform\.sonarqube\bin\targets\SonarQube.Integration.targets
+  ApexPost.Courier -> F:\DotNetTraining\Day1\ApexPost.CounterPlatform\src\ApexPost.Courier\bin\Debug\net10.0-android\ApexPost.Courier.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:01:22.01
