@@ -32,3 +32,21 @@ public sealed class ValidationException : Exception
 {
     public ValidationException(string message) : base(message) { }
 }
+
+/// <summary>
+/// Exception thrown when the version a client sent (If-Match) is not the current version of the shipment.
+/// The answer is a 409 that carries the current version and status so the client can show both sides.
+/// </summary>
+public sealed class VersionConflictException : Exception
+{
+    public VersionConflictException(string trackingNumber, string currentVersion, string currentStatus)
+        : base($"Shipment {trackingNumber} was changed on the server after the copy you changed.")
+    {
+        CurrentVersion = currentVersion;
+        CurrentStatus = currentStatus;
+    }
+
+    public string CurrentVersion { get; }
+
+    public string CurrentStatus { get; }
+}

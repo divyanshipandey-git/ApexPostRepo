@@ -37,6 +37,12 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             Instance = httpContext.Request.Path
         };
 
+        if (exception is VersionConflictException versionConflict)
+        {
+            problemDetails.Extensions["currentVersion"] = versionConflict.CurrentVersion;
+            problemDetails.Extensions["currentStatus"] = versionConflict.CurrentStatus;
+        }
+
         // Add trace ID for debugging
         problemDetails.Extensions["traceId"] = httpContext.TraceIdentifier;
 
@@ -57,6 +63,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         return exception switch
         {
             NotFoundException => (StatusCodes.Status404NotFound, "Resource Not Found", exception.Message, "https://tools.ietf.org/html/rfc7231#section-6.5.4"),
+            VersionConflictException => (StatusCodes.Status409Conflict, "Conflict", exception.Message, "https://tools.ietf.org/html/rfc7231#section-6.5.8"),
             ConflictException => (StatusCodes.Status409Conflict, "Conflict", exception.Message, "https://tools.ietf.org/html/rfc7231#section-6.5.8"),
             ForbiddenException => (StatusCodes.Status403Forbidden, "Forbidden", exception.Message, "https://tools.ietf.org/html/rfc7231#section-6.5.3"),
             // A missing or malformed request body: a client error, not a server fault. The exception text is not echoed back.

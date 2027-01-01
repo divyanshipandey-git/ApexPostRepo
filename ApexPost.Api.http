@@ -546,3 +546,63 @@ Authorization: Bearer {{courierToken}}
 Content-Type: application/json
 
 { "scans": [ { "scanId": "scan::00000000-0000-4000-8000-000000000002", "scanType": "Pickup", "courierId": "COURIER-001", "location": "Depot", "scannedAtUtc": "2026-11-10T10:00:00Z" } ] }
+
+### ============================================================================
+### WEEK 10 - offline outbox endpoints (every write carries an Idempotency-Key)
+### ============================================================================
+
+### POST intake - success (201). Send it twice with the same key: the second answer is the first one again
+###   (header Idempotent-Replay: true) and the Intakes table still has one row.
+POST {{baseUrl}}/api/intakes
+Authorization: Bearer {{courierToken}}
+Idempotency-Key: 5b0c6d1e-3f3a-4c63-9a1b-0d0e3b7f0a11
+X-Device-Id: 0f8fad5bd9cb469fa16570867728950e
+Content-Type: application/json
+
+{
+  "trackingNumber": "APX-20260101",
+  "condition": "Good",
+  "notes": "Box is dry",
+  "latitude": 51.5072,
+  "longitude": -0.1276,
+  "accuracyMeters": 12.5,
+  "capturedAtUtc": "2026-12-30T10:00:00Z"
+}
+
+### POST intake - failure (400, condition is not Good, Damaged, Opened or Wet)
+POST {{baseUrl}}/api/intakes
+Authorization: Bearer {{courierToken}}
+Idempotency-Key: 5b0c6d1e-3f3a-4c63-9a1b-0d0e3b7f0a12
+Content-Type: application/json
+
+{ "trackingNumber": "APX-20260101", "condition": "Broken", "capturedAtUtc": "2026-12-30T10:00:00Z" }
+
+### POST intake - failure (404 unknown shipment)
+POST {{baseUrl}}/api/intakes
+Authorization: Bearer {{courierToken}}
+Idempotency-Key: 5b0c6d1e-3f3a-4c63-9a1b-0d0e3b7f0a13
+Content-Type: application/json
+
+{ "trackingNumber": "APX-99999999", "condition": "Good", "capturedAtUtc": "2026-12-30T10:00:00Z" }
+
+### GET shipment - the ETag response header is the version to send back as If-Match
+GET {{baseUrl}}/api/v2/shipments/APX-20260101
+Authorization: Bearer {{courierToken}}
+
+### PATCH status with Idempotency-Key and If-Match - success (204) when the version is still current
+PATCH {{baseUrl}}/api/v2/shipments/APX-20260101/status
+Authorization: Bearer {{courierToken}}
+Idempotency-Key: 5b0c6d1e-3f3a-4c63-9a1b-0d0e3b7f0a14
+If-Match: "AAAAAAAAB9E="
+Content-Type: application/json
+
+{ "status": "PickedUp" }
+
+### PATCH status - failure (409, the shipment changed on the server: the answer has currentVersion and currentStatus)
+PATCH {{baseUrl}}/api/v2/shipments/APX-20260101/status
+Authorization: Bearer {{courierToken}}
+Idempotency-Key: 5b0c6d1e-3f3a-4c63-9a1b-0d0e3b7f0a15
+If-Match: "AAAAAAAAAAA="
+Content-Type: application/json
+
+{ "status": "PickedUp" }

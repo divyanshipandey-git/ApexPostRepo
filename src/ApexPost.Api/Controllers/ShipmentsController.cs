@@ -77,7 +77,11 @@ public sealed class ShipmentsController : ControllerBase
     [ProducesResponseType<ShipmentDetail>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ShipmentDetail>> GetShipmentV1(string trackingNumber, CancellationToken cancellationToken)
-        => await _shipments.GetShipmentAsync(trackingNumber, cancellationToken, ScanVisibility.RestrictTo(User));
+    {
+        var detail = await _shipments.GetShipmentAsync(trackingNumber, cancellationToken, ScanVisibility.RestrictTo(User));
+        await AddEtagAsync(trackingNumber, cancellationToken);
+        return detail;
+    }
 
     /// <summary>Get one shipment with nested recipient and latest scan (v2).</summary>
     /// <param name="trackingNumber">Tracking number in format APX-NNNNNNNN.</param>
@@ -88,7 +92,15 @@ public sealed class ShipmentsController : ControllerBase
     [ProducesResponseType<V2ShipmentDetail>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<V2ShipmentDetail>> GetShipmentV2(string trackingNumber, CancellationToken cancellationToken)
-        => await _shipments.GetShipmentV2Async(trackingNumber, cancellationToken, ScanVisibility.RestrictTo(User));
+    {
+        var detail = await _shipments.GetShipmentV2Async(trackingNumber, cancellationToken, ScanVisibility.RestrictTo(User));
+        await AddEtagAsync(trackingNumber, cancellationToken);
+        return detail;
+    }
+
+    /// <summary>The ETag is the row version of the shipment. A client sends it back as If-Match when it changes the status.</summary>
+    private async Task AddEtagAsync(string trackingNumber, CancellationToken cancellationToken)
+        => Response.Headers.ETag = "\"" + await _shipments.GetVersionAsync(trackingNumber, cancellationToken) + "\"";
 
     // ---------------------------------------------------------------- create
 
@@ -180,7 +192,9 @@ public sealed class ShipmentsController : ControllerBase
     public async Task<IActionResult> UpdateShipmentStatus(
         string trackingNumber, [FromBody] UpdateStatusRequest request, CancellationToken cancellationToken)
     {
-        await _shipments.UpdateShipmentStatusAsync(trackingNumber, request, cancellationToken);
+        // Optional If-Match header: the ETag the client got from GET. A different version answers 409 with the current one.
+        var ifMatch = Request.Headers.IfMatch.ToString().Trim().Trim('"');
+        await _shipments.UpdateShipmentStatusAsync(trackingNumber, request, cancellationToken, ifMatch);
         return NoContent();
     }
 
