@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<svg xmlns="http://www.w3.org/2000/svg" width="456" height="456" viewBox="0 0 456 456" version="1.1">
+  <!-- A parcel with a tape strip: the ApexPost mark -->
+  <path d="M228 110 L330 160 L330 290 L228 340 L126 290 L126 160 Z" fill="#FFFFFF" />
+  <path d="M228 110 L330 160 L228 210 L126 160 Z" fill="#CBD5E1" />
+  <path d="M228 210 L228 340" stroke="#F59E0B" stroke-width="22" fill="none" />
+  <path d="M177 135 L279 185" stroke="#F59E0B" stroke-width="22" fill="none" />
+</svg>

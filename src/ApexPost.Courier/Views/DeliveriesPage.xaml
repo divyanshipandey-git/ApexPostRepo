@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ApexPost.Courier.ViewModels"
+             xmlns:models="clr-namespace:ApexPost.Courier.Models"
+             x:Class="ApexPost.Courier.Views.DeliveriesPage"
+             x:DataType="vm:DeliveriesViewModel"
+             Title="Today's deliveries"
+             BackgroundColor="{StaticResource Page}">
+
+    <!-- Replaces the RelativeLayout: a header row and a list row that takes the rest. -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="12" Padding="12">
+        <Border Grid.Row="0" BackgroundColor="{StaticResource Primary}" Padding="14" StrokeThickness="0">
+            <Border.StrokeShape>
+                <RoundRectangle CornerRadius="12" />
+            </Border.StrokeShape>
+            <VerticalStackLayout Spacing="2">
+                <Label Text="{Binding Summary}" TextColor="White" FontSize="18" FontAttributes="Bold" />
+                <Label Text="{Binding ClockText}" TextColor="#DBEAFE" FontSize="12" />
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- Replaces the ListView with ViewCell and IsPullToRefreshEnabled. -->
+        <RefreshView Grid.Row="1" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+            <CollectionView ItemsSource="{Binding Deliveries}" SelectionMode="None" AutomationId="DeliveryList">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:Delivery">
+                        <Border Margin="0,0,0,10" Padding="12" BackgroundColor="White" StrokeThickness="0">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="10" />
+                            </Border.StrokeShape>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DeliveriesViewModel}}, x:DataType=vm:DeliveriesViewModel, Path=OpenCommand}"
+                                                      CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                    <Label Text="{Binding TrackingNumber}" FontAttributes="Bold" />
+                                    <Label Text="{Binding Recipient}" />
+                                    <Label Text="{Binding Address}" FontSize="12" TextColor="#64748B" />
+                                    <Label Text="{Binding Window}" FontSize="12" TextColor="#64748B" />
+                                </VerticalStackLayout>
+                                <Label Grid.Column="1" Text="{Binding StatusText}" TextColor="{Binding StatusColor}" FontAttributes="Bold" VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</ContentPage>
