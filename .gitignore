@@ -18,6 +18,12 @@ secrets.json
 !**/launchSettings.json
 # the branch list the nearest-branch finder reads (fictional data, no secrets)
 !**/Resources/Raw/branches.json
+# Firebase: only the placeholder sample is tracked. The real google-services.json (your own project) and any key file never are.
+!**/google-services.sample.json
+**/google-services.json
+GoogleService-Info.plist
+*.keystore
+*.jks
 # environment files that could carry real values stay out of git
 appsettings.Production.json
 appsettings.*.local.json
