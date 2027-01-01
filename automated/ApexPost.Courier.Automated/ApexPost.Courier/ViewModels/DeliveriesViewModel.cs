@@ -4,7 +4,9 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using ApexPost.Courier.Data;
 using ApexPost.Courier.Models;
-using Xamarin.Forms;
+using Microsoft.Maui.Controls.Compatibility;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui;
 
 namespace ApexPost.Courier.ViewModels
 {
@@ -27,7 +29,8 @@ namespace ApexPost.Courier.ViewModels
             });
 
             // A clock in the header, updated every 30 seconds.
-            Device.StartTimer(TimeSpan.FromSeconds(30), () =>
+            // TODO Xamarin.Forms.Device.StartTimer is no longer supported. Use Microsoft.Maui.Dispatching.DispatcherExtensions.StartTimer instead. For more details see https://learn.microsoft.com/en-us/dotnet/maui/migration/forms-projects#device-changes
+                        Device.StartTimer(TimeSpan.FromSeconds(30), () =>
             {
                 ClockText = "Updated " + DateTime.Now.ToString("HH:mm");
                 return true;

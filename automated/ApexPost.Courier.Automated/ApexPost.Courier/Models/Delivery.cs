@@ -1,5 +1,7 @@
 using Newtonsoft.Json;
-using Xamarin.Forms;
+using Microsoft.Maui.Controls.Compatibility;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui;
 
 namespace ApexPost.Courier.Models
 {
@@ -30,6 +32,6 @@ namespace ApexPost.Courier.Models
         public string StatusText => Delivered ? "Delivered" : "On the way";
 
         [JsonIgnore]
-        public Color StatusColor => Delivered ? Color.FromHex("#2E7D32") : Color.FromHex("#E65100");
+        public Color StatusColor => Delivered ? Color.FromArgb("#2E7D32") : Color.FromArgb("#E65100");
     }
 }
