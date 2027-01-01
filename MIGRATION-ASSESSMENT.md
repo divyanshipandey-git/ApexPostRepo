@@ -53,8 +53,8 @@ from an embedded JSON file, so there is no API and no sign-in.
 | 10 | `*AndExpand` layout options (`FillAndExpand`, `CenterAndExpand`, `EndAndExpand`) | `DeliveriesPage.xaml`: 2, `DeliveryDetailsPage.xaml`: 3 | Plain `Fill`, `Center`, `End`, with a `Grid` row that takes the leftover space | Manual (the tool does not change layout) |
 | 11 | `DependencyService.Get` / `[assembly: Dependency]` | `DeliveryDetailsViewModel.cs`: 3, Android services: 3 | Constructor injection with services registered in `MauiProgram` | Manual |
 | 12 | `FormsAppCompatActivity` with `Forms.Init` | `MainActivity.cs`: 1 | `MauiAppCompatActivity` with `MauiProgram.CreateMauiApp()` | Tool converts the Android head, but not into a single project |
-| 13 | XAML namespace `http://xamarin.com/schemas/2014/forms` | 3 XAML files (4 root elements) | `http://schemas.microsoft.com/dotnet/2021/maui` | Upgrade Assistant should do it |
-| 14 | `using Xamarin.Forms;`, `Xamarin.Forms.Xaml`, `Xamarin.Essentials` | 14 C# files | `Microsoft.Maui.Controls`, `Microsoft.Maui.Controls.Xaml`, `Microsoft.Maui.*` | Upgrade Assistant should do it |
+| 13 | XAML namespace `http://xamarin.com/schemas/2014/forms` | 3 XAML files (App.xaml and 2 pages) | `http://schemas.microsoft.com/dotnet/2021/maui` | Upgrade Assistant should do it |
+| 14 | `using Xamarin.Forms;`, `Xamarin.Forms.Xaml`, `Xamarin.Essentials` | 8 C# files (`git grep -l "using Xamarin" -- legacy`) | `Microsoft.Maui.Controls`, `Microsoft.Maui.Controls.Xaml`, `Microsoft.Maui.*` | Upgrade Assistant should do it |
 | 15 | `Acr.UserDialogs` (`UserDialogs.Init`, `ConfirmAsync`) | `MainActivity.cs`: 2, `DeliveryDetailsViewModel.cs`: 2 | `DisplayAlert` | Manual |
 | 16 | `Xamarin.Android` project format and references | `ApexPost.Courier.Android.csproj` | Single SDK-style project with `net10.0-android` | Tool produces an SDK-style Android project; single project is manual |
 
