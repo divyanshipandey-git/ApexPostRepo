@@ -361,7 +361,7 @@ The same change as a script is in `database/schema/ApexPostDb-idempotent.sql`.
 
 ### New and changed endpoints
 
-All of them are in [src/ApexPost.Api/ApexPost.Api.http](src/ApexPost.Api/ApexPost.Api.http) (section "Week 10"):
+All of them are in [ApexPost.Api.http](ApexPost.Api.http) (section "Week 10"):
 
 * `POST /api/intakes`: saves a counter intake. Needs the `Idempotency-Key` header (400 without it); the same key returns the first answer again with `Idempotent-Replay: true`. Optional `X-Device-Id`.
 * `POST` and `PATCH` with an `Idempotency-Key` header on any other endpoint are also replayed by the idempotency middleware.
@@ -377,6 +377,16 @@ All of them are in [src/ApexPost.Api/ApexPost.Api.http](src/ApexPost.Api/ApexPos
 4. In the Console open Messaging, create a notification, and add the custom data key `trackingNumber` with an existing tracking number. Send it to the app, or to the topic `branch-<city>`. With the app open it appears as a banner; in the background or closed it appears in the notification shade, and a tap opens that shipment.
 
 Firebase has no Windows support: the Windows build hides the alert settings and says so. Offline storage, the Notifications page and the app's own alerts work on Windows.
+
+### Running the Android app on a phone
+
+Connect the phone by USB with USB debugging on, start the API on `http://localhost:54403`, and forward the port so the phone's `localhost` is the PC:
+
+```powershell
+adb reverse tcp:54403 tcp:54403
+```
+
+A physical phone then uses `http://localhost:54403/`; the emulator keeps using `http://10.0.2.2:54403/`. Plain HTTP is allowed only for those two hosts (development only).
 
 ### Running the Branch app offline
 
