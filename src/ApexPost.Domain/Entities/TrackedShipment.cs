@@ -87,6 +87,9 @@ public sealed class TrackedShipment
     /// </summary>
     public DateTimeOffset? UpdatedAtUtc { get; private set; }
 
+    /// <summary>Gets the SQL Server row version. It changes on every write and is sent to clients as the ETag.</summary>
+    public byte[] RowVersion { get; private set; } = [];
+
     /// <summary>
     /// Gets the collection of scans for this shipment.
     /// </summary>

@@ -29,6 +29,8 @@ public sealed class ApexPostDbContext(DbContextOptions<ApexPostDbContext> option
     public DbSet<StockMovementRecord> StockMovements => Set<StockMovementRecord>();
     public DbSet<AuditEntryRecord> AuditEntries => Set<AuditEntryRecord>();
     public DbSet<ImportRunRecord> ImportRuns => Set<ImportRunRecord>();
+    public DbSet<IntakeRecord> Intakes => Set<IntakeRecord>();
+    public DbSet<IdempotencyKeyRecord> IdempotencyKeys => Set<IdempotencyKeyRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -60,6 +62,7 @@ public sealed class ApexPostDbContext(DbContextOptions<ApexPostDbContext> option
             entity.Property(e => e.CreatedAtUtc).IsRequired();
             entity.Property(e => e.UpdatedAtUtc);
             entity.Property(e => e.Status).HasConversion<int>();
+            entity.Property(e => e.RowVersion).IsRowVersion();
             entity.HasIndex(e => e.CreatedAtUtc).HasDatabaseName("IX_TrackedShipments_CreatedAt");
             entity.HasIndex(e => e.Status).HasDatabaseName("IX_TrackedShipments_Status");
 
@@ -87,6 +90,32 @@ public sealed class ApexPostDbContext(DbContextOptions<ApexPostDbContext> option
             entity.HasIndex(e => e.ScannedAtUtc).HasDatabaseName("IX_TrackedShipmentScans_ScannedAt");
             entity.HasIndex(e => e.ScanType).HasDatabaseName("IX_TrackedShipmentScans_ScanType");
             entity.HasIndex(e => e.CourierId).HasDatabaseName("IX_TrackedShipmentScans_CourierId");
+        });
+
+        modelBuilder.Entity<IntakeRecord>(entity =>
+        {
+            entity.ToTable("Intakes");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.TrackingNumber).HasMaxLength(20).IsUnicode(false).IsRequired();
+            entity.Property(e => e.Condition).HasMaxLength(20).IsUnicode(false).IsRequired();
+            entity.Property(e => e.Notes).HasMaxLength(500);
+            entity.Property(e => e.IdempotencyKey).HasMaxLength(64).IsUnicode(false).IsRequired();
+            entity.Property(e => e.DeviceId).HasMaxLength(64).IsUnicode(false);
+            entity.Property(e => e.StaffId).HasMaxLength(128).IsUnicode(false).IsRequired();
+            entity.HasIndex(e => e.TrackingNumber).HasDatabaseName("IX_Intakes_TrackingNumber");
+            entity.HasIndex(e => e.IdempotencyKey).IsUnique().HasDatabaseName("UX_Intakes_IdempotencyKey");
+        });
+
+        modelBuilder.Entity<IdempotencyKeyRecord>(entity =>
+        {
+            entity.ToTable("IdempotencyKeys");
+            entity.HasKey(e => new { e.Key, e.Subject });
+            entity.Property(e => e.Key).HasMaxLength(64).IsUnicode(false);
+            entity.Property(e => e.Subject).HasMaxLength(128).IsUnicode(false);
+            entity.Property(e => e.Method).HasMaxLength(10).IsUnicode(false).IsRequired();
+            entity.Property(e => e.Path).HasMaxLength(300).IsUnicode(false).IsRequired();
+            entity.Property(e => e.ContentType).HasMaxLength(100).IsUnicode(false);
+            entity.HasIndex(e => e.CreatedAtUtc).HasDatabaseName("IX_IdempotencyKeys_CreatedAt");
         });
     }
 }
