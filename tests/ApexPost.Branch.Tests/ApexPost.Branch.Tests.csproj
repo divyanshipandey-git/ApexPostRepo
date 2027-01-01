@@ -31,6 +31,11 @@
     <Compile Include="..\..\src\ApexPost.Branch\Models\BranchTag.cs" Link="App\BranchTag.cs" />
     <Compile Include="..\..\src\ApexPost.Branch\Services\CsvShipmentReader.cs" Link="App\CsvShipmentReader.cs" />
     <Compile Include="..\..\src\ApexPost.Branch\Helpers\AppConstants.cs" Link="App\AppConstants.cs" />
+    <Compile Include="..\..\src\ApexPost.Branch\Services\Sync\OutboxEntry.cs" Link="App\OutboxEntry.cs" />
+    <Compile Include="..\..\src\ApexPost.Branch\Services\Sync\OutboxRequest.cs" Link="App\OutboxRequest.cs" />
+    <Compile Include="..\..\src\ApexPost.Branch\Services\Sync\OutboxProcessor.cs" Link="App\OutboxProcessor.cs" />
+    <Compile Include="..\..\src\ApexPost.Branch\Services\Sync\RetryPolicy.cs" Link="App\RetryPolicy.cs" />
+    <Compile Include="..\..\src\ApexPost.Branch\Services\Sync\ShipmentCacheRules.cs" Link="App\ShipmentCacheRules.cs" />
   </ItemGroup>
 
   <ItemGroup>
