@@ -18,6 +18,8 @@
 
     <ContentPage.Behaviors>
         <toolkit:EventToCommandBehavior EventName="Appearing" Command="{Binding LoadIfNeededCommand}" />
+        <toolkit:EventToCommandBehavior EventName="Appearing" Command="{Binding AppearCommand}" />
+        <toolkit:EventToCommandBehavior EventName="Disappearing" Command="{Binding DisappearCommand}" />
     </ContentPage.Behaviors>
 
     <!-- AbsoluteLayout: the floating "New shipment" button and the bottom bar are drawn over the list. -->
@@ -71,6 +73,18 @@
                     <Label Style="{StaticResource CaptionLabel}" VerticalOptions="Center" Text="{Binding CountText}" />
                     <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HeightRequest="20" WidthRequest="20" />
                 </HorizontalStackLayout>
+                <Label Style="{StaticResource CaptionLabel}" Text="{Binding LastUpdatedText}" AutomationId="LastUpdatedLabel" />
+                <Label Style="{StaticResource ErrorLabel}" Text="Offline: showing the copy saved on this phone." IsVisible="{Binding ShowingSavedData}" />
+                <!-- Changes saved on the phone that the server has not accepted yet. Tapping opens the list; Send now tries at once. -->
+                <Border Style="{StaticResource CardBorder}" Padding="10,6" IsVisible="{Binding HasWaiting}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenOutboxCommand}" />
+                        </Grid.GestureRecognizers>
+                        <Label Grid.Column="0" VerticalOptions="Center" Text="{Binding WaitingText}" AutomationId="WaitingToSendLabel" />
+                        <Button Grid.Column="1" Text="Send now" Style="{StaticResource SecondaryButton}" Command="{Binding SendNowCommand}" />
+                    </Grid>
+                </Border>
             </VerticalStackLayout>
 
             <!-- The row tap is a command: the Toolkit's EventToCommandBehavior turns SelectionChanged into OpenCommand. -->

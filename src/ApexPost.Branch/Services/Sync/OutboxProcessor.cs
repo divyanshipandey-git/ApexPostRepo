@@ -20,7 +20,8 @@ public interface IOutboxTransport
     Task<OutboxResponse> SendAsync(OutboxRequest request, CancellationToken cancellationToken);
 }
 
-public sealed record OutboxResponse(HttpStatusCode StatusCode, string Body);
+/// <summary>The answer to an outbox request. ETag is the shipment version the server reports after a status change.</summary>
+public sealed record OutboxResponse(HttpStatusCode StatusCode, string Body, string? ETag = null);
 
 public enum OutboxRunStatus
 {
@@ -43,6 +44,9 @@ public sealed class OutboxProcessor(IOutboxStore store, IOutboxTransport transpo
 
     /// <summary>Raised after a run that sent at least one entry, with the number sent.</summary>
     public event Action<int>? EntriesSent;
+
+    /// <summary>Raised for every entry the server accepted (including a repeat answered from the stored response).</summary>
+    public event Action<OutboxEntry, OutboxResponse>? EntrySent;
 
     public event Action<OutboxEntry>? EntryFailed;
 
@@ -99,6 +103,7 @@ public sealed class OutboxProcessor(IOutboxStore store, IOutboxTransport transpo
                 {
                     store.Remove(entry.Id);
                     sent++;
+                    EntrySent?.Invoke(entry, response);
                 }
                 else if (response.StatusCode == HttpStatusCode.Unauthorized)
                 {

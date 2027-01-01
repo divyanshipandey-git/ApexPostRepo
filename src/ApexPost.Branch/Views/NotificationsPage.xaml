@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:helpers="clr-namespace:ApexPost.Branch.Helpers"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Controls"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.NotificationsPage"
+             x:DataType="vm:NotificationsViewModel"
+             Title="Notifications">
+
+    <ContentPage.Behaviors>
+        <toolkit:EventToCommandBehavior EventName="Appearing" Command="{Binding AppearCommand}" />
+        <toolkit:EventToCommandBehavior EventName="Disappearing" Command="{Binding DisappearCommand}" />
+    </ContentPage.Behaviors>
+
+    <AbsoluteLayout>
+        <Grid AbsoluteLayout.LayoutBounds="0,0,1,1" AbsoluteLayout.LayoutFlags="All"
+              RowDefinitions="Auto,Auto,*" RowSpacing="8"
+              Padding="{OnIdiom Phone='16,12,16,96', Desktop='40,16,40,100'}">
+
+            <Label Grid.Row="0" Style="{StaticResource HeadlineLabel}" Text="Notifications" />
+
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <Label Grid.Column="0" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" Text="{Binding UnreadText}" AutomationId="UnreadCountLabel" />
+                <Button Grid.Column="1" Text="Mark all read" Style="{StaticResource SecondaryButton}" Command="{Binding MarkAllReadCommand}" AutomationId="MarkAllReadButton" />
+                <Button Grid.Column="2" Text="Clear" Style="{StaticResource SecondaryButton}" Command="{Binding ClearCommand}" AutomationId="ClearNotificationsButton" />
+            </Grid>
+
+            <CollectionView Grid.Row="2" ItemsSource="{Binding Items}" SelectionMode="None">
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="24" HorizontalOptions="Center">
+                        <Label Style="{StaticResource CaptionLabel}" HorizontalTextAlignment="Center"
+                               Text="No notifications yet. Messages and the app's own alerts appear here, also without a connection." />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:NotificationItem">
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenCommand}" CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="14,*" ColumnSpacing="8" RowDefinitions="Auto,Auto,Auto">
+                                <!-- A filled dot marks an unread message; a read one has no dot and lighter text. -->
+                                <Ellipse Grid.Row="0" Grid.Column="0" WidthRequest="10" HeightRequest="10" VerticalOptions="Center"
+                                         Fill="{DynamicResource Accent}" IsVisible="{Binding IsUnread}" />
+                                <Label Grid.Row="0" Grid.Column="1" Style="{StaticResource TitleLabel}" Text="{Binding Title}" IsVisible="{Binding IsUnread}" />
+                                <Label Grid.Row="0" Grid.Column="1" Style="{StaticResource CaptionLabel}" FontAttributes="Bold" Text="{Binding Title}" IsVisible="{Binding IsRead}" />
+                                <Label Grid.Row="1" Grid.Column="1" Text="{Binding Body}" />
+                                <Label Grid.Row="2" Grid.Column="1" Style="{StaticResource CaptionLabel}" Text="{Binding Meta}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+
+        <controls:FloatingBottomBar ActiveRoute="{x:Static helpers:Routes.Notifications}"
+                                    AbsoluteLayout.LayoutBounds="{OnIdiom Phone='0.5,0.985,0.94,64', Desktop='0.5,0.985,560,64'}"
+                                    AbsoluteLayout.LayoutFlags="{OnIdiom Phone='PositionProportional,WidthProportional', Desktop='PositionProportional'}" />
+    </AbsoluteLayout>
+</ContentPage>

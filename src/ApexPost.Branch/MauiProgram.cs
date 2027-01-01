@@ -1,6 +1,8 @@
+using ApexPost.Branch.Data;
 using ApexPost.Branch.Helpers;
 using ApexPost.Branch.Services;
 using ApexPost.Branch.Services.Security;
+using ApexPost.Branch.Services.Sync;
 using ApexPost.Branch.ViewModels;
 using ApexPost.Branch.Views;
 using CommunityToolkit.Maui;
@@ -48,13 +50,44 @@ public static class MauiProgram
         services.AddSingleton<SessionState>();
         services.AddSingleton<ShipmentChangeNotifier>();
 
-        // SWITCH: use InMemoryShipmentDataService for sample data (Week 7) or ApiShipmentDataService for the live API (Week 8).
-        services.AddSingleton<IShipmentDataService>(provider =>
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<ShipmentVersionStore>();
+
+        // On-device database (Couchbase Lite): one instance for the whole app, closed when the container is disposed.
+        services.AddSingleton<CouchbaseDatabase>();
+        services.AddSingleton<ShipmentCacheRepository>();
+        services.AddSingleton<IntakeRepository>();
+        services.AddSingleton<OutboxRepository>();
+        services.AddSingleton<NotificationRepository>();
+        services.AddSingleton<MetaRepository>();
+
+        // SWITCH: use InMemoryShipmentDataService for sample data (Week 7) or the live API (Week 8) wrapped by the offline layer (Week 10).
+        services.AddSingleton<ApiShipmentDataService>(provider =>
         {
             var session = provider.GetRequiredService<SessionState>();
-            return new ApiShipmentDataService(ApiClientFactory.Create(ApiAddress.BaseUri, session), session);
+            var http = ApiClientFactory.CreateHttpClient(ApiAddress.BaseUri, session, provider.GetRequiredService<ShipmentVersionStore>());
+            return new ApiShipmentDataService(ApiClientFactory.CreateClient(http), session);
             // return new InMemoryShipmentDataService(session);
         });
+        services.AddSingleton<HttpOutboxTransport>(provider =>
+            new HttpOutboxTransport(
+                ApiClientFactory.CreateHttpClient(ApiAddress.BaseUri, provider.GetRequiredService<SessionState>(), null),
+                provider.GetRequiredService<TokenStorageService>()));
+        services.AddSingleton<ConnectivityMonitor>();
+        services.AddSingleton<NotificationService>();
+        services.AddSingleton<OutboxService>();
+        services.AddSingleton<OfflineShipmentDataService>(provider => new OfflineShipmentDataService(
+            provider.GetRequiredService<ApiShipmentDataService>(),
+            provider.GetRequiredService<ShipmentCacheRepository>(),
+            provider.GetRequiredService<OutboxRepository>(),
+            provider.GetRequiredService<MetaRepository>(),
+            provider.GetRequiredService<CouchbaseDatabase>(),
+            provider.GetRequiredService<ShipmentVersionStore>(),
+            provider.GetRequiredService<OutboxService>(),
+            provider.GetRequiredService<ConnectivityMonitor>(),
+            provider.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IShipmentDataService>(provider => provider.GetRequiredService<OfflineShipmentDataService>());
+        services.AddSingleton<IShipmentCache>(provider => provider.GetRequiredService<OfflineShipmentDataService>());
 
         services.AddTransient<AppShell>();
         services.AddTransient<ShellViewModel>();
@@ -85,6 +118,11 @@ public static class MauiProgram
         services.AddTransient<IntakeViewModel>();
         services.AddTransient<ScannerPage>();
         services.AddTransient<ScannerViewModel>();
+        services.AddSingleton<NotificationOpener>();
+        services.AddTransient<NotificationsPage>();
+        services.AddTransient<NotificationsViewModel>();
+        services.AddTransient<OutboxPage>();
+        services.AddTransient<OutboxViewModel>();
         services.AddTransient<SettingsPage>();
         services.AddTransient<SettingsViewModel>();
     }

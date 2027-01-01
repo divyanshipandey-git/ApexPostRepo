@@ -1,6 +1,8 @@
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using ApexPost.Branch.Data;
 using ApexPost.Branch.Helpers;
+using ApexPost.Branch.Services;
 
 namespace ApexPost.Branch.Controls;
 
@@ -12,6 +14,13 @@ public partial class FloatingBottomBar : ContentView
         typeof(FloatingBottomBar),
         string.Empty,
         propertyChanged: (bindable, _, _) => ((FloatingBottomBar)bindable).UpdateHighlight());
+
+    public static readonly BindableProperty UnreadCountProperty = BindableProperty.Create(
+        nameof(UnreadCount),
+        typeof(int),
+        typeof(FloatingBottomBar),
+        0,
+        propertyChanged: (bindable, _, _) => ((FloatingBottomBar)bindable).OnUnreadChanged());
 
     private static readonly Color ActiveTint = Color.FromArgb("#40FFFFFF");
 
@@ -31,6 +40,17 @@ public partial class FloatingBottomBar : ContentView
         set => SetValue(ActiveRouteProperty, value);
     }
 
+    /// <summary>Unread notifications, shown as a badge on the Alerts tab. Kept current by the notifications collection's change listener.</summary>
+    public int UnreadCount
+    {
+        get => (int)GetValue(UnreadCountProperty);
+        set => SetValue(UnreadCountProperty, value);
+    }
+
+    public bool HasUnread => UnreadCount > 0;
+
+    public string UnreadText => UnreadCount > 99 ? "99+" : UnreadCount.ToString();
+
     public ICommand NavigateCommand { get; }
 
     public ICommand ScanCommand { get; }
@@ -48,11 +68,37 @@ public partial class FloatingBottomBar : ContentView
     // The global Scan action: the same scanner page every time, opened for "find a shipment".
     private static Task ScanAsync() => Shell.Current.GoToAsync($"{Routes.Scanner}?{QueryKeys.Purpose}={ScanPurpose.Find}");
 
+    private ChangeSubscription? _subscription;
+    private NotificationService? _notifications;
+
+    // The bar is created by XAML, not by the container, so it looks the notification service up once when it gets its handler.
+    protected override void OnHandlerChanged()
+    {
+        base.OnHandlerChanged();
+        _subscription?.Dispose();
+        _subscription = null;
+        if (Handler?.MauiContext?.Services.GetService<NotificationService>() is { } notifications)
+        {
+            _notifications = notifications;
+            _subscription = notifications.Subscribe(() => MainThread.BeginInvokeOnMainThread(RefreshUnread));
+            RefreshUnread();
+        }
+    }
+
+    private void RefreshUnread() => UnreadCount = _notifications?.UnreadCount() ?? 0;
+
+    private void OnUnreadChanged()
+    {
+        OnPropertyChanged(nameof(HasUnread));
+        OnPropertyChanged(nameof(UnreadText));
+    }
+
     // Purely visual: tint the active tab.
     private void UpdateHighlight()
     {
         DashboardTab.BackgroundColor = Tint(Routes.Dashboard);
         ShipmentsTab.BackgroundColor = Tint(Routes.Shipments);
+        NotificationsTab.BackgroundColor = Tint(Routes.Notifications);
         SettingsTab.BackgroundColor = Tint(Routes.Settings);
     }
 

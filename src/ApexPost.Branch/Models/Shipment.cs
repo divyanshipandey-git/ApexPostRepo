@@ -28,6 +28,28 @@ public sealed class Shipment
     public int ScanCount { get; init; }
     public string? LatestScanLocation { get; init; }
 
+    /// <summary>The same shipment with another status (a change that is saved on the device but not yet on the server).</summary>
+    public Shipment WithStatus(ShipmentStatus status) => new()
+    {
+        TrackingNumber = TrackingNumber,
+        Status = status,
+        WeightKg = WeightKg,
+        RecipientName = RecipientName,
+        RecipientPhone = RecipientPhone,
+        RecipientAddress = RecipientAddress,
+        RecipientCity = RecipientCity,
+        RecipientPostalCode = RecipientPostalCode,
+        RecipientCountry = RecipientCountry,
+        SpecialInstructions = SpecialInstructions,
+        DeclaredValue = DeclaredValue,
+        SurchargeAmount = SurchargeAmount,
+        CreatedAtUtc = CreatedAtUtc,
+        UpdatedAtUtc = UpdatedAtUtc,
+        LastScanAtUtc = LastScanAtUtc,
+        ScanCount = ScanCount,
+        LatestScanLocation = LatestScanLocation,
+    };
+
     /// <summary>"Springfield, US": one line for list rows.</summary>
     public string CityLine => $"{RecipientCity}, {RecipientCountry}";
 }

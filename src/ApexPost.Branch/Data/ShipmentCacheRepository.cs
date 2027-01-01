@@ -31,6 +31,22 @@ public sealed class ShipmentCacheRepository(CouchbaseDatabase database)
         }
     }
 
+    /// <summary>A status chosen on the device, shown at once. The version stays the one the change was made against.</summary>
+    public void SetStatus(string trackingNumber, ShipmentStatus status, string? version = null)
+    {
+        if (Collection.GetDocument(trackingNumber)?.ToMutable() is { } doc)
+        {
+            doc.SetInt("status", (int)status);
+            doc.SetDate("updatedAtUtc", DateTimeOffset.UtcNow);
+            if (version is not null)
+            {
+                doc.SetString("version", version);
+            }
+
+            Collection.Save(doc);
+        }
+    }
+
     public void Remove(string trackingNumber)
     {
         if (Collection.GetDocument(trackingNumber) is { } doc)

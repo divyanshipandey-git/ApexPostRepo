@@ -1,19 +1,23 @@
 using System.Text.Json;
+using ApexPost.Branch.Data;
 using ApexPost.Branch.Helpers;
 using ApexPost.Branch.Models;
+using ApexPost.Branch.Services.Sync;
 
 namespace ApexPost.Branch.Services;
 
 /// <summary>
-/// Keeps the counter intake records and their photos on the device, because the API has no endpoint for them.
-/// Records are one JSON file in AppDataDirectory; photos are files in the "intake-photos" folder next to it.
+/// Keeps the counter intake records (Couchbase, collection "intakes") and their photos (files in the "intake-photos" folder next to
+/// the database) on the device. Saving an intake also adds an outbox entry in the same transaction, so the record and the
+/// request to send it are saved together or not at all. The photo never leaves the device.
 /// Photos older than <see cref="AppConstants.PhotoRetentionDays"/> days are deleted when the app starts.
+/// An intake file from before Week 10 (JSON) is moved into the database the first time the store is used.
 /// </summary>
-public sealed class IntakeStore
+public sealed class IntakeStore(CouchbaseDatabase database, IntakeRepository intakes, OutboxRepository outbox, OutboxService sync, TimeProvider clock)
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
-    private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly string _recordsPath = Path.Combine(FileSystem.AppDataDirectory, "intake-records.json");
+    private bool _migrated;
 
     public string PhotoFolder { get; } = Path.Combine(FileSystem.AppDataDirectory, "intake-photos");
 
@@ -21,25 +25,15 @@ public sealed class IntakeStore
 
     public async Task<IReadOnlyList<IntakeRecord>> ListAsync()
     {
-        await _gate.WaitAsync();
-        try
-        {
-            return await ReadAsync();
-        }
-        finally
-        {
-            _gate.Release();
-        }
+        await MigrateOldFileAsync();
+        return intakes.All();
     }
 
     /// <summary>The newest record for a shipment, or null if it was never received on this device.</summary>
     public async Task<IntakeRecord?> GetAsync(string trackingNumber)
     {
-        var all = await ListAsync();
-        return all
-            .Where(record => string.Equals(record.TrackingNumber, trackingNumber, StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(record => record.ReceivedAtUtc)
-            .FirstOrDefault();
+        await MigrateOldFileAsync();
+        return intakes.Get(trackingNumber);
     }
 
     public async Task<IReadOnlyList<IntakeRecord>> ListForDayAsync(DateTime localDay)
@@ -51,30 +45,24 @@ public sealed class IntakeStore
             .ToList();
     }
 
-    /// <summary>Saves the record; a second receive of the same shipment replaces the first (and deletes its old photo).</summary>
+    /// <summary>Saves the record and queues it for the server; a second receive of the same shipment replaces the first (and deletes its old photo).</summary>
     public async Task SaveAsync(IntakeRecord record)
     {
-        await _gate.WaitAsync();
-        try
-        {
-            var all = (await ReadAsync()).ToList();
-            var previous = all.FirstOrDefault(r => string.Equals(r.TrackingNumber, record.TrackingNumber, StringComparison.OrdinalIgnoreCase));
-            if (previous is not null)
-            {
-                all.Remove(previous);
-                if (previous.HasPhoto && previous.PhotoFile != record.PhotoFile)
-                {
-                    DeletePhotoFile(previous.PhotoFile!);
-                }
-            }
+        await MigrateOldFileAsync();
+        var previous = intakes.Get(record.TrackingNumber);
 
-            all.Add(record);
-            await WriteAsync(all);
-        }
-        finally
+        database.InTransaction(() =>
         {
-            _gate.Release();
+            intakes.Save(record);
+            outbox.Save(OutboxEntryFactory.ForIntake(record, clock.GetUtcNow()));
+        });
+
+        if (previous is { HasPhoto: true } && previous.PhotoFile != record.PhotoFile)
+        {
+            DeletePhotoFile(previous.PhotoFile!);
         }
+
+        sync.Kick();
     }
 
     /// <summary>Copies a picked or captured photo into the app's own folder and returns its file name and size in bytes.</summary>
@@ -131,55 +119,48 @@ public sealed class IntakeStore
     }
 
     /// <summary>Deletes photos (and the photo reference of their records) older than the retention period.</summary>
-    public async Task PurgeOldPhotosAsync()
+    public Task PurgeOldPhotosAsync()
     {
-        await _gate.WaitAsync();
-        try
+        var cutoff = clock.GetUtcNow().AddDays(-AppConstants.PhotoRetentionDays);
+        foreach (var record in intakes.All().Where(r => r.HasPhoto && r.ReceivedAtUtc < cutoff))
         {
-            var cutoff = DateTimeOffset.UtcNow.AddDays(-AppConstants.PhotoRetentionDays);
-            var all = (await ReadAsync()).ToList();
-            var changed = false;
-            foreach (var record in all.Where(r => r.HasPhoto && r.ReceivedAtUtc < cutoff))
-            {
-                DeletePhotoFile(record.PhotoFile!);
-                record.PhotoFile = null;
-                record.PhotoBytes = 0;
-                changed = true;
-            }
+            DeletePhotoFile(record.PhotoFile!);
+            record.PhotoFile = null;
+            record.PhotoBytes = 0;
+            intakes.Save(record);
+        }
 
-            if (changed)
-            {
-                await WriteAsync(all);
-            }
-        }
-        finally
-        {
-            _gate.Release();
-        }
+        return Task.CompletedTask;
     }
 
-    private async Task<List<IntakeRecord>> ReadAsync()
+    /// <summary>One-time move of the Week 9 JSON file into the database. The old records are not sent: they were never queued.</summary>
+    private async Task MigrateOldFileAsync()
     {
+        if (_migrated)
+        {
+            return;
+        }
+
+        _migrated = true;
         if (!File.Exists(_recordsPath))
         {
-            return [];
+            return;
         }
 
         try
         {
             await using var stream = File.OpenRead(_recordsPath);
-            return await JsonSerializer.DeserializeAsync<List<IntakeRecord>>(stream, JsonOptions) ?? [];
+            var old = await JsonSerializer.DeserializeAsync<List<IntakeRecord>>(stream, JsonOptions) ?? [];
+            foreach (var record in old)
+            {
+                intakes.Save(record);
+            }
         }
         catch (JsonException)
         {
             // A damaged file is treated as empty rather than stopping the app; the photos stay on disk.
-            return [];
         }
-    }
 
-    private async Task WriteAsync(List<IntakeRecord> records)
-    {
-        await using var stream = File.Create(_recordsPath);
-        await JsonSerializer.SerializeAsync(stream, records, JsonOptions);
+        File.Delete(_recordsPath);
     }
 }

@@ -22,6 +22,7 @@ public sealed partial class ShipmentDetailsViewModel : ViewModelBase, IQueryAttr
     private readonly IShipmentDataService _data;
     private readonly ShipmentChangeNotifier _changes;
     private readonly IntakeStore _intakeStore;
+    private readonly IShipmentCache _cache;
     private bool _notFound;
 
     [ObservableProperty]
@@ -36,9 +37,10 @@ public sealed partial class ShipmentDetailsViewModel : ViewModelBase, IQueryAttr
     [NotifyPropertyChangedFor(nameof(HasIntake), nameof(HasIntakeNotes), nameof(IntakePoint), nameof(IntakePhotoPath))]
     private IntakeRecord? _intake;
 
-    public ShipmentDetailsViewModel(IShipmentDataService data, ShipmentChangeNotifier changes, IntakeStore intakeStore)
+    public ShipmentDetailsViewModel(IShipmentDataService data, ShipmentChangeNotifier changes, IntakeStore intakeStore, IShipmentCache cache)
     {
         _data = data;
+        _cache = cache;
         _changes = changes;
         _intakeStore = intakeStore;
     }
@@ -87,7 +89,18 @@ public sealed partial class ShipmentDetailsViewModel : ViewModelBase, IQueryAttr
     }
 
     [RelayCommand(AllowConcurrentExecutions = false)]
-    private Task LoadAsync() => RunAsync(async () =>
+    private Task LoadAsync()
+    {
+        // The copy on the phone is shown first; the server's answer replaces it.
+        if (string.IsNullOrEmpty(Shipment.RecipientName) && _cache.GetCachedShipment(Shipment.TrackingNumber) is { } saved)
+        {
+            Shipment = saved;
+        }
+
+        return LoadFromServerAsync();
+    }
+
+    private Task LoadFromServerAsync() => RunAsync(async () =>
     {
         var full = await _data.GetShipmentAsync(Shipment.TrackingNumber);
         var scans = await _data.GetScansAsync(Shipment.TrackingNumber);
