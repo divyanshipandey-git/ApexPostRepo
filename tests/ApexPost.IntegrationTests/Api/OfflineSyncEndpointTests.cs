@@ -223,6 +223,7 @@ public sealed class OfflineSyncEndpointTests : IDisposable
 
         Assert.False(string.IsNullOrEmpty(etag));
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.NotNull(response.Headers.ETag);
     }
 
     [Fact]

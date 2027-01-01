@@ -195,6 +195,9 @@ public sealed class ShipmentsController : ControllerBase
         // Optional If-Match header: the ETag the client got from GET. A different version answers 409 with the current one.
         var ifMatch = Request.Headers.IfMatch.ToString().Trim().Trim('"');
         await _shipments.UpdateShipmentStatusAsync(trackingNumber, request, cancellationToken, ifMatch);
+
+        // The new version, so a client that works offline can send its next change against it without reading the shipment again.
+        await AddEtagAsync(trackingNumber, cancellationToken);
         return NoContent();
     }
 
