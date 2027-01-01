@@ -25,6 +25,11 @@ public static class PermissionService
         "location",
         "Your location is needed to record where a parcel was received and to find the nearest branch.");
 
+    /// <summary>Android 13 and later ask before notifications may be shown; older Android and Windows need no question.</summary>
+    public static Task<PermissionOutcome> EnsureNotificationsAsync() => EnsureAsync<Permissions.PostNotifications>(
+        "notifications",
+        "Notifications are needed to show shipment updates and branch announcements.");
+
     private static async Task<PermissionOutcome> EnsureAsync<TPermission>(string name, string reason)
         where TPermission : Permissions.BasePermission, new()
     {

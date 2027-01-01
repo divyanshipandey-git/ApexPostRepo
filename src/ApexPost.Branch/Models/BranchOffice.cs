@@ -8,6 +8,10 @@ public sealed class BranchOffice
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>The short code used in the Firebase topic "branch-&lt;code&gt;": the city in lower case, for example "derby".</summary>
+    [JsonIgnore]
+    public string Code => City.Trim().ToLowerInvariant().Replace(' ', '-');
+
     [JsonPropertyName("city")]
     public string City { get; set; } = string.Empty;
 

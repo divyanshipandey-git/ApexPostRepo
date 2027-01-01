@@ -5,7 +5,7 @@ using ApexPost.Branch.Services.Security;
 namespace ApexPost.Branch.Services;
 
 /// <summary>
-/// The signed-in session. The JWT is kept in memory and in SecureStorage (through <see cref="TokenStorageService/>,
+/// The signed-in session. The JWT is kept in memory and in SecureStorage (through <see cref="TokenStorageService"/>,
 /// never in preferences, a file or a log), so a restart of the app, even without a connection, keeps the user signed in until the
 /// token expires. Signing out, or any 401 from the API, ends the session and deletes the stored token.
 /// </summary>

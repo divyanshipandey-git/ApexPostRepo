@@ -2,6 +2,7 @@ using ApexPost.Branch.Controls;
 using ApexPost.Branch.Data;
 using ApexPost.Branch.Helpers;
 using ApexPost.Branch.Services;
+using ApexPost.Branch.Services.Push;
 using ApexPost.Branch.ViewModels;
 using ApexPost.Branch.Views;
 
@@ -28,7 +29,8 @@ public partial class App : Application
         OutboxService outbox,
         NotificationService notifications,
         NotificationOpener opener,
-        CouchbaseDatabase database)
+        CouchbaseDatabase database,
+        PushService push)
     {
         InitializeComponent();
         ThemeManager.Initialize();
@@ -41,6 +43,10 @@ public partial class App : Application
         _notifications = notifications;
         _opener = opener;
         _database = database;
+
+        // Firebase messages (Android): start listening, and read the token again if alerts were on.
+        push.Attach();
+        _ = push.RefreshAsync();
 
         Navigator.Initialize(ShowShell, ShowSignIn);
         session.SessionExpired += message => MainThread.BeginInvokeOnMainThread(() => ShowSignIn(message));
