@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:xct="http://xamarin.com/schemas/2020/toolkit"
+             x:Class="ApexPost.Courier.Views.DeliveriesPage"
+             Title="Today's deliveries"
+             BackgroundColor="#F4F6FA">
+
+    <RelativeLayout>
+        <Frame x:Name="HeaderCard"
+               BackgroundColor="#1E3A8A"
+               CornerRadius="12"
+               Padding="14"
+               HasShadow="False"
+               RelativeLayout.XConstraint="{ConstraintExpression Type=Constant, Constant=12}"
+               RelativeLayout.YConstraint="{ConstraintExpression Type=Constant, Constant=12}"
+               RelativeLayout.WidthConstraint="{ConstraintExpression Type=RelativeToParent, Property=Width, Factor=1, Constant=-24}">
+            <StackLayout Spacing="2">
+                <Label Text="{Binding Summary}" TextColor="White" FontSize="18" FontAttributes="Bold" />
+                <Label Text="{Binding ClockText}" TextColor="#DBEAFE" FontSize="12" />
+            </StackLayout>
+        </Frame>
+
+        <ListView x:Name="DeliveryList"
+                  ItemsSource="{Binding Deliveries}"
+                  IsPullToRefreshEnabled="True"
+                  IsRefreshing="{Binding IsRefreshing}"
+                  RefreshCommand="{Binding RefreshCommand}"
+                  HasUnevenRows="True"
+                  SeparatorVisibility="None"
+                  ItemTapped="OnItemTapped"
+                  RelativeLayout.XConstraint="{ConstraintExpression Type=Constant, Constant=0}"
+                  RelativeLayout.YConstraint="{ConstraintExpression Type=RelativeToView, ElementName=HeaderCard, Property=Height, Constant=24}"
+                  RelativeLayout.WidthConstraint="{ConstraintExpression Type=RelativeToParent, Property=Width}"
+                  RelativeLayout.HeightConstraint="{ConstraintExpression Type=RelativeToParent, Property=Height, Constant=-90}">
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <ViewCell>
+                        <Frame Margin="12,6" Padding="12" CornerRadius="10" HasShadow="False" BackgroundColor="White">
+                            <StackLayout Orientation="Horizontal" Spacing="10">
+                                <StackLayout HorizontalOptions="FillAndExpand" Spacing="2">
+                                    <Label Text="{Binding TrackingNumber}" FontAttributes="Bold" />
+                                    <Label Text="{Binding Recipient}" />
+                                    <Label Text="{Binding Address}" FontSize="12" TextColor="#64748B" />
+                                    <Label Text="{Binding Window}" FontSize="12" TextColor="#64748B" />
+                                </StackLayout>
+                                <Label Text="{Binding StatusText}" TextColor="{Binding StatusColor}" FontAttributes="Bold"
+                                       VerticalOptions="CenterAndExpand" />
+                            </StackLayout>
+                        </Frame>
+                    </ViewCell>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </RelativeLayout>
+</ContentPage>

@@ -1,0 +1,8 @@
+[
+  { "id": 1, "trackingNumber": "APX-10000001", "recipient": "Asha Verma",   "address": "14 Lake View Road, Indore",      "window": "09:00-11:00", "parcels": 2, "delivered": false },
+  { "id": 2, "trackingNumber": "APX-10000002", "recipient": "Rohan Mehta",  "address": "7 Palasia Square, Indore",       "window": "09:30-11:30", "parcels": 1, "delivered": false },
+  { "id": 3, "trackingNumber": "APX-10000003", "recipient": "Neha Joshi",   "address": "22 Vijay Nagar Main Road",       "window": "11:00-13:00", "parcels": 3, "delivered": false },
+  { "id": 4, "trackingNumber": "APX-10000004", "recipient": "Imran Qureshi","address": "5 Rajwada Lane, Indore",         "window": "12:00-14:00", "parcels": 1, "delivered": false },
+  { "id": 5, "trackingNumber": "APX-10000005", "recipient": "Sunita Rao",   "address": "31 Scheme 54, Indore",           "window": "14:00-16:00", "parcels": 4, "delivered": false },
+  { "id": 6, "trackingNumber": "APX-10000006", "recipient": "Vikram Singh", "address": "9 Bhawarkuan Chowk, Indore",     "window": "15:00-17:00", "parcels": 2, "delivered": false }
+]

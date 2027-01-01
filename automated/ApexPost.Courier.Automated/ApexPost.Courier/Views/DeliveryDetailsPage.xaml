@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ApexPost.Courier.Views.DeliveryDetailsPage"
+             Title="Delivery"
+             BackgroundColor="#F4F6FA">
+
+    <StackLayout Padding="16" Spacing="12">
+        <Frame Padding="16" CornerRadius="12" HasShadow="False" BackgroundColor="White">
+            <StackLayout Spacing="6">
+                <Label Text="{Binding Delivery.TrackingNumber}" FontSize="20" FontAttributes="Bold" />
+                <Label Text="{Binding Delivery.Recipient}" />
+                <Label Text="{Binding Delivery.Address}" TextColor="#64748B" />
+                <Label Text="{Binding Delivery.Window, StringFormat='Window: {0}'}" />
+                <Label Text="{Binding Delivery.Parcels, StringFormat='Parcels: {0}'}" />
+                <Label Text="{Binding Delivery.StatusText}" TextColor="{Binding Delivery.StatusColor}" FontAttributes="Bold" />
+            </StackLayout>
+        </Frame>
+
+        <Button Text="Mark as delivered" Command="{Binding MarkDeliveredCommand}"
+                BackgroundColor="#1E3A8A" TextColor="White" HorizontalOptions="FillAndExpand" />
+        <Button Text="Share summary" Command="{Binding ShareCommand}"
+                BackgroundColor="#E2E8F0" TextColor="#0F172A" HorizontalOptions="FillAndExpand" />
+
+        <Label x:Name="FooterLabel" FontSize="12" TextColor="#64748B" VerticalOptions="EndAndExpand" HorizontalOptions="Center" />
+    </StackLayout>
+</ContentPage>
