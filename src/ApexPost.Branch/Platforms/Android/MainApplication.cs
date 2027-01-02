@@ -11,5 +11,12 @@ public class MainApplication : MauiApplication
     {
     }
 
+    // Couchbase Lite needs to know the Android context before the database is opened (it is created while the app starts).
+    public override void OnCreate()
+    {
+        Couchbase.Lite.Support.Droid.Activate(this);
+        base.OnCreate();
+    }
+
     protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
 }

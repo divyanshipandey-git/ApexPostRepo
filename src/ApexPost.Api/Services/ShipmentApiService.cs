@@ -23,7 +23,10 @@ public interface IShipmentApiService
     Task<ShipmentDetail> UpdateShipmentAsync(string trackingNumber, UpdateShipmentRequest request, CancellationToken cancellationToken = default);
 
     // shared by both versions (no response body)
-    Task UpdateShipmentStatusAsync(string trackingNumber, UpdateStatusRequest request, CancellationToken cancellationToken = default);
+    Task UpdateShipmentStatusAsync(string trackingNumber, UpdateStatusRequest request, CancellationToken cancellationToken = default, string? expectedVersion = null);
+
+    /// <summary>The current row version of a shipment as a string, used as the ETag.</summary>
+    Task<string> GetVersionAsync(string trackingNumber, CancellationToken cancellationToken = default);
     Task DeleteShipmentAsync(string trackingNumber, CancellationToken cancellationToken = default);
 
     // v2 (nested recipient + latestScan)
@@ -115,9 +118,20 @@ public sealed class ShipmentApiService : IShipmentApiService
         return MapToDetail(shipment);
     }
 
-    public async Task UpdateShipmentStatusAsync(string trackingNumber, UpdateStatusRequest request, CancellationToken cancellationToken = default)
+    public async Task<string> GetVersionAsync(string trackingNumber, CancellationToken cancellationToken = default)
+        => ToVersion(await RequireShipmentAsync(trackingNumber, cancellationToken));
+
+    private static string ToVersion(TrackedShipment shipment) => Convert.ToBase64String(shipment.RowVersion ?? []);
+
+    public async Task UpdateShipmentStatusAsync(string trackingNumber, UpdateStatusRequest request, CancellationToken cancellationToken = default, string? expectedVersion = null)
     {
         var shipment = await RequireShipmentAsync(trackingNumber, cancellationToken);
+
+        // The caller saw an older copy of this shipment (for example a status changed offline): tell it what the server has now.
+        if (!string.IsNullOrEmpty(expectedVersion) && expectedVersion != ToVersion(shipment))
+        {
+            throw new VersionConflictException(trackingNumber, ToVersion(shipment), shipment.Status.ToString());
+        }
         var previousStatus = shipment.Status;
         var newStatus = (DomainStatus)request.Status;
 

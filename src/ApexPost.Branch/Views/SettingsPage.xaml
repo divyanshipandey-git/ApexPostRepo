@@ -7,7 +7,13 @@
              xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
              x:Class="ApexPost.Branch.Views.SettingsPage"
              x:DataType="vm:SettingsViewModel"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
              Title="Settings">
+
+    <ContentPage.Behaviors>
+        <toolkit:EventToCommandBehavior EventName="Appearing" Command="{Binding AppearCommand}" />
+    </ContentPage.Behaviors>
 
     <AbsoluteLayout>
         <ScrollView AbsoluteLayout.LayoutBounds="0,0,1,1" AbsoluteLayout.LayoutFlags="All">
@@ -36,6 +42,34 @@
                         <Border Style="{StaticResource InputBorder}">
                             <Picker ItemsSource="{Binding GpsAccuracies}" SelectedItem="{Binding GpsAccuracy, Mode=TwoWay}" AutomationId="GpsAccuracyPicker" />
                         </Border>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Push alerts (Firebase Cloud Messaging): Android only. Windows shows why they are missing. -->
+                <Border Style="{StaticResource CardBorder}">
+                    <VerticalStackLayout Spacing="{StaticResource SpacingS}">
+                        <Label Style="{StaticResource TitleLabel}" Text="Alerts" />
+                        <Label Style="{StaticResource CaptionLabel}" Text="{Binding PushUnsupportedText}" IsVisible="{Binding IsPushNotSupported}" />
+                        <VerticalStackLayout Spacing="{StaticResource SpacingS}" IsVisible="{Binding IsPushSupported}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Grid.Column="0" VerticalOptions="Center" Text="Push alerts" />
+                                <Switch Grid.Column="1" IsToggled="{Binding AlertsEnabled, Mode=TwoWay}" AutomationId="AlertsSwitch" />
+                            </Grid>
+                            <Label Style="{StaticResource CaptionLabel}" Text="{Binding TokenText}" AutomationId="TokenLabel" />
+                            <Button Text="Copy token" Style="{StaticResource SecondaryButton}" HorizontalOptions="Start" Command="{Binding CopyTokenCommand}" AutomationId="CopyTokenButton" />
+                            <Label Style="{StaticResource TitleLabel}" Text="My branch" />
+                            <Border Style="{StaticResource InputBorder}">
+                                <Picker ItemsSource="{Binding Branches}" ItemDisplayBinding="{Binding Name, x:DataType=models:BranchOffice}"
+                                        SelectedItem="{Binding SelectedBranch, Mode=TwoWay}" Title="Choose your branch" AutomationId="BranchPicker" />
+                            </Border>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Grid.Column="0" VerticalOptions="Center" Text="{Binding TopicText}" AutomationId="TopicLabel" />
+                                <Switch Grid.Column="1" IsToggled="{Binding TopicEnabled, Mode=TwoWay}" AutomationId="TopicSwitch" />
+                            </Grid>
+                            <Label Style="{StaticResource CaptionLabel}" Text="{Binding PushMessage}" />
+                        </VerticalStackLayout>
+                        <Label Style="{StaticResource CaptionLabel}" Text="{Binding DeviceIdText}" AutomationId="DeviceIdLabel" />
+                        <Button Text="Waiting to send" Style="{StaticResource SecondaryButton}" HorizontalOptions="Start" Command="{Binding OpenOutboxCommand}" />
                     </VerticalStackLayout>
                 </Border>
 

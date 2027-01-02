@@ -243,6 +243,7 @@ app.UseCors("ApiPolicy");
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<IdempotencyMiddleware>();
 
 // OpenAPI documents + Swagger UI viewer (Development only)
 if (app.Environment.IsDevelopment())

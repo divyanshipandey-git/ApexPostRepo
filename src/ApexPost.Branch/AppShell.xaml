@@ -57,6 +57,9 @@
     <FlyoutItem Title="New Shipment" Route="{x:Static helpers:Routes.NewShipment}" Icon="icon_add.png">
         <ShellContent ContentTemplate="{DataTemplate views:ShipmentEditPage}" Title="New shipment" Route="{x:Static helpers:Routes.NewShipment}" />
     </FlyoutItem>
+    <FlyoutItem Title="Notifications" Route="{x:Static helpers:Routes.Notifications}" Icon="icon_bell.png">
+        <ShellContent ContentTemplate="{DataTemplate views:NotificationsPage}" Title="Notifications" Route="{x:Static helpers:Routes.Notifications}" />
+    </FlyoutItem>
     <FlyoutItem Title="Settings" Route="{x:Static helpers:Routes.Settings}" Icon="icon_settings.png">
         <ShellContent ContentTemplate="{DataTemplate views:SettingsPage}" Title="Settings" Route="{x:Static helpers:Routes.Settings}" />
     </FlyoutItem>

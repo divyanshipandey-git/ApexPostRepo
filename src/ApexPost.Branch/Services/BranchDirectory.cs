@@ -1,10 +1,15 @@
 using System.Text.Json;
+using ApexPost.Branch.Data;
 using ApexPost.Branch.Models;
 
 namespace ApexPost.Branch.Services;
 
-/// <summary>Reads the ApexPost branches from the packaged file Resources/Raw/branches.json.</summary>
-public sealed class BranchDirectory
+/// <summary>
+/// The ApexPost branches. They are read from the Couchbase meta collection; the first time (or when nothing is saved there) they are
+/// read from the packaged file Resources/Raw/branches.json and saved in Couchbase, so the branch finder works from the database afterwards.
+/// The API has no branch endpoint, so the packaged file is the only source to refresh from.
+/// </summary>
+public sealed class BranchDirectory(MetaRepository meta)
 {
     private const string FileName = "branches.json";
     private IReadOnlyList<BranchOffice>? _branches;
@@ -16,8 +21,16 @@ public sealed class BranchDirectory
             return _branches;
         }
 
+        if (meta.GetText(MetaRepository.BranchesJson) is { } saved && JsonSerializer.Deserialize<List<BranchOffice>>(saved) is { Count: > 0 } fromDatabase)
+        {
+            return _branches = fromDatabase;
+        }
+
         await using var stream = await FileSystem.OpenAppPackageFileAsync(FileName);
-        _branches = await JsonSerializer.DeserializeAsync<List<BranchOffice>>(stream) ?? [];
+        using var reader = new StreamReader(stream);
+        var json = await reader.ReadToEndAsync();
+        _branches = JsonSerializer.Deserialize<List<BranchOffice>>(json) ?? [];
+        meta.SetText(MetaRepository.BranchesJson, json);
         return _branches;
     }
 

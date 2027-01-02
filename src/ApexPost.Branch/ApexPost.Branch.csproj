@@ -57,6 +57,23 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="CommunityToolkit.Maui" Version="16.0.0" />
     <PackageReference Include="ZXing.Net.Maui.Controls" Version="0.10.4" />
+    <!-- Week 10: the on-device database (Android and Windows). -->
+    <PackageReference Include="Couchbase.Lite" Version="4.1.3" />
+  </ItemGroup>
+
+  <!-- Week 10, Android only: Firebase Cloud Messaging. Firebase has no Windows support, so the Windows build has none of this code. -->
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <PackageReference Include="Couchbase.Lite.Support.Android" Version="4.1.3" />
+    <PackageReference Include="Plugin.Firebase.Core" Version="4.2.0" />
+    <PackageReference Include="Plugin.Firebase.CloudMessaging" Version="4.0.1" />
+  </ItemGroup>
+
+  <!--
+    google-services.json comes from your own Firebase project and is NEVER committed (see README.md and google-services.sample.json).
+    The file is only added to the build when it exists, so a fresh clone still builds; push messages then need the file.
+  -->
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And Exists('Platforms\Android\google-services.json')">
+    <GoogleServicesJson Include="Platforms\Android\google-services.json" />
   </ItemGroup>
 
   <ItemGroup>

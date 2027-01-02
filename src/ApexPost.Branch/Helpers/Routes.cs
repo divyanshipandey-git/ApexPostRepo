@@ -1,7 +1,7 @@
 namespace ApexPost.Branch.Helpers;
 
 /// <summary>
-/// Every route and query-parameter name in one place. The first four are the flyout (absolute routes, "//name");
+/// Every route and query-parameter name in one place. The first five are the flyout (absolute routes, "//name");
 /// the rest are pushed pages registered with Routing.RegisterRoute (see <see cref="RouteRegistry"/>).
 /// </summary>
 public static class Routes
@@ -10,6 +10,7 @@ public static class Routes
     public const string Shipments = "shipments";
     public const string NewShipment = "newshipment";
     public const string Settings = "settings";
+    public const string Notifications = "notifications";
 
     public const string ShipmentDetails = "shipment-details";
     public const string ShipmentEdit = "shipment-edit";
@@ -21,6 +22,7 @@ public static class Routes
     public const string CsvImport = "csv-import";
     public const string BranchFinder = "branch-finder";
     public const string DayReport = "day-report";
+    public const string Outbox = "outbox";
 
     public const string AppName = "ApexPost Branch";
 

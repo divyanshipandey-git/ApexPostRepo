@@ -17,6 +17,12 @@ public sealed class ShipmentPage
     public int PageSize { get; init; }
     public int TotalCount { get; init; }
     public int TotalPages { get; init; }
+
+    /// <summary>True when the page was read from the copy on the device because the server could not be reached.</summary>
+    public bool IsFromCache { get; init; }
+
+    /// <summary>When the list was last refreshed from the server (shown as "Last updated"). Null when it never was.</summary>
+    public DateTimeOffset? LastUpdatedUtc { get; init; }
 }
 
 /// <summary>The values a staff member types into the create/edit form. The API validates them.</summary>

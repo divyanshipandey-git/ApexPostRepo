@@ -19,7 +19,7 @@
         <Border.StrokeShape>
             <RoundRectangle CornerRadius="{OnPlatform Android=32, WinUI=16, Default=24}" />
         </Border.StrokeShape>
-        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="4">
+        <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="2">
             <Border x:Name="DashboardTab" Grid.Column="0" StrokeThickness="0" BackgroundColor="Transparent" Padding="0,8">
                 <Border.StrokeShape><RoundRectangle CornerRadius="20" /></Border.StrokeShape>
                 <Border.GestureRecognizers>
@@ -50,7 +50,26 @@
                     <Label Text="Scan" TextColor="#0F172A" FontSize="11" FontFamily="OpenSansSemibold" HorizontalOptions="Center" />
                 </VerticalStackLayout>
             </Border>
-            <Border x:Name="SettingsTab" Grid.Column="3" StrokeThickness="0" BackgroundColor="Transparent" Padding="0,8">
+            <Border x:Name="NotificationsTab" Grid.Column="3" StrokeThickness="0" BackgroundColor="Transparent" Padding="0,8" AutomationId="NotificationsTab">
+                <Border.StrokeShape><RoundRectangle CornerRadius="20" /></Border.StrokeShape>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding NavigateCommand}" CommandParameter="{x:Static helpers:Routes.Notifications}" />
+                </Border.GestureRecognizers>
+                <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
+                    <Grid HorizontalOptions="Center">
+                        <Image Source="icon_bell.png" HeightRequest="22" WidthRequest="22" HorizontalOptions="Center" />
+                        <!-- The unread count: a small round badge on the bell, hidden when nothing is unread. -->
+                        <Border BackgroundColor="{DynamicResource Accent}" StrokeThickness="0" Padding="5,0" MinimumWidthRequest="16" HeightRequest="16"
+                                HorizontalOptions="End" VerticalOptions="Start" Margin="0,-6,-12,0" IsVisible="{Binding HasUnread}" AutomationId="UnreadBadge">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="8" /></Border.StrokeShape>
+                            <Label Text="{Binding UnreadText}" TextColor="#0F172A" FontSize="10" FontFamily="OpenSansSemibold"
+                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                    </Grid>
+                    <Label Text="Alerts" TextColor="White" FontSize="11" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </Border>
+            <Border x:Name="SettingsTab" Grid.Column="4" StrokeThickness="0" BackgroundColor="Transparent" Padding="0,8">
                 <Border.StrokeShape><RoundRectangle CornerRadius="20" /></Border.StrokeShape>
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding NavigateCommand}" CommandParameter="{x:Static helpers:Routes.Settings}" />

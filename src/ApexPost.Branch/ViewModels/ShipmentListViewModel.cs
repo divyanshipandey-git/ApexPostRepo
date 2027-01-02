@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ApexPost.Branch.Data;
 using ApexPost.Branch.Helpers;
 using ApexPost.Branch.Models;
 using ApexPost.Branch.Services;
@@ -39,8 +40,21 @@ public sealed partial class ShipmentListViewModel : ViewModelBase, IQueryAttribu
     private const int PageSize = AppConstants.PageSize;
 
     private readonly IShipmentDataService _data;
+    private readonly IShipmentCache _cache;
+    private readonly OutboxService _outbox;
+    private ChangeSubscription? _outboxSubscription;
     private ShipmentStatus? _status;
     private bool _loadedOnce;
+
+    [ObservableProperty]
+    private string _lastUpdatedText = string.Empty;
+
+    [ObservableProperty]
+    private bool _showingSavedData;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WaitingText), nameof(HasWaiting))]
+    private int _waitingCount;
 
     [ObservableProperty]
     private string _searchText = string.Empty;
@@ -62,9 +76,11 @@ public sealed partial class ShipmentListViewModel : ViewModelBase, IQueryAttribu
     [NotifyCanExecuteChangedFor(nameof(NextPageCommand))]
     private int _totalPages = 1;
 
-    public ShipmentListViewModel(IShipmentDataService data, ShipmentChangeNotifier changes)
+    public ShipmentListViewModel(IShipmentDataService data, ShipmentChangeNotifier changes, IShipmentCache cache, OutboxService outbox)
     {
         _data = data;
+        _cache = cache;
+        _outbox = outbox;
         changes.Changed += ReloadAsync;
 
         Filters =
@@ -82,6 +98,10 @@ public sealed partial class ShipmentListViewModel : ViewModelBase, IQueryAttribu
     public ObservableCollection<Shipment> Shipments { get; } = [];
 
     public ObservableCollection<FilterChip> Filters { get; }
+
+    public string WaitingText => $"Waiting to send ({WaitingCount})";
+
+    public bool HasWaiting => WaitingCount > 0;
 
     public string PageText => $"Page {Page} of {Math.Max(1, TotalPages)}";
 
@@ -133,11 +153,72 @@ public sealed partial class ShipmentListViewModel : ViewModelBase, IQueryAttribu
     [RelayCommand(AllowConcurrentExecutions = false)]
     private Task SearchAsync() => LoadAsync(keepPage: false);
 
+    // The page starts and stops listening to the outbox with its own visibility, so no listener outlives the page.
+    [RelayCommand]
+    private void Appear()
+    {
+        _outboxSubscription?.Dispose();
+        _outboxSubscription = _outbox.Subscribe(() => MainThread.BeginInvokeOnMainThread(() => WaitingCount = _outbox.WaitingCount));
+        WaitingCount = _outbox.WaitingCount;
+    }
+
+    [RelayCommand]
+    private void Disappear()
+    {
+        _outboxSubscription?.Dispose();
+        _outboxSubscription = null;
+    }
+
+    [RelayCommand]
+    private Task OpenOutboxAsync() => Navigator.GoToAsync(Routes.Outbox);
+
+    [RelayCommand]
+    private async Task SendNowAsync()
+    {
+        if (await _outbox.SendNowAsync() is { } problem)
+        {
+            ErrorMessage = problem;
+        }
+        else
+        {
+            await LoadAsync(keepPage: true);
+        }
+    }
+
+    private void ShowPage(ShipmentPage result)
+    {
+        Shipments.Clear();
+        foreach (var shipment in result.Items)
+        {
+            Shipments.Add(shipment);
+        }
+
+        TotalCount = result.TotalCount;
+        TotalPages = result.TotalPages;
+        ShowingSavedData = result.IsFromCache;
+        LastUpdatedText = result.LastUpdatedUtc is { } at ? $"Last updated {at.ToLocalTime():d MMM, HH:mm}" : "Not updated from the server yet";
+    }
+
     private async Task LoadAsync(bool keepPage)
     {
         if (!keepPage)
         {
             Page = 1;
+        }
+
+        // The copy on the phone is shown first, so the list is there at once (also without a connection); the server refreshes it after.
+        if (!_loadedOnce && _cache.GetCachedPage(new ShipmentQuery { Page = Page, PageSize = PageSize, Status = _status, City = SearchText }) is { } saved)
+        {
+            ShowPage(new ShipmentPage
+            {
+                Items = saved.Items,
+                Page = saved.Page,
+                PageSize = saved.PageSize,
+                TotalCount = saved.TotalCount,
+                TotalPages = saved.TotalPages,
+                IsFromCache = true,
+                LastUpdatedUtc = _cache.LastUpdatedUtc,
+            });
         }
 
         await RunAsync(async () =>
@@ -157,14 +238,7 @@ public sealed partial class ShipmentListViewModel : ViewModelBase, IQueryAttribu
                 result = await _data.GetShipmentsAsync(new ShipmentQuery { Page = Page, PageSize = PageSize, Status = _status, City = SearchText });
             }
 
-            Shipments.Clear();
-            foreach (var shipment in result.Items)
-            {
-                Shipments.Add(shipment);
-            }
-
-            TotalCount = result.TotalCount;
-            TotalPages = result.TotalPages;
+            ShowPage(result);
             _loadedOnce = true;
         });
     }

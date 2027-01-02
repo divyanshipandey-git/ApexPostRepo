@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<?xaml-comp compile="true" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.OutboxPage"
+             x:DataType="vm:OutboxViewModel"
+             Title="Waiting to send">
+
+    <ContentPage.Resources>
+        <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
+    </ContentPage.Resources>
+
+    <ContentPage.Behaviors>
+        <toolkit:EventToCommandBehavior EventName="Appearing" Command="{Binding AppearCommand}" />
+        <toolkit:EventToCommandBehavior EventName="Disappearing" Command="{Binding DisappearCommand}" />
+    </ContentPage.Behaviors>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8" Padding="{OnIdiom Phone='16,12,16,16', Desktop='40,16,40,16'}">
+        <Label Grid.Row="0" Style="{StaticResource HeadlineLabel}" Text="{Binding WaitingText}" AutomationId="WaitingCountLabel" />
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Label Grid.Column="0" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" Text="{Binding ConnectionText}" />
+            <Button Grid.Column="1" Text="Send now" Command="{Binding SendNowCommand}" AutomationId="SendNowButton" />
+        </Grid>
+
+        <Label Grid.Row="2" Style="{StaticResource ErrorLabel}" Text="{Binding Message}" IsVisible="{Binding Message, Converter={StaticResource HasText}}" />
+
+        <CollectionView Grid.Row="3" ItemsSource="{Binding Items}" SelectionMode="None">
+            <CollectionView.EmptyView>
+                <VerticalStackLayout Padding="24" HorizontalOptions="Center">
+                    <Label Style="{StaticResource CaptionLabel}" HorizontalTextAlignment="Center" Text="Nothing is waiting. Every change has reached the server." />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:OutboxItem">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Style="{StaticResource TitleLabel}" Text="{Binding Title}" />
+                            <Label Style="{StaticResource CaptionLabel}" Text="{Binding StateText}" />
+                            <Label Text="{Binding Detail}" IsVisible="{Binding Detail, Converter={StaticResource HasText}}" />
+                            <Label Style="{StaticResource CaptionLabel}" Text="{Binding Saved}" />
+                            <HorizontalStackLayout Spacing="8" IsVisible="{Binding IsConflict}">
+                                <Button Text="Keep server's" Style="{StaticResource SecondaryButton}"
+                                        Command="{Binding KeepServerCommand}" />
+                                <Button Text="Send mine again"
+                                        Command="{Binding SendMineAgainCommand}" />
+                            </HorizontalStackLayout>
+                            <Button Text="Discard" Style="{StaticResource SecondaryButton}" HorizontalOptions="Start" IsVisible="{Binding IsFailed}"
+                                    Command="{Binding DiscardCommand}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>

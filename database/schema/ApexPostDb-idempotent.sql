@@ -1313,3 +1313,288 @@ END;
 
 COMMIT;
 GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103125806_PendingModelChanges'
+)
+BEGIN
+    ALTER TABLE [Shipments] DROP CONSTRAINT [CK_Shipments_Dimensions];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103125806_PendingModelChanges'
+)
+BEGIN
+    CREATE TABLE [DailyBranchSalesProcedureRow] (
+        [BranchCode] nvarchar(max) NOT NULL,
+        [SaleDate] datetime2 NOT NULL,
+        [TransactionCount] bigint NOT NULL,
+        [RetailSales] decimal(18,2) NOT NULL,
+        [ServiceSales] decimal(18,2) NOT NULL,
+        [TotalSales] decimal(18,2) NOT NULL
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103125806_PendingModelChanges'
+)
+BEGIN
+    CREATE TABLE [LowStockProcedureRow] (
+        [BranchCode] nvarchar(max) NOT NULL,
+        [Sku] nvarchar(max) NOT NULL,
+        [ProductName] nvarchar(max) NOT NULL,
+        [Quantity] int NOT NULL,
+        [ReorderLevel] int NOT NULL
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103125806_PendingModelChanges'
+)
+BEGIN
+    CREATE TABLE [TopProductRevenueProcedureRow] (
+        [Region] nvarchar(max) NOT NULL,
+        [RegionRank] int NOT NULL,
+        [Sku] nvarchar(max) NOT NULL,
+        [ProductName] nvarchar(max) NOT NULL,
+        [Revenue] decimal(18,2) NOT NULL
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103125806_PendingModelChanges'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261103125806_PendingModelChanges', N'10.0.14');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261104092655_FixLowStockThreshold'
+)
+BEGIN
+    EXEC sp_rename N'[LowStockProcedureRow].[ReorderLevel]', N'Threshold', 'COLUMN';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261104092655_FixLowStockThreshold'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261104092655_FixLowStockThreshold', N'10.0.14');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107153525_PendingModelChanges2'
+)
+BEGIN
+    CREATE TABLE [TrackedShipments] (
+        [Id] varchar(128) NOT NULL,
+        [TrackingNumber] varchar(20) NOT NULL,
+        [Status] int NOT NULL,
+        [WeightKg] decimal(18,2) NOT NULL,
+        [RecipientName] varchar(100) NOT NULL,
+        [RecipientPhone] varchar(50) NOT NULL,
+        [RecipientAddress] varchar(200) NOT NULL,
+        [RecipientCity] varchar(50) NOT NULL,
+        [RecipientPostalCode] varchar(20) NULL,
+        [RecipientCountry] varchar(2) NOT NULL DEFAULT 'US',
+        [SpecialInstructions] varchar(500) NULL,
+        [DeclaredValue] decimal(18,2) NULL,
+        [CreatedAtUtc] datetimeoffset NOT NULL,
+        [UpdatedAtUtc] datetimeoffset NULL,
+        CONSTRAINT [PK_TrackedShipments] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107153525_PendingModelChanges2'
+)
+BEGIN
+    CREATE TABLE [TrackedShipmentScans] (
+        [Id] varchar(128) NOT NULL,
+        [TrackedShipmentId] varchar(128) NOT NULL,
+        [ScanType] int NOT NULL,
+        [CourierId] varchar(50) NOT NULL,
+        [Location] varchar(200) NOT NULL,
+        [ScannedAtUtc] datetimeoffset NOT NULL,
+        [Notes] varchar(500) NULL,
+        [Latitude] float(9) NULL,
+        [Longitude] float(9) NULL,
+        [RecipientSignature] varchar(100) NULL,
+        CONSTRAINT [PK_TrackedShipmentScans] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_TrackedShipmentScans_TrackedShipments_TrackedShipmentId] FOREIGN KEY ([TrackedShipmentId]) REFERENCES [TrackedShipments] ([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107153525_PendingModelChanges2'
+)
+BEGIN
+    CREATE INDEX [IX_TrackedShipments_CreatedAt] ON [TrackedShipments] ([CreatedAtUtc]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107153525_PendingModelChanges2'
+)
+BEGIN
+    CREATE INDEX [IX_TrackedShipments_Status] ON [TrackedShipments] ([Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107153525_PendingModelChanges2'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_TrackedShipments_TrackingNumber] ON [TrackedShipments] ([TrackingNumber]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107153525_PendingModelChanges2'
+)
+BEGIN
+    CREATE INDEX [IX_TrackedShipmentScans_CourierId] ON [TrackedShipmentScans] ([CourierId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107153525_PendingModelChanges2'
+)
+BEGIN
+    CREATE INDEX [IX_TrackedShipmentScans_ScannedAt] ON [TrackedShipmentScans] ([ScannedAtUtc]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107153525_PendingModelChanges2'
+)
+BEGIN
+    CREATE INDEX [IX_TrackedShipmentScans_ScanType] ON [TrackedShipmentScans] ([ScanType]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107153525_PendingModelChanges2'
+)
+BEGIN
+    CREATE INDEX [IX_TrackedShipmentScans_ShipmentId] ON [TrackedShipmentScans] ([TrackedShipmentId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107153525_PendingModelChanges2'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261107153525_PendingModelChanges2', N'10.0.14');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20270101112431_AddIntakesAndIdempotency'
+)
+BEGIN
+    ALTER TABLE [TrackedShipments] ADD [RowVersion] rowversion NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20270101112431_AddIntakesAndIdempotency'
+)
+BEGIN
+    CREATE TABLE [IdempotencyKeys] (
+        [Key] varchar(64) NOT NULL,
+        [Subject] varchar(128) NOT NULL,
+        [Method] varchar(10) NOT NULL,
+        [Path] varchar(300) NOT NULL,
+        [StatusCode] int NOT NULL,
+        [ContentType] varchar(100) NULL,
+        [ResponseBody] nvarchar(max) NULL,
+        [CreatedAtUtc] datetimeoffset NOT NULL,
+        CONSTRAINT [PK_IdempotencyKeys] PRIMARY KEY ([Key], [Subject])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20270101112431_AddIntakesAndIdempotency'
+)
+BEGIN
+    CREATE TABLE [Intakes] (
+        [Id] uniqueidentifier NOT NULL,
+        [TrackingNumber] varchar(20) NOT NULL,
+        [Condition] varchar(20) NOT NULL,
+        [Notes] nvarchar(500) NULL,
+        [Latitude] float NULL,
+        [Longitude] float NULL,
+        [AccuracyMeters] float NULL,
+        [CapturedAtUtc] datetimeoffset NOT NULL,
+        [CreatedAtUtc] datetimeoffset NOT NULL,
+        [IdempotencyKey] varchar(64) NOT NULL,
+        [DeviceId] varchar(64) NULL,
+        [StaffId] varchar(128) NOT NULL,
+        CONSTRAINT [PK_Intakes] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20270101112431_AddIntakesAndIdempotency'
+)
+BEGIN
+    CREATE INDEX [IX_IdempotencyKeys_CreatedAt] ON [IdempotencyKeys] ([CreatedAtUtc]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20270101112431_AddIntakesAndIdempotency'
+)
+BEGIN
+    CREATE INDEX [IX_Intakes_TrackingNumber] ON [Intakes] ([TrackingNumber]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20270101112431_AddIntakesAndIdempotency'
+)
+BEGIN
+    CREATE UNIQUE INDEX [UX_Intakes_IdempotencyKey] ON [Intakes] ([IdempotencyKey]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20270101112431_AddIntakesAndIdempotency'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20270101112431_AddIntakesAndIdempotency', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

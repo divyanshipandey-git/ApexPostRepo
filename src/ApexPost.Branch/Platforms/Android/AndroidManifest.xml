@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 	<!-- Cleartext HTTP is allowed ONLY for the emulator's host alias 10.0.2.2 (see xml/network_security_config.xml). -->
-	<application android:allowBackup="false" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true" android:networkSecurityConfig="@xml/network_security_config"></application>
+	<!-- allowBackup is false so Android's cloud backup never copies the app's private files, which include the Couchbase database and the secure-storage file. -->
+	<application android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true" android:networkSecurityConfig="@xml/network_security_config">
+		<!-- A Firebase message that does not name a channel uses this one. -->
+		<meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="shipment_updates" />
+	</application>
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 	<uses-permission android:name="android.permission.INTERNET" />
 	<!-- Week 9 device features. Camera and location are asked for at the moment a feature needs them; vibration needs no question. -->
@@ -9,6 +13,8 @@
 	<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 	<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 	<uses-permission android:name="android.permission.VIBRATE" />
+	<!-- Week 10: Android 13 and later ask before the app may show notifications. It is asked when the user turns alerts on, not at launch. -->
+	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 	<!-- The app still installs on a device without a camera or GPS; each feature checks and explains. -->
 	<uses-feature android:name="android.hardware.camera" android:required="false" />
 	<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
